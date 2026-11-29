@@ -56,6 +56,10 @@ your host, say that the test was not run; never make up a statistic.
 
 `title` (optional, ≤ 80 characters) heads the card; otherwise the file's name.
 
+`color` takes at most nine distinct values, each drawn in its own hue; past that the card asks for a table instead. A
+card is narrow in a chat (about 300–450 px): a `table` card shows three or four columns before it scrolls sideways, so
+select only the columns that carry the point.
+
 Side-by-side grouped bars are not supported. Describe a colored bar chart as stacked; do not promise side-by-side bars.
 
 ## Writing the query for a 420 px card

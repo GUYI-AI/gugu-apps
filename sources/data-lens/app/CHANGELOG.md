@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- Charts in gugu's own hues, following the theme: one series in blue, several each in their own hue (up to nine, where
+  three was the limit), named in the chart's legend. Lines no longer need dashes to be told apart.
+- A series keeps its hue whatever order the rows come in: the same store is one colour in every card and in the
+  explore view.
+- The card's two buttons (open, ask an agent) are icons beside its title, leaving the chart more of the card.
+- The card says when it is drawn (`gugu.ready`, API 64): a card scrolled back to shows its last picture, not "Reading…".
+  Needs gugu 0.3.11.
+
 ## 0.1.4
 
 - Agent tool `data_profile`: a whole-table overview (missing and distinct counts, quartiles, sd, outliers, commonest

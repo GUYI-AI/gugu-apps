@@ -15,7 +15,7 @@ All product images below already existed in the corresponding App before this ar
 | `context.html` | `store/screenshots/1.jpg` | `59ae3c46fd132ec75b1cfd0973282286cf5286b1e7b902388079d824dd9dc287` |
 | `browser-use.html` | `store/screenshots/1.jpg` | `b20cc7ea678d121fd35558f0874b7675365f3663792425f0f47dd6e2a67b9f90` |
 | `computer-use.html` | `store/screenshots/settings.jpg` | `1c5711fdb83f78a416d689f28cb6a5626150bb74d09968c9646797a72e3a1c2b` |
-| `data-lens.html` | `scripts/promo/data-lens-chat.png` (repo path; not in the package) | `852d562d0635f57a4fbd043af6d6d2b58ffc691798125b4fa1aabb96ae006b97` |
+| `data-lens.html` | `scripts/promo/data-lens-chat.png` (repo path; not in the package) | `343eb71cd434f512205ee39ad90b8198c525bd2190675b527c53e4f3437e5598` |
 | `day-calendar.html` | `store/screenshots/side.png` | `78e9df4611db4ee671d483c98c6d045770afe5af2482ea2e22e304e49b354acd` |
 | `forum.html` | `store/screenshots/3.jpg` | `7662ae08cfe657102729704636ed8aba783024410b911d19aed9eadd0b54c69b` |
 | `kanban.html` | `store/screenshots/1.png` | `00faa27df1298b3fcdf160dda21f43d56b4125f311f0ea411dd8a40698e5d113` |
@@ -39,6 +39,13 @@ it sits beside the template because it is cover material, not a gallery image. I
 the question and the card sit close together and stay legible in the frame. The template now caps the image at the frame's
 530 px height: an image narrower than 16:10 is centred instead of being stretched to full width and clipped at the bottom. The cover was rendered with Chromium 147 on Linux, with Noto Sans
 CJK SC (the template's first font) supplied through a private fontconfig. See `sources/data-lens/app/store/SOURCE.md`.
+
+## Data Lens 0.2.0
+
+`data-lens-chat.png` is retaken for 0.2.0: an exact crop of a native desktop capture (device scale 2) of a person asking an
+agent about four stores' monthly revenue, and the agent's line card in the new hues. The template is unchanged. The cover
+was rendered with Chromium 147 (Playwright headless shell) on macOS, with the PingFang SC fallback. See
+`sources/data-lens/app/store/SOURCE.md`.
 
 ## Omnisearch renamed 进阶搜索 (0.4.1)
 

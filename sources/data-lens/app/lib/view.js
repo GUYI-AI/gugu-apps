@@ -52,16 +52,17 @@ export function draw(host, view, result, size) {
 
 /**
  * gugu's colours as values: Plot draws with them and interpolates between them, which a CSS variable cannot do. Read on
- * every draw, so a theme change is followed on the next paint. One ink ramp, no hues of the App's own (the owner decides
- * on data hues for every App: --em-data-* does not exist yet).
+ * every draw, so a theme change is followed on the next paint. Data takes gugu's own hues (--em-file-*, its file colours,
+ * set for each theme); the frame (axes, grid, text) stays in its inks.
  */
+const HUES = ['blue', 'orange', 'green', 'purple', 'red', 'cyan', 'amber', 'pink', 'brown']
+
 function inks(host) {
   const css = getComputedStyle(host)
-  const v = (name, fallback) => css.getPropertyValue(name).trim() || fallback
+  const v = (name) => css.getPropertyValue(name).trim()
   return {
-    fg: v('--em-foreground', 'currentColor'), muted: v('--em-foreground-muted', 'currentColor'), passive: v('--em-foreground-passive', 'currentColor'),
-    border: v('--em-border', 'currentColor'), bg: v('--em-background', 'white'), low: v('--em-background-3', '#eee'),
-    font: v('--em-font-caption', '12px'),
+    fg: v('--em-foreground'), muted: v('--em-foreground-muted'), border: v('--em-border'), bg: v('--em-background'),
+    low: v('--em-background-3'), font: v('--em-font-caption'), hues: HUES.map((hue) => v(`--em-file-${hue}`)),
   }
 }
 
@@ -81,24 +82,6 @@ function contrast(a, b) {
   const [l1, l2] = [lum(a), lum(b)].sort((p, q) => q - p)
   return (l1 + 0.05) / (l2 + 0.05)
 }
-
-const DASHES = [null, '6 3', '2 3']
-
-/** A legend's line: 16 px of a series' stroke and dash. */
-function sample(stroke, dash) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('width', '16')
-  svg.setAttribute('height', '8')
-  svg.setAttribute('aria-hidden', 'true')
-  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
-  for (const [k, v] of Object.entries({ x1: 0, y1: 4, x2: 16, y2: 4, stroke, 'stroke-width': 1.5 })) line.setAttribute(k, v)
-  if (dash) line.setAttribute('stroke-dasharray', dash)
-  svg.append(line)
-  return svg
-}
-
-/** Series beyond these three inks are not told apart: the view says so instead of drawing them alike. */
-const SERIES = 3
 
 function table({ columns, rows }) {
   let sorted = rows
@@ -146,11 +129,14 @@ function chart(view, result, { width, height }, ink) {
   const { x, y, color, value } = view
   const categories = new Set(data.map((d) => d[x])).size
   const longLabels = data.some((d) => String(d[x]).length > 6)
-  if (color && view.kind !== 'heatmap' && new Set(data.map((d) => d[color])).size > SERIES) {
-    return el('gugu-empty', { icon: 'bar-chart-3' }, el('strong', { text: t('manySeries', SERIES) }), el('small', { text: t('manySeriesHint') }))
+  // Each series in its own hue, named in Plot's legend; sorted, so a series keeps its hue whatever order the rows come in
+  // (the same store is one colour in every card). Past the hues gugu has, they are not drawn alike.
+  const series = color && view.kind !== 'heatmap' ? [...new Set(data.map((d) => d[color]))].sort(compare) : null
+  if (series?.length > ink.hues.length) {
+    return el('gugu-empty', { icon: 'bar-chart-3' }, el('strong', { text: t('manySeries', ink.hues.length) }), el('small', { text: t('manySeriesHint') }))
   }
   const base = { width, height, style: { background: 'transparent', color: ink.muted, fontSize: ink.font }, marginLeft: 48, marginBottom: 32 }
-  const mark = color ?? ink.muted
+  const mark = color ?? ink.hues[0]
   const tip = { tip: true }
   // Categories in the order the query returned them (its ORDER BY), not alphabetical; numbers in short form (25万, 250K)
   // so a 420 px card never clips an axis label.
@@ -171,17 +157,17 @@ function chart(view, result, { width, height }, ink) {
   } else if (view.kind === 'line') {
     options = { y: { ...amount, label: y }, x: { ...ordinal(x), label: x } }
     // Dots while each point can be told apart; past ~30 only the line (the tip still names each point).
-    marks = [Plot.lineY(data, { x, y, stroke: color ?? ink.fg, ...tip }), data.length <= 30 ? Plot.dotY(data, { x, y, fill: color ?? ink.fg, r: 2 }) : null]
+    marks = [Plot.lineY(data, { x, y, stroke: mark, strokeWidth: 2, ...tip }), data.length <= 30 ? Plot.dotY(data, { x, y, fill: mark, r: 2.5 }) : null]
   } else if (view.kind === 'scatter') {
     options = { grid: true, x: { label: x, tickFormat: amount.tickFormat }, y: { label: y, tickFormat: amount.tickFormat } }
-    marks = [Plot.dot(data, { x, y, fill: color ?? ink.fg, r: 3, ...tip })]
+    marks = [Plot.dot(data, { x, y, fill: mark, fillOpacity: 0.8, r: 3.5, ...tip })]
   } else if (view.kind === 'heatmap') {
     // Every cell carries its value, so no legend: in a fixed-height card it would push the grid out of view.
     const values = data.map((d) => d[value]).filter((v) => typeof v === 'number')
     const [lo, hi] = [Math.min(...values), Math.max(...values)]
-    // The ramp starts 15 % of the way to the foreground: the smallest cell still stands off the card behind it.
+    // The ramp starts 15 % of the way to the hue: the smallest cell still stands off the card behind it.
     const start = lo - ((hi - lo) * 0.15) / 0.85
-    const [from, to] = [rgbOf(ink.low), rgbOf(ink.fg)]
+    const [from, to] = [rgbOf(ink.low), rgbOf(ink.hues[0])]
     const fillOf = (v) => { const k = hi === start ? 1 : (v - start) / (hi - start); return from.map((c, i) => c + (to[i] - c) * k) }
     // Each cell's text in whichever of background and foreground reads better on that cell's own fill.
     const [bg, fg] = [rgbOf(ink.bg), rgbOf(ink.fg)]
@@ -190,26 +176,14 @@ function chart(view, result, { width, height }, ink) {
     const rows = new Set(data.map((d) => d[y])).size
     options = { height: Math.min(height, 32 + 44 * rows), marginTop: 28, marginBottom: 4, padding: 0.05,
       marginLeft: Math.min(120, 16 + 7 * Math.max(...data.map((d) => String(d[y]).length))),
-      x: { ...ordinal(x), label: null, axis: 'top' }, y: { ...ordinal(y), label: null }, color: { domain: [start, hi], range: [ink.low, ink.fg], interpolate: 'rgb' } }
+      x: { ...ordinal(x), label: null, axis: 'top' }, y: { ...ordinal(y), label: null }, color: { domain: [start, hi], range: [ink.low, ink.hues[0]], interpolate: 'rgb' } }
     const label = (d) => (typeof d[value] === 'number' ? compact.format(d[value]) : show(d[value]))
     marks = [Plot.cell(data, { x, y, fill: value, inset: 0.5, ...tip }),
       Plot.text(data.filter(onBg), { x, y, text: label, fill: ink.bg }),
       Plot.text(data.filter((d) => !onBg(d)), { x, y, text: label, fill: ink.fg })]
   }
-  let legend = null
-  if (color && view.kind !== 'heatmap') {
-    // Series in the query's order, each with its own ink (and, for lines, its own dash): the same order everywhere.
-    const series = [...new Set(data.map((d) => d[color]))]
-    const inksOf = [ink.fg, ink.muted, ink.passive]
-    options.color = { domain: series, range: inksOf, legend: view.kind !== 'line' }
-    if (view.kind === 'line') {
-      // Lines told apart by dash as well as ink (three inks are close), and a legend that draws the same line.
-      marks[0] = series.map((s, i) => Plot.lineY(data.filter((d) => d[color] === s), { x, y, stroke: color, strokeDasharray: DASHES[i], ...tip }))
-      legend = el('div', { class: 'legend' }, ...series.map((s, i) => el('span', {}, sample(inksOf[i], DASHES[i]), show(s))))
-    }
-  }
-  const drawn = Plot.plot({ ...base, ...options, marks: marks.flat().filter(Boolean) })
-  const plot = legend ? el('div', {}, legend, drawn) : drawn
+  if (series) options.color = { domain: series, range: ink.hues, legend: true }
+  const plot = Plot.plot({ ...base, ...options, marks: marks.filter(Boolean) })
   // Grid lines at the border's ink: Plot draws them in currentColor at a set opacity.
   for (const line of plot.querySelectorAll('g[aria-label$="grid"]')) line.setAttribute('stroke', ink.border), line.setAttribute('stroke-opacity', '1')
   return plot
