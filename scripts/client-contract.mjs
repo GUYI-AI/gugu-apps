@@ -35,6 +35,7 @@ function resolveImport(specifier, from) {
 
 /** Node 24 removes the types (and turns the few TypeScript-only constructs into JavaScript); none of these modules touches the renderer. */
 export async function loadClientContract(request = fetch) {
+  if (parseInt(process.versions.node, 10) >= 26) throw new Error(`Node.js ${process.versions.node} lacks the TypeScript transform required by the pinned App contract. Install Node.js 24 LTS and rerun this command.`);
   if (!/^[0-9a-f]{40}$/.test(CLIENT_CONTRACT_COMMIT)) throw new Error('The client App contract must pin a full commit SHA');
   const dir = mkdtempSync(join(tmpdir(), 'gugu-app-contract-'));
   const written = [];
