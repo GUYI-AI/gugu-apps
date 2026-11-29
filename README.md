@@ -1,5 +1,32 @@
 # gugu-apps —— 咕咕 App 市场的索引仓
 
+## Publish a local App
+
+Start with the editable directory returned by `app_create` or the directory you gave to `app_install`. Open the installed App, exercise its main action with real input, and check the result with `app_check`. For an App made in a Gugu session, reopen its Files tab or use the source path from the creation or install receipt. Publish only your App's directory.
+
+1. **Prepare the public directory.** Keep `manifest.json` and its runtime files together. Declare `platforms`, an `apiVersion` your implementation supports, and the oldest tested Gugu version in `engines.gugu`. The market validates with the [pinned client](.github/gugu-app-contract.json). A development client can generate a newer API than the market accepts. If registration reports a mismatch, check which APIs the App uses and reinstall and test the compatible version. An App that depends on newer features needs a compatible market pin.
+2. **Prepare the product page.** Set `subtitle` and `defaultLocale` in the manifest. Put the description in `store/about.md`, with `store/about.<tag>.md` for each additional language in `localized`. Put one to eight real PNG or JPEG screenshots in `store/screenshots/`, in display order by filename, at most 1 MiB each. Crop out account details and desktop notifications. Write this version's changes in `store/whats-new.md`. If the manifest names an icon, use a PNG up to 512 × 512 and 32 KiB. Keep `store/` beside the manifest. The sync job publishes these materials separately from the install ZIP.
+3. **Publish the source.** Create a public GitHub repository under your own account. Review the files being committed, including the screenshots. Push the App and its store materials to the default branch. Record the full commit SHA and the path to the directory containing the manifest. For an update, increment `version`, update the release notes, test the new source and push a new commit.
+4. **Register from a fork.** Fork [GUYI-AI/gugu-apps](https://github.com/GUYI-AI/gugu-apps/fork) on GitHub. Clone your fork, fetch the current upstream main branch, and create a submission branch there. With Node.js 24 or later, run the following commands in the fork checkout. Replace the example source coordinates and version before running them.
+
+```sh
+git remote add upstream https://github.com/GUYI-AI/gugu-apps.git  # once per checkout
+git fetch upstream main
+git switch -c list/my-app-1.0.0 upstream/main
+npm ci
+node scripts/add-version.mjs YOUR-ACCOUNT/YOUR-APP FULL_SOURCE_COMMIT app
+node scripts/verify.mjs --base upstream/main
+git add apps/my-app.json
+git commit -m "List My App 1.0.0"
+git push -u origin HEAD
+```
+
+Use `.` as the last argument to `add-version.mjs` if the manifest is at the source repository root. The command fetches the **source repository** at the named commit and calculates the package hash and byte count. In the clone, check that `origin` points to your fork and `upstream` points to GUYI-AI/gugu-apps. Review the generated diff and open a PR from your fork branch to **GUYI-AI/gugu-apps → main**. Include the source link, requested permissions and what you tested.
+
+A fork workflow may wait for a maintainer to approve its first run. A maintainer reviews and merges the PR after verification. The merge starts the mirror sync. After it succeeds, find the ID and version in the [download catalog](https://download.gugu.nextmind.space/market/index.json), then search for the App in Gugu's market, install it and repeat the action you tested locally.
+
+For an external App, keep its own repository in every version row. For a source App maintained under this index's `sources/`, merge the source PR first, then register its merged commit in a second PR. Existing official source entries use `shuxueshuxue/gugu-apps` for compatibility with older clients and the registry's `firstRun` check. Use a different fork name if your GitHub namespace already has a transferred repository redirect at that name.
+
 ## Reviewed compiled releases (pending host integration)
 
 A private product may publish a compiled release directory in this public repository at
@@ -67,7 +94,7 @@ non-author review. Companion specifications and producer live in GUYI-AI/gugu-de
 
 - **上架一版**:`npm ci && node scripts/add-version.mjs <owner/repo> <commit> <目录,仓根写 .>`,
   它照那个提交取源码、打包、算 sha256 与字节数,把这一行追加进 json。提 PR。
-  新版本清单必填 `platforms: ["desktop"]`、`["phone"]` 或两者，且 `apiVersion` 至少为 12。
+  新版本清单必填 `platforms: ["desktop"]`、`["phone"]` 或两者，且 `apiVersion` 在钉住的客户端接受的范围内。
   平台声明指人用界面；手机的 agent 功能不运行，但不因此拦 App。手机给不了的人用能力与 phone 声明冲突则拒绝。
   规则和逐能力分类来自 `.github/gugu-app-contract.json` 钉住的客户端原文；取不到就报错，不维护第二份能力表。
   add-version 和 verify 的新增版本共用该规则；已发布的历史包和 meta 不改写。
