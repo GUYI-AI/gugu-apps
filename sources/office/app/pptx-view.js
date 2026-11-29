@@ -419,6 +419,8 @@ export async function mountPptx(host, bytes, { t, onPicks, wanted = () => true }
     picks: () => picks.slice(),
     /** A right click: what is under the pointer picked, unless a pick already covers it. */
     pickAt,
+    /** A pick's words: its shape's, or the words of the shapes a box holds, a line each. */
+    textOf: (pick) => (pick.box ? pick.shapes.map((shape) => shape.text).filter(Boolean).join('\n') : pick.shape.text ?? ''),
     clear,
     /** The last waiting pick's mark (a picked shape's box, a box's frame): what the page floats its bar by. */
     anchor: () => lastMark,

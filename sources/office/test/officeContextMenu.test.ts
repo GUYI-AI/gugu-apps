@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 咕咕办公 · 右键:宿主那一份菜单(gugu.showContextMenu),装的是浮条上那几件事 —— 放进输入框 / 交给 agent / 全部取消。
+// 咕咕办公 · 右键:宿主的文件菜单(gugu.showContextMenu 带 file,API 68)。选中的格子是交给宿主的 selection(位置 + 字),引用就是浮条的「放进输入框」;办公自己不再往菜单里加项。
 // 指针下面没选中的先选上(表格都这样);已经在一处选区里面就不动选区。手指的长按仍是表自己的。
 // 运行时是假的(getContext / files.open / list / onChanged / dispatch / showContextMenu);表是真的 fixtures/xlsx-sales.xlsx。
 import { readFileSync } from 'node:fs'
@@ -86,51 +86,50 @@ const rightClick = (r: number, c: number, pointerType = 'mouse') => {
   sheet().dispatchEvent(event)
   return event
 }
-const ITEMS = [
-  { id: 'send', label: '放进输入框', enabled: true },
-  { id: 'dispatch', label: '交给 agent', enabled: true },
-  { type: 'separator' },
-  { id: 'clear', label: '全部取消', enabled: true },
-]
+const file = { ...entry, version: 1 }
+const cell = (range: string) => ({ at: { range }, label: range })
+type Menu = { x: number; y: number; items: unknown[]; file: unknown; selection?: { places: unknown[]; text?: string }; place?: unknown }
+const menu = () => gugu.showContextMenu.mock.calls.at(-1)![0] as unknown as Menu
 
-describe('咕咕办公 · 右键是宿主的菜单', () => {
-  test('右键一格没选中的:先选上它,菜单是浮条那三件事;选「交给 agent」= 浮条的「交给 agent」', async () => {
-    gugu.showContextMenu.mockResolvedValueOnce('dispatch')
+describe('咕咕办公 · 右键是宿主的文件菜单', () => {
+  test('右键一格没选中的:先选上它,它就是交给宿主的选区,链接指着它;菜单里没有办公自己的项', () => {
     expect(rightClick(2, 2).defaultPrevented).toBe(true)
     expect($('pick-count').textContent).toBe('1 处')
-    expect(gugu.showContextMenu).toHaveBeenCalledWith({ x: at(2, 2).clientX, y: at(2, 2).clientY, items: ITEMS })
-    await until('the agent sheet was handed the pick', () => gugu.dispatch.mock.calls.length === 1)
-    expect(gugu.dispatch.mock.calls[0]).toEqual(['', { refs: [{ file: entry, version: 1, at: { range: '销售!C3' }, label: '销售!C3' }] }])
+    expect(menu()).toEqual({ x: at(2, 2).clientX, y: at(2, 2).clientY, items: [], file, selection: { places: [cell('销售!C3')], text: expect.any(String) }, place: { at: { range: '销售!C3' } } })
+    // The host does what is picked with it (Quote Selection is the pick bar's 放进输入框): the page sends nothing itself.
+    expect(gugu.dispatch).not.toHaveBeenCalled()
   })
 
-  test('右键落在已选的一片里:选区不动;「全部取消」= 浮条的 ✕', async () => {
+  test('右键落在已选的一片里:选区不动,两处都交给宿主;不止一处时链接是这份文件的', () => {
     click(1, 1)
     sheet().dispatchEvent(pointer('pointerdown', { ...at(3, 3), shiftKey: true }))
     sheet().dispatchEvent(pointer('pointerup', at(3, 3)))
     click(5, 4, { metaKey: true })
     expect($('pick-count').textContent).toBe('2 处')
-    gugu.showContextMenu.mockResolvedValueOnce('clear')
     rightClick(2, 2)
     expect($('pick-count').textContent).toBe('2 处')
-    await until('the picks were let go', () => !shown())
-    expect(gugu.dispatch).not.toHaveBeenCalled()
+    expect(menu().selection!.places).toEqual([cell('销售!B2:D4'), cell('销售!E6')])
+    expect(menu().place).toBeUndefined()
   })
 
-  test('右键另一格:换成选它(不是加一处);「放进输入框」放的就是这一格', async () => {
+  test('右键另一格:换成选它(不是加一处),交给宿主的就是这一格', () => {
     click(1, 1)
-    gugu.showContextMenu.mockResolvedValueOnce('send')
     rightClick(4, 3)
     expect($('pick-count').textContent).toBe('1 处')
-    await until('the composer was handed the pick', () => gugu.dispatch.mock.calls.length === 1)
-    expect(gugu.dispatch.mock.calls[0]).toEqual(['', { draft: true, refs: [{ file: entry, version: 1, at: { range: '销售!D5' }, label: '销售!D5' }] }])
+    expect(menu().selection!.places).toEqual([cell('销售!D5')])
   })
 
-  test('菜单关掉(没选):什么也不做,刚选上的那一格留着', async () => {
+  test('一格的字是表上显示的字;一片是每格之间一个 tab、每行一行', () => {
     rightClick(4, 3)
-    await new Promise((done) => setTimeout(done, 0))
-    expect(gugu.showContextMenu).toHaveBeenCalledTimes(1)
-    expect(shown()).toBe(true)
-    expect(gugu.dispatch).not.toHaveBeenCalled()
+    const one = menu().selection!.text
+    const shownText = [...$('preview').querySelectorAll<HTMLElement>('.xc')].map((el) => el.textContent ?? '')
+    expect(one && shownText.includes(one)).toBeTruthy()
+    $('pick-clear').click()
+    click(1, 1)
+    sheet().dispatchEvent(pointer('pointerdown', { ...at(2, 2), shiftKey: true }))
+    sheet().dispatchEvent(pointer('pointerup', at(2, 2)))
+    rightClick(1, 1)
+    expect(menu().selection!.text!.split('\n').map((line) => line.split('\t').length)).toEqual([2, 2])
   })
 
   test('手指的长按不开这份菜单(表自己的长按拉选区)', () => {

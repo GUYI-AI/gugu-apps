@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+App interface 68: a right click on a deck or a workbook is gugu's own file menu, the same one every file in gugu has. What is picked (the cell, range or shape under the pointer is picked first, as before) is that menu's selection: Copy copies its words (cells as a spreadsheet copies them, a tab between cells, a line per row), Quote Selection puts it in the composer as the pick bar's 「放进输入框」 does, and Copy gugu URL points at it. The menu no longer has Gugu Office's own 「放进输入框」「交给 agent」「全部取消」; the pick bar keeps them. A client before interface 68 keeps 0.6.0.
+
 ## 0.6.0
 
 Gugu Office's own page lists only the decks and workbooks opened lately (`gugu.files.recent`, one ask, the same on every device). It no longer reads a chat's whole folder: in a chat of a few thousand files that read and drawing every row took seconds. Gone with it: the search, 「本群 / 所有群」, the kind and chat pickers. A page drawn for a chat has 「群文件」, which opens that chat's folder in the Files App, and keeps 「新建」 (a name the folder has already gets the host's ` (2)`).
