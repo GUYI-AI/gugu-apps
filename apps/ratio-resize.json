@@ -1,0 +1,16 @@
+{
+  "id": "ratio-resize",
+  "unlisted": false,
+  "deprecated": null,
+  "versions": [
+    {
+      "version": "1.0.0",
+      "repo": "shuxueshuxue/ratio-resize",
+      "path": "app",
+      "commit": "2a8362a1fa4d41a7d6c100d6e04c15aba3e07c3c",
+      "sha256": "8aaf01612879ffadabcc40c0f2d399dd2f16d2c07c40d37fb04320e20d771491",
+      "bytes": 3559,
+      "yanked": null
+    }
+  ]
+}
