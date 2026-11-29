@@ -11,6 +11,15 @@
       "sha256": "8aaf01612879ffadabcc40c0f2d399dd2f16d2c07c40d37fb04320e20d771491",
       "bytes": 3559,
       "yanked": null
+    },
+    {
+      "version": "1.1.0",
+      "repo": "shuxueshuxue/ratio-resize",
+      "path": "app",
+      "commit": "87139756622e7b2119ae67d297a8383ff96cb39f",
+      "sha256": "8b94f918dad85f0bb4e6da76feb421b228738832764ea8412e8d4285d1235c1f",
+      "bytes": 3678,
+      "yanked": null
     }
   ]
 }
