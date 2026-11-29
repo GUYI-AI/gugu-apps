@@ -4,7 +4,7 @@
   "subtitle": "群里看 PR、看改动、点合并",
   "defaultLocale": "zh-CN",
   "author": "咕咕",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "apiVersion": 64,
   "platforms": [
     "desktop",
@@ -20,6 +20,9 @@
   ],
   "license": "MIT",
   "permissions": {
+    "capabilities": [
+      "agents:tools"
+    ],
     "network": [
       "api.github.com"
     ],
@@ -41,7 +44,9 @@
           "height": 202
         }
       }
-    ]
+    ],
+    "skills": "skills",
+    "instructions": "To post a PR to a chat, read skill github-pr: widget_send view pr with data { repo: \"owner/repo\", number }."
   },
   "examples": [
     "把这个 PR 发成卡片：<PR 链接>",
