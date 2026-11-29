@@ -1,7 +1,10 @@
 {
   "id": "ratio-resize",
-  "unlisted": false,
-  "deprecated": null,
+  "unlisted": true,
+  "deprecated": {
+    "note": "测试停维:App 投稿流程的演练样例",
+    "replacedBy": null
+  },
   "versions": [
     {
       "version": "1.0.0",
