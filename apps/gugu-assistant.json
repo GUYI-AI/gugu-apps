@@ -1,6 +1,6 @@
 {
   "id": "gugu-assistant",
-  "unlisted": false,
+  "unlisted": true,
   "deprecated": null,
   "versions": [
     {
