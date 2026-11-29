@@ -4,14 +4,14 @@
   "defaultLocale": "en",
   "subtitle": "Charts from chat data files",
   "author": "咕咕",
-  "version": "0.1.4",
-  "apiVersion": 26,
+  "version": "0.2.0",
+  "apiVersion": 64,
   "platforms": [
     "desktop",
     "phone"
   ],
   "engines": {
-    "gugu": ">=0.3.1"
+    "gugu": ">=0.3.11"
   },
   "entry": "card.html",
   "icon": "icon.png",

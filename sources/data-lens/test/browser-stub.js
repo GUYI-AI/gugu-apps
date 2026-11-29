@@ -4,6 +4,11 @@
   const setup = window.__setup ?? {}
   const seen = { violations: [], dispatched: [], openedWith: [], readVersion: [], evalRefused: undefined }
   window.__seen = seen
+  // The colours the host's ui.css gives every App page (light theme): the pages read them, and draw nothing of their own.
+  document.documentElement.style.cssText = '--em-foreground: rgb(10, 10, 10); --em-foreground-muted: rgb(100, 100, 100); ' +
+    '--em-border: rgb(220, 220, 220); --em-background: rgb(255, 255, 255); --em-background-1: rgb(255, 255, 255); --em-background-3: rgb(240, 240, 240); ' +
+    '--em-file-blue: rgb(47, 111, 222); --em-file-orange: rgb(192, 88, 0); --em-file-green: rgb(36, 131, 76); --em-file-purple: rgb(122, 85, 214); ' +
+    '--em-file-red: rgb(210, 51, 75); --em-file-cyan: rgb(11, 125, 142); --em-file-amber: rgb(150, 121, 0); --em-file-pink: rgb(194, 64, 143); --em-file-brown: rgb(142, 90, 70)'
   document.addEventListener('securitypolicyviolation', (e) => {
     if (e.blockedURI !== 'eval') seen.violations.push(`${e.violatedDirective} ${e.blockedURI}`)
   })
@@ -53,6 +58,9 @@
     },
     reportError(text) {
       seen.reported = text
+    },
+    ready() {
+      seen.ready = (seen.ready ?? 0) + 1
     },
   }
 })()

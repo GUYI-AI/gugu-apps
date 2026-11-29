@@ -125,7 +125,7 @@ test('a heatmap fits the card: every cell and both axes inside the drawing, read
       cells: document.querySelectorAll('.stage svg g[aria-label="cell"] rect').length,
       cellsInside: [...document.querySelectorAll('.stage svg g[aria-label="cell"] rect')].every(inside),
       ticksInside: [...document.querySelectorAll('.stage svg [aria-label$="tick label"] text')].every(inside),
-      whiteText: document.querySelectorAll('.stage svg g[aria-label="text"][fill="white"] text').length,
+      whiteText: document.querySelectorAll('.stage svg g[aria-label="text"][fill="rgb(255, 255, 255)"] text').length,
     }
   })
   assert.equal(fit.cells, 9)
@@ -139,7 +139,7 @@ test('a card pinned to an older version reads that version and says the file mov
   const { tab } = await open('card.html', { widget: { messageId: 'm2', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 3 } } })
   await tab.waitForSelector('.kpi strong')
   assert.equal(await tab.locator('.kpi strong').innerText(), '300')
-  assert.match(await tab.locator('.actions').innerText(), /v3/)
+  assert.match(await tab.locator('header').innerText(), /v3/)
   assert.deepEqual((await seen(tab)).readVersion, [1])
   await tab.close()
 })
@@ -175,8 +175,8 @@ test('the buttons: open the file, and draft a question — both only on a click'
   const { tab } = await open('card.html', { widget: { messageId: 'm5', data, sender: 'user:a' }, files: { csv: { name: '销售.csv', version: 1, text: true } } })
   await tab.waitForSelector('.stage svg')
   assert.deepEqual((await seen(tab)).dispatched, [])
-  await tab.locator('.actions button').nth(0).click()
-  await tab.locator('.actions button').nth(1).click()
+  await tab.getByRole('button', { name: 'Open' }).click()
+  await tab.getByRole('button', { name: 'Ask an agent' }).click()
   const s = await seen(tab)
   assert.deepEqual(s.openedWith, [{ chat: 'chat:1', id: 'csv' }])
   assert.equal(s.dispatched.length, 1)
@@ -190,9 +190,9 @@ test('a newer version saved to the chat is said on the card as it happens, and t
   const data = { file: 'gugu-file://shop?v=1', sql: 'SELECT count(*) AS n FROM orders', view: { kind: 'kpi' } }
   const { tab } = await open('card.html', { widget: { messageId: 'm8', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
   await tab.waitForSelector('.kpi strong')
-  assert.doesNotMatch(await tab.locator('.actions').innerText(), /v2/)
+  assert.doesNotMatch(await tab.locator('header').innerText(), /v2/)
   await tab.evaluate(() => window.__change({ kind: 'entries', entries: [{ id: 'other', version: 9 }, { id: 'shop', name: 'shop.sqlite', version: 2 }], gone: [] }))
-  assert.match(await tab.locator('.actions').innerText(), /v2/)
+  assert.match(await tab.locator('header').innerText(), /v2/)
   assert.equal(await tab.locator('.kpi strong').innerText(), '300')
   assert.deepEqual((await seen(tab)).readVersion, [])
   await tab.close()
@@ -250,14 +250,13 @@ test('explore charts stay bounded while the host stack and resize observer lay t
   }
 })
 
-test('charts draw in gugu\'s inks, read from its tokens: muted bars, border grid, a heatmap ramp from background-3 to foreground', async () => {
-  const tokens = '--em-foreground: rgb(10, 10, 10); --em-foreground-muted: rgb(100, 100, 100); --em-foreground-passive: rgb(160, 160, 160); --em-border: rgb(220, 220, 220); --em-background: rgb(255, 255, 255); --em-background-3: rgb(240, 240, 240)'
+test('charts draw in gugu\'s tokens: bars in its first hue, border grid, a heatmap ramp from background-3 to that hue', async () => {
   for (const [view, check] of [
     [{ kind: 'bar', x: 'region', y: 'total' }, async (tab) => {
-      assert.deepEqual(await tab.evaluate(() => [...new Set([...document.querySelectorAll('.stage g[aria-label="bar"]')].map((g) => g.getAttribute('fill')))]), ['rgb(100, 100, 100)'])
+      assert.deepEqual(await tab.evaluate(() => [...new Set([...document.querySelectorAll('.stage g[aria-label="bar"]')].map((g) => g.getAttribute('fill')))]), ['rgb(47, 111, 222)'])
       assert.equal(await tab.evaluate(() => document.querySelector('.stage g[aria-label="y-grid"]').getAttribute('stroke')), 'rgb(220, 220, 220)')
       // The tip sits on gugu's surface, not Plot's white: a dark theme's background-1 here.
-      await tab.addStyleTag({ content: ':root { --em-background-1: rgb(30, 30, 30) }' })
+      await tab.evaluate(() => document.documentElement.style.setProperty('--em-background-1', 'rgb(30, 30, 30)'))
       const bar = await tab.locator('.stage g[aria-label="bar"] rect').first().boundingBox()
       await tab.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2)
       await tab.waitForSelector('.stage g[aria-label="tip"] path')
@@ -266,7 +265,7 @@ test('charts draw in gugu\'s inks, read from its tokens: muted bars, border grid
     }],
     [{ kind: 'heatmap', x: 'month', y: 'region', value: 'total' }, async (tab) => {
       const fills = await tab.evaluate(() => [...document.querySelectorAll('.stage g[aria-label="cell"] rect')].map((r) => r.getAttribute('fill')))
-      assert.ok(fills.includes('rgb(10, 10, 10)'), `the largest cell is the foreground: ${fills.join(' ')}`)
+      assert.ok(fills.includes('rgb(47, 111, 222)'), `the largest cell is the hue: ${fills.join(' ')}`)
       assert.ok(!fills.includes('rgb(240, 240, 240)'), 'the smallest cell stands off the background-3 behind it')
       // Every cell's text is the better-contrasted of background and foreground on that cell.
       const worse = await tab.evaluate(() => {
@@ -287,35 +286,25 @@ test('charts draw in gugu\'s inks, read from its tokens: muted bars, border grid
   ]) {
     const sql = view.kind === 'bar' ? 'SELECT region, sum(amount) AS total FROM orders GROUP BY 1' : 'SELECT region, substr(day, 1, 7) AS month, sum(amount) AS total FROM orders GROUP BY 1, 2'
     const { tab } = await open('card.html', { widget: { messageId: 'm9', data: { file: 'shop', sql, view }, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
-    await tab.addStyleTag({ content: `:root { ${tokens} }` })
     await tab.waitForSelector('.stage svg g[aria-label="cell"] rect, .stage svg g[aria-label="bar"] rect')
-    // Drawn before the tokens arrived on this stand-in page: the paint a resize causes reads them, as a theme change would.
-    // Wait for that paint itself: the chart drawn for the stage's new width. An earlier paint (the card repaints once on
-    // its own, from ResizeObserver's first callback) can already lack currentColor and would race the resize's repaint.
-    await tab.setViewportSize({ width: 421, height: 360 })
-    await tab.waitForFunction(() => {
-      const stage = document.querySelector('.stage')
-      return [...stage.querySelectorAll('svg')].some((svg) => svg.getAttribute('width') === String(stage.clientWidth))
-        && !stage.querySelector('svg [fill="currentColor"]')
-    })
     await check(tab)
     await tab.close()
   }
 })
 
-test('more series than three inks: the card says so instead of drawing them alike', async () => {
-  const data = { file: 'shop', sql: "SELECT substr(day, 1, 7) AS month, region || n AS series, sum(amount) AS total FROM orders, (SELECT 1 AS n UNION SELECT 2) GROUP BY 1, 2", view: { kind: 'line', x: 'month', y: 'total', color: 'series' } }
+test('more series than gugu has hues: the card says so instead of drawing them alike', async () => {
+  const data = { file: 'shop', sql: "SELECT substr(day, 1, 7) AS month, region || n AS series, sum(amount) AS total FROM orders, (SELECT 1 AS n UNION SELECT 2 UNION SELECT 3 UNION SELECT 4) GROUP BY 1, 2", view: { kind: 'line', x: 'month', y: 'total', color: 'series' } }
   const { tab } = await open('card.html', { widget: { messageId: 'm10', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
   await tab.waitForSelector('.stage gugu-empty')
-  assert.match(await tab.locator('.stage').innerText(), /More than 3 series/)
+  assert.match(await tab.locator('.stage').innerText(), /More than 9 series/)
   await tab.close()
 })
 
-test('on a phone-wide card the buttons are icons, still named', async () => {
+test('on a phone-wide card the buttons are icons beside the title, still named', async () => {
   const data = { file: 'shop', sql: 'SELECT count(*) AS n FROM orders', view: { kind: 'kpi' } }
   const { tab } = await open('card.html', { widget: { messageId: 'm11', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } }, { width: 268, height: 360 })
   await tab.waitForSelector('.kpi strong')
-  assert.ok((await tab.locator('.actions .label').first().boundingBox()).width <= 1, 'the words are hidden from sight')
+  assert.equal(await tab.locator('header button').filter({ hasText: /\S/ }).count(), 0, 'no words on the buttons')
   assert.equal(await tab.getByRole('button', { name: 'Open' }).count(), 1)
   assert.equal(await tab.getByRole('button', { name: 'Ask an agent' }).count(), 1)
   await tab.close()
@@ -339,32 +328,34 @@ test('a table groups the digits of amounts, not of ids or order numbers', async 
   await tab.close()
 })
 
-test('up to three series: told apart by ink and dash, and named in a legend', async () => {
+test('several series: each line in its own hue, named in the legend', async () => {
   const data = { file: 'shop', sql: "SELECT substr(day, 1, 7) AS month, region, sum(amount) AS total FROM orders GROUP BY 1, 2", view: { kind: 'line', x: 'month', y: 'total', color: 'region' } }
   const { tab } = await open('card.html', { widget: { messageId: 'm13', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
-  await tab.waitForSelector('.stage svg g[aria-label="line"]')
-  // Each legend entry draws its series' own line: the same ink and the same dash as the line in the chart.
-  const pairs = await tab.evaluate(() => {
-    const lines = [...document.querySelectorAll('.stage svg g[aria-label="line"]')].map((g) => {
-      const path = g.querySelector('path')
-      return `${path.getAttribute('stroke') ?? g.getAttribute('stroke')}|${g.getAttribute('stroke-dasharray') ?? ''}`
-    })
-    const legend = [...document.querySelectorAll('.stage .legend span')].map((s) => {
-      const line = s.querySelector('svg line')
-      return { name: s.textContent.trim(), look: `${line.getAttribute('stroke')}|${line.getAttribute('stroke-dasharray') ?? ''}` }
-    })
-    return { lines, legend }
-  })
-  assert.equal(pairs.legend.length, 3, JSON.stringify(pairs))
-  assert.deepEqual(pairs.legend.map((l) => l.look), pairs.lines, 'legend lines look like the chart lines')
-  assert.equal(new Set(pairs.legend.map((l) => l.look)).size, 3, 'three different looks')
+  await tab.waitForSelector('.stage svg g[aria-label="line"] path')
+  const looks = await tab.evaluate(() => ({
+    lines: [...document.querySelectorAll('.stage svg g[aria-label="line"] path')].map((p) => p.getAttribute('stroke')),
+    legend: [...document.querySelectorAll('.stage [class$="-swatch"]')].map((s) => ({ name: s.textContent.trim(), fill: s.querySelector('svg').getAttribute('fill') })),
+  }))
+  assert.equal(new Set(looks.lines).size, 3, JSON.stringify(looks))
+  assert.equal(looks.legend.length, 3, JSON.stringify(looks))
+  assert.deepEqual(looks.legend.map((l) => l.fill).sort(), [...looks.lines].sort(), 'the legend names each line by its hue')
   const inside = await tab.evaluate(() => {
     const stage = document.querySelector('.stage').getBoundingClientRect()
-    const legend = document.querySelector('.stage .legend').getBoundingClientRect()
-    const plot = document.querySelector('.stage svg').getBoundingClientRect()
-    return legend.height > 0 && legend.top >= stage.top - 1 && plot.bottom <= stage.bottom + 1
+    const box = document.querySelector('.stage > *').getBoundingClientRect()
+    return box.top >= stage.top - 1 && box.bottom <= stage.bottom + 1
   })
   assert.ok(inside, 'legend and chart both fit the card')
-  assert.equal(await tab.locator('.stage svg g[aria-label="line"]').count(), 3)
   await tab.close()
+})
+
+test('a series keeps its hue whatever order the rows come in', async () => {
+  const hues = async (order, id) => {
+    const data = { file: 'shop', sql: `SELECT substr(day, 1, 7) AS month, region, sum(amount) AS total FROM orders GROUP BY 1, 2 ORDER BY region ${order}`, view: { kind: 'line', x: 'month', y: 'total', color: 'region' } }
+    const { tab } = await open('card.html', { widget: { messageId: id, data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+    await tab.waitForSelector('.stage [class$="-swatch"]')
+    const legend = await tab.evaluate(() => Object.fromEntries([...document.querySelectorAll('.stage [class$="-swatch"]')].map((s) => [s.textContent.trim(), s.querySelector('svg').getAttribute('fill')])))
+    await tab.close()
+    return legend
+  }
+  assert.deepEqual(await hues('DESC', 'm14'), await hues('ASC', 'm15'))
 })

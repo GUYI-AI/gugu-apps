@@ -33,25 +33,23 @@ async function showCard(ctx) {
   const view = checkView(card.view, result.columns)
 
   const meta = [view.title ? entry.name : null, `v${version}`, t(result.truncated ? 'firstRows' : 'rows', show(result.rows.length))].filter(Boolean)
-  
   const stage = el('div', { class: 'stage' })
-  const newer = el('small', { class: 'muted' })
-  const latest = (n) => { newer.textContent = n > version ? t('newer', n) : '' }
+  const newer = el('span', { class: 'newer' })
+  const latest = (n) => { newer.textContent = n > version ? ` · ${t('newer', n)}` : '' }
   latest(entry.version)
   // The chat tells its files as they change: a newer version of this one is said here, the card still draws its own.
   gugu.files.onChanged?.({ chat: ctx.chat.id }, (change) => {
     const fresh = change.kind === 'entries' && change.entries?.find((e) => e.id === card.id)
     if (fresh) latest(fresh.version)
   })
-  const actions = el('div', { class: 'row actions' },
-    newer,
-    el('button', { type: 'button', onclick: () => gugu.files.openWith({ chat: ctx.chat.id, id: card.id }).catch(report) }, el('gugu-icon', { name: 'maximize-2' }), el('span', { class: 'label', text: t('open') })),
-    el('button', { type: 'button', onclick: () => gugu.dispatch(t('askDraft', entry.name, card.sql), { draft: true, to: { chat: ctx.chat.id }, refs: [{ file: entry }] }).catch(report) }, el('gugu-icon', { name: 'message-circle' }), el('span', { class: 'label', text: t('ask') })),
-  )
+  const action = (icon, label, onclick) => el('button', { type: 'button', 'aria-label': label, title: label, onclick }, el('gugu-icon', { name: icon }))
   root.replaceChildren(el('article', { class: 'card-view', 'aria-label': view.title ?? entry.name },
-    el('header', {}, el('strong', { text: view.title ?? entry.name }), el('small', {}, meta.join(' · '),
-      result.truncated ? el('span', { class: 'truncated', text: t('cut') }) : null)),
-    stage, actions))
+    el('header', {},
+      el('div', { class: 'heading' }, el('strong', { text: view.title ?? entry.name }), el('small', {}, meta.join(' · '),
+        result.truncated ? el('span', { class: 'truncated', text: t('cut') }) : null, newer)),
+      action('maximize-2', t('open'), () => gugu.files.openWith({ chat: ctx.chat.id, id: card.id }).catch(report)),
+      action('message-circle', t('ask'), () => gugu.dispatch(t('askDraft', entry.name, card.sql), { draft: true, to: { chat: ctx.chat.id }, refs: [{ file: entry }] }).catch(report))),
+    stage))
   const paint = () => draw(stage, view, result, { width: stage.clientWidth, height: stage.clientHeight })
   paint()
   performance.mark('data-lens:drawn')
@@ -81,3 +79,5 @@ try {
 } catch (error) {
   say(failure(error), 'alert')
 }
+// The card is drawn (or says why not): the host takes away the picture it kept from the last time.
+gugu.ready()

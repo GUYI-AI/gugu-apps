@@ -1,1 +1,1 @@
-Ask "what stands out in this file?" and the agent finds the gaps, outliers, group differences and numbers that move together, each as a chart card.
+Charts in gugu's own colours, light and dark: each series in its own hue with a legend, and the same series in the same hue on every card. The card's buttons sit beside its title, so the chart gets the room.
