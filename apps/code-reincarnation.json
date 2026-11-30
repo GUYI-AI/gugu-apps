@@ -11,6 +11,15 @@
       "sha256": "9110e8df136eb1ea6467b50240da7a07ebc748d64e5ec4f12ff5e26236883991",
       "bytes": 37880,
       "yanked": null
+    },
+    {
+      "version": "0.3.3",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/code-reincarnation/app",
+      "commit": "75cef50a0b1cd07d85efe12d37e94352d35e23a7",
+      "sha256": "c239dab0f3b49fc3042c77469994059606b162c1a80896c024987f6c6b289899",
+      "bytes": 38853,
+      "yanked": null
     }
   ]
 }
