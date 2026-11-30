@@ -1,0 +1,97 @@
+/* 輪廻転生 — layout of direction A (categories | cards | the chosen card) with B's configuration drawer. Colours,
+   sizes and radii are gugu's tokens (ui.css, first in every App page), so light and dark follow the host; this file
+   only places things and gives the two statuses that matter a colour from those tokens. */
+
+body { margin: 0; }
+#app { padding: 0; gap: 0; }
+#shared { min-width: 0; }
+#shared :is(h1, h2, h3, p, ul, dl) { margin: 0; }
+
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.app[data-layout="three"] { grid-template-columns: 248px minmax(360px, 560px) minmax(0, 1fr); }
+.app[data-layout="list"] #detail, .app[data-layout="detail"] #list { display: none; }
+
+/* ── categories ── */
+#cats { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: var(--em-spacing-xl) var(--em-spacing-sm);
+  border-right: 1px solid var(--em-border); background: var(--em-background-1); }
+.brand { padding: 0 var(--em-spacing-sm) var(--em-spacing-lg); color: var(--em-foreground-muted); font-size: var(--em-font-caption); letter-spacing: .2em; }
+.cats { list-style: none; padding: 0; }
+.cat { display: flex; align-items: center; border-radius: var(--em-radius-control); }
+.cat[aria-selected="true"] { background: var(--em-selected); }
+.cat-pick { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--em-spacing-sm); background: none; border: 0; box-shadow: none;
+  padding: 6px var(--em-spacing-sm); text-align: start; min-height: 0; height: auto; color: inherit; font-weight: inherit; }
+.cat[aria-selected="true"] .cat-pick { font-weight: 600; }
+.cat-name { min-width: 0; }
+.app[data-layout="three"] .cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat .n { margin-left: auto; color: var(--em-foreground-muted); font-variant-numeric: tabular-nums; }
+.gear { background: none; border: 0; box-shadow: none; min-height: 0; height: auto; padding: 4px; margin-right: 4px; color: var(--em-foreground-muted); opacity: 0; }
+.cat:hover .gear, .cat[aria-selected="true"] .gear, .gear:focus-visible { opacity: 1; }
+.new-cat { margin: var(--em-spacing-md) var(--em-spacing-sm) 0; background: none; border: 0; box-shadow: none; color: var(--em-foreground-muted);
+  padding: 0; min-height: 0; height: auto; font-size: var(--em-font-caption); }
+.hidden-cats { margin: var(--em-spacing-md) var(--em-spacing-sm) 0; font-size: var(--em-font-caption); }
+.hidden-cats ul { list-style: none; padding: 0; }
+.hidden-cats li { display: flex; justify-content: space-between; align-items: center; padding: 2px 0; }
+
+/* ── the category's cards ── */
+#list { border-right: 1px solid var(--em-border); min-width: 0; }
+.list-head { position: sticky; top: 0; z-index: 1; background: var(--em-background); padding: var(--em-spacing-xl) var(--em-spacing-xl) var(--em-spacing-md); }
+.list-head h2 { margin-bottom: var(--em-spacing-md); }
+.rows { list-style: none; padding: 0 var(--em-spacing-sm) var(--em-spacing-xl); }
+.row { width: 100%; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; grid-template-areas: "dot t av" ". w av";
+  column-gap: var(--em-spacing-md); align-items: center; text-align: start; padding: var(--em-spacing-sm) var(--em-spacing-md);
+  background: none; border: 0; box-shadow: none; border-radius: var(--em-radius-xl); min-height: 0; height: auto; color: inherit; font-weight: inherit; }
+.row:hover { background: var(--em-hover); }
+.row[aria-current="true"] { background: var(--em-selected); }
+.row .dot { grid-area: dot; width: 7px; height: 7px; border-radius: 50%; background: var(--em-border-1); }
+.row .t { grid-area: t; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row gugu-avatar { grid-area: av; }
+.row .w { grid-area: w; font-size: var(--em-font-caption); color: var(--em-foreground-passive); background: none; padding: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot.doing { background: var(--em-foreground-info); }
+.dot.closed { background: var(--em-foreground-success); }
+
+/* ── the chosen card ── */
+#detail { min-width: 0; padding: var(--em-spacing-2xl) clamp(24px, 4vw, 64px); }
+.back { margin-bottom: var(--em-spacing-md); }
+.crumb { margin-bottom: var(--em-spacing-sm); }
+#detail h1 { margin-bottom: var(--em-spacing-md); max-width: 56em; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-spacing-sm) var(--em-spacing-xl);
+  padding-bottom: var(--em-spacing-lg); margin-bottom: var(--em-spacing-xl); border-bottom: 1px solid var(--em-border); }
+.status { font-size: var(--em-font-caption); color: var(--em-foreground-muted); }
+.status.doing { color: var(--em-foreground-info); }
+.status.closed { color: var(--em-foreground-success); }
+.person { display: inline-flex; align-items: center; gap: var(--em-spacing-xs); }
+.pname { font-size: var(--em-font-caption); }
+.at { min-height: 0; height: auto; padding: 0 6px; font-size: var(--em-font-caption); line-height: 1.6; }
+.fields { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: var(--em-spacing-lg) var(--em-spacing-xl); max-width: 64em; }
+.fields dt { color: var(--em-foreground-muted); font-size: var(--em-font-caption); padding-top: 2px; }
+.fields dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.fields .md { overflow-x: auto; }
+.locs { list-style: none; padding: 0; }
+.acts { display: flex; gap: var(--em-spacing-sm); margin: var(--em-spacing-xl) 0 0 calc(7em + var(--em-spacing-xl)); }
+.decided { margin: var(--em-spacing-md) 0 0 calc(7em + var(--em-spacing-xl)); display: grid; gap: var(--em-spacing-xs); }
+.decided p { display: flex; align-items: center; gap: var(--em-spacing-sm); font-size: var(--em-font-caption); }
+.app:not([data-layout="three"]) #detail { padding: var(--em-spacing-lg); }
+.app:not([data-layout="three"]) .fields { grid-template-columns: minmax(0, 1fr); gap: var(--em-spacing-xs); }
+.app:not([data-layout="three"]) .fields dt { margin-top: var(--em-spacing-sm); }
+.app:not([data-layout="three"]) :is(.acts, .decided) { margin-left: 0; }
+.app:not([data-layout="three"]) .list-head { padding: var(--em-spacing-lg) var(--em-spacing-md) var(--em-spacing-sm); }
+.app:not([data-layout="three"]) #cats { padding: var(--em-spacing-lg) var(--em-spacing-xs); }
+@media (max-width: 560px) { .app, .app[data-layout] { grid-template-columns: 132px minmax(0, 1fr); } .app .cats { font-size: var(--em-font-caption); } }
+
+/* ── configuration drawer ── */
+#drawer[hidden] { display: none; }
+#drawer .scrim { position: fixed; inset: 0; background: var(--em-foreground); opacity: .08; }
+#drawer .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); display: flex; flex-direction: column;
+  background: var(--em-background); border-left: 1px solid var(--em-border); box-shadow: -24px 0 48px rgb(0 0 0 / .08); }
+#drawer header { display: flex; align-items: center; gap: var(--em-spacing-sm); padding: var(--em-spacing-xl) var(--em-spacing-xl) var(--em-spacing-sm); }
+#drawer header h3 { margin: 0; }
+#drawer .x { margin-left: auto; background: none; border: 0; box-shadow: none; min-height: 0; height: auto; padding: 4px; }
+#drawer .body { flex: 1; overflow-y: auto; padding: 0 var(--em-spacing-xl) var(--em-spacing-lg); }
+#drawer .note { font-size: var(--em-font-caption); margin-bottom: var(--em-spacing-md); }
+#drawer label { display: block; margin-bottom: var(--em-spacing-sm); }
+#drawer .cm-editor { border: 1px solid var(--em-border); border-radius: var(--em-radius-control); min-height: 50vh; }
+#drawer footer { display: flex; flex-wrap: wrap; gap: var(--em-spacing-sm); padding: var(--em-spacing-md) var(--em-spacing-xl) var(--em-spacing-xl); border-top: 1px solid var(--em-border); }
+
+/* The file is gone (glue.js): what is shown is no longer it — dimmed, and not to be used, until it is back. */
+body[data-file="gone"] > :not([role="status"], [role="alert"]) { opacity: .45; filter: grayscale(1); }
