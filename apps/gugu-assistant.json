@@ -1,6 +1,6 @@
 {
   "id": "gugu-assistant",
-  "unlisted": true,
+  "unlisted": false,
   "deprecated": {
     "note": "个人助理已下线，这个应用已不能运行，可以移除；你和它的对话、文件都保留着。",
     "replacedBy": null
