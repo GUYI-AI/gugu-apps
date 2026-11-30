@@ -4,7 +4,7 @@
   "defaultLocale": "zh-CN",
   "subtitle": "按分类看代码问题、决定做不做",
   "author": "咕咕",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "apiVersion": 67,
   "platforms": [
     "desktop",
@@ -36,7 +36,8 @@
           "chat": [
             ".code-reincarnation.json"
           ]
-        }
+        },
+        "sideWidth": 760
       }
     ]
   },

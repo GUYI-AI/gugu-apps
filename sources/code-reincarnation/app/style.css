@@ -1,4 +1,5 @@
-/* 輪廻転生 — layout of direction A (categories | cards | the chosen card) with B's configuration drawer. Colours,
+/* 輪廻転生 — categories | a fixed-width list of the category's cards | the chosen card (or the category's configuration)
+   taking all the rest; nothing is laid over anything. Colours,
    sizes and radii are gugu's tokens (ui.css, first in every App page), so light and dark follow the host; this file
    only places things and gives the two statuses that matter a colour from those tokens. */
 
@@ -7,9 +8,15 @@ body { margin: 0; }
 #shared { min-width: 0; }
 #shared :is(h1, h2, h3, p, ul, dl) { margin: 0; }
 
-.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
-.app[data-layout="three"] { grid-template-columns: 248px minmax(360px, 560px) minmax(0, 1fr); }
-.app[data-layout="list"] #detail, .app[data-layout="detail"] #list { display: none; }
+.app { display: grid; grid-template-columns: minmax(112px, 34%) minmax(0, 1fr); min-height: 100vh; }
+.app[data-layout="three"] { grid-template-columns: 264px clamp(300px, 30%, 400px) minmax(0, 1fr); }
+/* wide: a category's name is one line (264px holds the longest, its count and the gear); cut with the full name on hover only if longer */
+.app[data-layout="three"] .cat-pick { white-space: nowrap; }
+.app[data-layout="three"] .cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.app[data-layout="list"] :is(#detail, #config), .app[data-layout="detail"] #list { display: none; }
+/* the right column shows either the card or the configuration */
+.app[data-pane="config"] #detail, .app[data-pane="card"] #config { display: none; }
+.app #detail, .app #config { grid-column: -2 / -1; grid-row: 1; }
 
 /* ── categories ── */
 #cats { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: var(--em-spacing-xl) var(--em-spacing-sm);
@@ -18,11 +25,11 @@ body { margin: 0; }
 .cats { list-style: none; padding: 0; }
 .cat { display: flex; align-items: center; border-radius: var(--em-radius-control); }
 .cat[aria-selected="true"] { background: var(--em-selected); }
-.cat-pick { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--em-spacing-sm); background: none; border: 0; box-shadow: none;
+.cat-pick { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--em-spacing-sm); background: none; border: 0; box-shadow: none; white-space: normal; line-height: 1.35;
   padding: 6px var(--em-spacing-sm); text-align: start; min-height: 0; height: auto; color: inherit; font-weight: inherit; }
 .cat[aria-selected="true"] .cat-pick { font-weight: 600; }
-.cat-name { min-width: 0; }
-.app[data-layout="three"] .cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-name { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+
 .cat .n { margin-left: auto; color: var(--em-foreground-muted); font-variant-numeric: tabular-nums; }
 .gear { background: none; border: 0; box-shadow: none; min-height: 0; height: auto; padding: 4px; margin-right: 4px; color: var(--em-foreground-muted); opacity: 0; }
 .cat:hover .gear, .cat[aria-selected="true"] .gear, .gear:focus-visible { opacity: 1; }
@@ -36,6 +43,12 @@ body { margin: 0; }
 #list { border-right: 1px solid var(--em-border); min-width: 0; }
 .list-head { position: sticky; top: 0; z-index: 1; background: var(--em-background); padding: var(--em-spacing-xl) var(--em-spacing-xl) var(--em-spacing-md); }
 .list-head h2 { margin-bottom: var(--em-spacing-md); }
+/* the four status filters: plain text tabs on one line, the chosen one bold and underlined */
+.list-head [role="tablist"] { display: flex; flex-wrap: nowrap; gap: var(--em-spacing-md); border: 0; background: none; padding: 0; box-shadow: none; }
+.list-head [role="tab"] { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 2px 0; min-height: 0; height: auto;
+  white-space: nowrap; color: var(--em-foreground-muted); font-weight: 400; border-bottom: 2px solid transparent; }
+.list-head [role="tab"][aria-selected="true"] { color: var(--em-foreground); font-weight: 600; border-bottom-color: var(--em-foreground); }
+.list-head [role="tab"] small { color: var(--em-foreground-passive); }
 .rows { list-style: none; padding: 0 var(--em-spacing-sm) var(--em-spacing-xl); }
 .row { width: 100%; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; grid-template-areas: "dot t av" ". w av";
   column-gap: var(--em-spacing-md); align-items: center; text-align: start; padding: var(--em-spacing-sm) var(--em-spacing-md);
@@ -60,38 +73,43 @@ body { margin: 0; }
 .status { font-size: var(--em-font-caption); color: var(--em-foreground-muted); }
 .status.doing { color: var(--em-foreground-info); }
 .status.closed { color: var(--em-foreground-success); }
-.person { display: inline-flex; align-items: center; gap: var(--em-spacing-xs); }
-.pname { font-size: var(--em-font-caption); }
+.person { display: inline-flex; align-items: center; gap: var(--em-spacing-xs); min-width: 0; white-space: nowrap; }
+.pname { font-size: var(--em-font-caption); max-width: 18em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.role { font-size: var(--em-font-caption); color: var(--em-foreground-muted); white-space: nowrap; }
 .at { min-height: 0; height: auto; padding: 0 6px; font-size: var(--em-font-caption); line-height: 1.6; }
-.fields { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: var(--em-spacing-lg) var(--em-spacing-xl); max-width: 64em; }
-.fields dt { color: var(--em-foreground-muted); font-size: var(--em-font-caption); padding-top: 2px; }
-.fields dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.fields { display: block; max-width: 72em; }
+.fields dt { color: var(--em-foreground-muted); font-size: var(--em-font-caption); margin: var(--em-spacing-lg) 0 var(--em-spacing-xs); }
+.fields dt:first-child { margin-top: 0; }
+.fields dd { margin: 0; min-width: 0; overflow-wrap: break-word; }
 .fields .md { overflow-x: auto; }
+.fields .md pre { width: 100%; box-sizing: border-box; }
+/* a path stays whole: it scrolls sideways when it does not fit, never one letter per line */
 .locs { list-style: none; padding: 0; }
-.acts { display: flex; gap: var(--em-spacing-sm); margin: var(--em-spacing-xl) 0 0 calc(7em + var(--em-spacing-xl)); }
-.decided { margin: var(--em-spacing-md) 0 0 calc(7em + var(--em-spacing-xl)); display: grid; gap: var(--em-spacing-xs); }
+.locs li { overflow-x: auto; white-space: nowrap; }
+.locs code { white-space: nowrap; }
+.acts { display: flex; gap: var(--em-spacing-sm); margin-top: var(--em-spacing-xl); }
+.decided { margin-top: var(--em-spacing-md); display: grid; gap: var(--em-spacing-xs); }
 .decided p { display: flex; align-items: center; gap: var(--em-spacing-sm); font-size: var(--em-font-caption); }
 .app:not([data-layout="three"]) #detail { padding: var(--em-spacing-lg); }
-.app:not([data-layout="three"]) .fields { grid-template-columns: minmax(0, 1fr); gap: var(--em-spacing-xs); }
-.app:not([data-layout="three"]) .fields dt { margin-top: var(--em-spacing-sm); }
-.app:not([data-layout="three"]) :is(.acts, .decided) { margin-left: 0; }
 .app:not([data-layout="three"]) .list-head { padding: var(--em-spacing-lg) var(--em-spacing-md) var(--em-spacing-sm); }
 .app:not([data-layout="three"]) #cats { padding: var(--em-spacing-lg) var(--em-spacing-xs); }
-@media (max-width: 560px) { .app, .app[data-layout] { grid-template-columns: 132px minmax(0, 1fr); } .app .cats { font-size: var(--em-font-caption); } }
+@media (max-width: 560px) { .app .cats { font-size: var(--em-font-caption); } }
+.app[data-layout="three"] .back { display: none; }
 
-/* ── configuration drawer ── */
-#drawer[hidden] { display: none; }
-#drawer .scrim { position: fixed; inset: 0; background: var(--em-foreground); opacity: .08; }
-#drawer .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); display: flex; flex-direction: column;
-  background: var(--em-background); border-left: 1px solid var(--em-border); box-shadow: -24px 0 48px rgb(0 0 0 / .08); }
-#drawer header { display: flex; align-items: center; gap: var(--em-spacing-sm); padding: var(--em-spacing-xl) var(--em-spacing-xl) var(--em-spacing-sm); }
-#drawer header h3 { margin: 0; }
-#drawer .x { margin-left: auto; background: none; border: 0; box-shadow: none; min-height: 0; height: auto; padding: 4px; }
-#drawer .body { flex: 1; overflow-y: auto; padding: 0 var(--em-spacing-xl) var(--em-spacing-lg); }
-#drawer .note { font-size: var(--em-font-caption); margin-bottom: var(--em-spacing-md); }
-#drawer label { display: block; margin-bottom: var(--em-spacing-sm); }
-#drawer .cm-editor { border: 1px solid var(--em-border); border-radius: var(--em-radius-control); min-height: 50vh; }
-#drawer footer { display: flex; flex-wrap: wrap; gap: var(--em-spacing-sm); padding: var(--em-spacing-md) var(--em-spacing-xl) var(--em-spacing-xl); border-top: 1px solid var(--em-border); }
+/* ── the configuration, in the right column ── */
+#config { min-width: 0; padding: var(--em-spacing-2xl) clamp(24px, 4vw, 64px); display: flex; flex-direction: column; gap: var(--em-spacing-md); }
+#config header { display: flex; align-items: center; gap: var(--em-spacing-sm); }
+#config header h2 { margin: 0; }
+#config .x { margin-left: auto; background: none; border: 0; box-shadow: none; min-height: 0; height: auto; padding: 4px; }
+#config .note { font-size: var(--em-font-caption); margin: 0; }
+#config .body { min-width: 0; max-width: 72em; }
+#config .skill { min-width: 0; overflow-x: auto; }
+#config label { display: block; margin-bottom: var(--em-spacing-sm); }
+#config .cm-editor { border: 1px solid var(--em-border); border-radius: var(--em-radius-control); min-height: 50vh; }
+#config footer { display: flex; flex-wrap: wrap; gap: var(--em-spacing-sm); padding: var(--em-spacing-md) 0; border-top: 1px solid var(--em-border);
+  position: sticky; bottom: 0; background: var(--em-background); }  /* the actions stay in reach under a long description */
+.app[data-layout="three"] #config .back { display: none; }
+.app:not([data-layout="three"]) #config { padding: var(--em-spacing-lg); }
 
 /* The file is gone (glue.js): what is shown is no longer it — dimmed, and not to be used, until it is back. */
 body[data-file="gone"] > :not([role="status"], [role="alert"]) { opacity: .45; filter: grayscale(1); }

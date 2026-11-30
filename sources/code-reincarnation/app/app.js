@@ -4,10 +4,11 @@ import { f, me, myName, $, html, render } from '/_gugu/1/glue.js'
 // by category and decide on a card (做 / 不做). A decision is recorded on the card under the person's id with the time;
 // the loop reads it and moves the card's status. The page never changes a status itself.
 //
-// Layout (owner 11-30, direction A + B's drawer): categories | the category's cards | the chosen card. A category's
-// 说明 (its skill, the instructions the loop scans it by) is configuration, not content: the gear beside the category
-// opens it in a drawer, to read, edit, rename, reorder or hide. Narrow (a chat's side panel): two columns, and the
-// chosen card replaces the list, with a way back.
+// Layout (owner 11-30): categories | the category's cards (a fixed-width list) | the chosen card (all the rest). A
+// category's 说明 (its skill, the instructions the loop scans it by) is configuration, not content: the gear beside the
+// category puts the configuration in place of the card in the right column (nothing is laid over anything), to read,
+// edit, rename, reorder or hide; closing it brings the card back. Narrow (a chat's side panel): two columns, and the
+// card or the configuration replaces the list, with a way back.
 //
 // Data (maps keyed by id): { categories: {key: {name, order, skill: {folder, name}, hidden}}, cards: {id: card},
 // people: {id: {name}} }. A card: { id, title, category, signal, status, owner, createdBy, location: [{file, line,
@@ -33,6 +34,7 @@ const inFilter = (c, key) => FILTERS.find(([k]) => k === key)[2](c)
 let category = null     // the category shown; null: the first visible one
 let filter = 'open'
 let chosen = null       // the card shown in the detail column
+let config = null       // the right column shows a category's configuration (or the new-category form) instead of the card
 let wide = false        // three columns (else the detail replaces the list); set by the size observer below
 
 const context = await window.gugu.getContext()
@@ -50,8 +52,8 @@ const nameOf = (id) => members.get(id)?.name ?? f.data.people?.[id]?.name ?? id
 // a typed "@Name " routes to that member when sent, as one picked from the composer's own list does)
 function person(id, role, size = 'sm') {
   const name = nameOf(id)
-  return html`<span class="person" data-key=${id + role}><gugu-avatar user=${id} label=${name} size=${size}></gugu-avatar><span class="pname">${name}</span><small class="muted">${role}</small>${
-    members.has(id) ? html`<button class="at" data-at=${id} aria-label=${'在聊天里 @' + name} title=${'@' + name}>@</button>` : ''}</span>`
+  return html`<span class="person" data-key=${id + role}><gugu-avatar user=${id} label=${name} size=${size}></gugu-avatar><span class="pname" title=${name}>${name}</span>${
+    members.has(id) ? html`<button class="at" data-at=${id} aria-label=${'在聊天里 @' + name} title=${'@' + name}>@</button>` : ''}<small class="role">${role}</small></span>`
 }
 async function mention(id) {
   try { await window.gugu.dispatch(`@${nameOf(id)} `, { to: { chat: context.chat.id }, draft: true }) }
@@ -72,7 +74,7 @@ function categoryNav() {
   <ul class="cats" aria-label="分类">${visible().map(({ key, name }) => {
     const n = cards().filter((c) => c.category === key && inFilter(c, 'open')).length
     return html`<li data-key=${key} class="cat" aria-selected=${String(category === key)}>
-      <button class="cat-pick" data-category=${key}><span class="cat-name">${name}</span><small class="n">${n}</small></button>
+      <button class="cat-pick" data-category=${key} title=${name}><span class="cat-name">${name}</span><small class="n">${n}</small></button>
       <button class="gear" data-config=${key} aria-label=${name + ' 的配置'} title="配置"><gugu-icon name="settings"></gugu-icon></button></li>`
   })}</ul>
   <button class="new-cat" data-new-category><gugu-icon name="plus"></gugu-icon> 新分类</button>
@@ -125,28 +127,33 @@ function drawText() {
   }
 }
 
-// ── the configuration drawer: a category's 说明 (its skill file in the group folder), and its name / order /
+// ── the configuration, in the right column: a category's 说明 (its skill file in the group folder), its name / order /
 // hiding; also where a new category is made. Plain DOM this page owns: an editor in it must survive re-renders. ──
-let skillEntries = null
-async function skillEntry(name, fresh = false) {
-  if (!skillEntries || fresh) {
-    skillEntries = new Map()
-    try { for (const e of await window.gugu.files.list({ ...place, folder: SKILLS })) skillEntries.set(e.name, e) }
-    catch (error) { if (error.code !== 'not-found') window.gugu.reportError(`读不到 ${SKILLS}：${error.message ?? error}`) }
+// The skills folder is listed afresh each time a description is looked up (a dozen small entries): what the loop or
+// another computer put there since is always seen. No cache, so nothing to go stale.
+async function skillEntry(name) {
+  try {
+    const entries = await window.gugu.files.list({ ...place, folder: SKILLS })
+    return entries.find((e) => e.name === name) ?? null
+  } catch (error) {
+    if (error.code !== 'not-found') window.gugu.reportError(`读不到 ${SKILLS}：${error.message ?? error}`)
+    return null
   }
-  return skillEntries.get(name) ?? null
 }
-let drawer = null           // { key, handle, view }
-function closeDrawer() {
-  drawer?.view?.destroy(); drawer?.handle?.close(); drawer = null
-  $('#drawer').hidden = true; $('#drawer').replaceChildren()
+let panel = null            // the configuration shown in the right column: { key, handle, view }
+function closeConfig() {
+  panel?.view?.destroy(); panel?.handle?.close(); panel = null
+  config = null
+  $('#config').replaceChildren()
+  draw()
 }
-function drawerShell(title) {
-  const box = $('#drawer')
-  box.hidden = false
-  box.innerHTML = '<div class="scrim" data-close-drawer></div><aside class="panel" role="dialog" aria-modal="true"><header><gugu-icon name="settings"></gugu-icon><h3></h3><button class="x" data-close-drawer aria-label="关闭"><gugu-icon name="x"></gugu-icon></button></header><div class="body"></div><footer></footer></aside>'
-  box.querySelector('h3').textContent = title
-  return { body: box.querySelector('.body'), foot: box.querySelector('footer') }
+function configShell(title) {
+  config = true
+  draw()
+  const box = $('#config')
+  box.innerHTML = '<header><button class="back" data-close-config><gugu-icon name="chevron-left"></gugu-icon> 返回</button><h2></h2><button class="x" data-close-config aria-label="关闭配置"><gugu-icon name="x"></gugu-icon></button></header><p class="note muted"></p><div class="body"></div><footer></footer>'
+  box.querySelector('h2').textContent = title
+  return { body: box.querySelector('.body'), foot: box.querySelector('footer'), note: box.querySelector('.note') }
 }
 function btn(label, data, primary = false) {
   const b = document.createElement('button')
@@ -156,38 +163,39 @@ function btn(label, data, primary = false) {
   return b
 }
 async function openConfig(key) {
-  closeDrawer()
+  panel?.view?.destroy(); panel?.handle?.close()
   const cat = f.data.categories[key]
-  drawer = { key }
-  const { body, foot } = drawerShell(`分类配置 · ${cat.name}`)
-  const note = Object.assign(document.createElement('p'), { className: 'muted note', textContent: '说明：loop 每一轮按它找这一类问题。改了，下一轮生效。' })
+  panel = { key }
+  // the header says only what this is; the category's name is the 说明's own title just below
+  const { body, foot, note } = configShell('分类配置')
+  note.textContent = '这一类的说明：loop 每一轮按它找问题，改了下一轮生效。'
   const text = Object.assign(document.createElement('div'), { className: 'skill' })
-  body.append(note, text)
+  body.append(text)
   foot.append(btn('编辑说明', { act: 'edit' }, true), btn('改名', { act: 'rename' }), btn('上移', { act: 'up' }), btn('下移', { act: 'down' }), btn('隐藏分类', { act: 'hide' }))
   const entry = cat.skill ? await skillEntry(cat.skill.name) : null
   if (!entry) { text.textContent = '还没有说明。'; return }
   try {
-    const shown = drawer
+    const shown = panel
     shown.handle = await window.gugu.files.open(entry)
-    const paint = () => { if (drawer === shown && !shown.view) md.render(text, shown.handle.text, { file: entry }) }
+    const paint = () => { if (panel === shown && !shown.view) md.render(text, shown.handle.text, { file: entry }) }
     paint(); shown.handle.onChange(paint)
   } catch (error) { window.gugu.reportError(`打不开说明：${error.message ?? error}`) }
 }
 async function configAction(act, button) {
-  const key = drawer?.key, cats = f.data.categories
+  const key = panel?.key, cats = f.data.categories
   if (!key) return
   if (act === 'edit') {
-    const text = $('#drawer .skill')
-    if (drawer.view) { drawer.view.destroy(); drawer.view = null; button.textContent = '编辑说明'; md.render(text, drawer.handle.text); return }
-    if (!drawer.handle) return
+    const text = $('#config .skill')
+    if (panel.view) { panel.view.destroy(); panel.view = null; button.textContent = '编辑说明'; md.render(text, panel.handle.text); return }
+    if (!panel.handle) return
     const { EditorView, basicSetup, markdown } = await window.gugu.codemirror()
     text.replaceChildren()
-    drawer.view = new EditorView({ parent: text, extensions: [basicSetup, markdown(), EditorView.lineWrapping] })
-    window.gugu.bind.codemirror(drawer.view, drawer.handle)
+    panel.view = new EditorView({ parent: text, extensions: [basicSetup, markdown(), EditorView.lineWrapping] })
+    window.gugu.bind.codemirror(panel.view, panel.handle)
     button.textContent = '完成'
     return
   }
-  if (act === 'hide') { cats[key].hidden = true; if (category === key) category = null; closeDrawer(); return }
+  if (act === 'hide') { cats[key].hidden = true; if (category === key) category = null; closeConfig(); return }
   if (act === 'up' || act === 'down') {
     const list = visible(), i = list.findIndex((c) => c.key === key), j = act === 'up' ? i - 1 : i + 1
     if (j < 0 || j >= list.length) return
@@ -195,7 +203,7 @@ async function configAction(act, button) {
     return
   }
   if (act === 'rename') {
-    const foot = $('#drawer footer')
+    const foot = $('#config footer')
     if (foot.querySelector('input')) return
     const input = Object.assign(document.createElement('input'), { value: cats[key].name })
     input.setAttribute('aria-label', '新名字')
@@ -203,13 +211,13 @@ async function configAction(act, button) {
     return
   }
   if (act === 'rename-ok') {
-    const name = $('#drawer footer input').value.trim()
+    const name = $('#config footer input').value.trim()
     if (!name || name === cats[key].name) return openConfig(key)
     const entry = cats[key].skill ? await skillEntry(cats[key].skill.name) : null
     try {
       if (entry) await window.gugu.files.rename(entry, `${name}.md`)
       f.transact(() => { cats[key].name = name; if (cats[key].skill) cats[key].skill.name = `${name}.md` })
-      await skillEntry('', true); openConfig(key)
+      openConfig(key)
     } catch (error) { window.gugu.reportError(`改名没成：${error.message ?? error}`) }
   }
 }
@@ -218,46 +226,46 @@ async function configAction(act, button) {
 // the category. The loop starts finding cards for it on its next run.
 const TEMPLATE = `# 新分类\n\n**这类问题是什么**：\n\n## 去哪里找\n- \n\n## 正例\n- \n\n## 反例（不算）\n- \n\n## 怎么核到行号才算数\n- 每一条写 \`文件:行\`，并从这几行原样复制一段引文；verifier 找不到就拒。\n\n## 怎么判断不是凑数\n- 0 条是合法的好结果；否掉的候选列进 rejected，每条一句理由。\n\n## 修根的方向\n`
 async function openCreate() {
-  closeDrawer()
-  drawer = { key: null }
-  const { body, foot } = drawerShell('新分类')
+  panel?.view?.destroy(); panel?.handle?.close()
+  panel = { key: null }
+  const { body, foot } = configShell('新分类')
   const label = document.createElement('label'); label.textContent = '名字 '
   const input = Object.assign(document.createElement('input'), { name: 'name', placeholder: '比如：重复的状态源' })
   label.append(input)
   const note = Object.assign(document.createElement('p'), { className: 'muted note', textContent: '说明：这一类问题是什么、去哪里找、什么不算。loop 下一轮按它找。' })
   const ed = Object.assign(document.createElement('div'), { className: 'skill' })
   body.append(label, note, ed)
-  foot.append(btn('保存', { act: 'create' }, true), btn('取消', { closeDrawer: '' }))
+  foot.append(btn('保存', { act: 'create' }, true), btn('取消', { closeConfig: '' }))
   const { EditorView, basicSetup, markdown } = await window.gugu.codemirror()
-  drawer.view = new EditorView({ parent: ed, doc: TEMPLATE, extensions: [basicSetup, markdown(), EditorView.lineWrapping] })
+  panel.view = new EditorView({ parent: ed, doc: TEMPLATE, extensions: [basicSetup, markdown(), EditorView.lineWrapping] })
   input.focus()
 }
 async function create() {
-  const input = $('#drawer input[name=name]'), name = input.value.trim()
+  const input = $('#config input[name=name]'), name = input.value.trim()
   if (!name || categoryList().some((c) => c.name === name)) { input.setAttribute('aria-invalid', 'true'); return }
   try {
-    await window.gugu.files.create({ ...place, folder: SKILLS, name: `${name}.md` }, drawer.view.state.doc.toString().replace(/^# 新分类$/m, `# ${name}`))
+    await window.gugu.files.create({ ...place, folder: SKILLS, name: `${name}.md` }, panel.view.state.doc.toString().replace(/^# 新分类$/m, `# ${name}`))
     const key = 'c-' + crypto.randomUUID().slice(0, 8)
     const order = Math.max(0, ...categoryList().map((c) => c.order ?? 0)) + 1
     f.data.categories[key] = { name, order, skill: { folder: SKILLS, name: `${name}.md` }, hidden: false, createdBy: me }
-    await skillEntry('', true)
-    category = key; chosen = null; closeDrawer(); draw()
+    category = key; chosen = null; closeConfig()
   } catch (error) { window.gugu.reportError(`没能建这个分类：${error.message ?? error}`) }
 }
 
 // ── layout, built once; render() fills the three columns ──
-$('#shared').innerHTML = '<div class="app"><nav id="cats"></nav><section id="list"></section><article id="detail"></article></div><div id="drawer" hidden></div>'
+$('#shared').innerHTML = '<div class="app"><nav id="cats"></nav><section id="list"></section><article id="detail"></article><section id="config" aria-label="分类配置"></section></div>'
 const app = $('#shared .app')
 new ResizeObserver(() => {
   const was = wide
-  wide = app.clientWidth >= 1000
+  wide = app.clientWidth >= 900
   if (was !== wide) draw()
 }).observe(app)
 function draw() {
   if (!category || !f.data.categories?.[category] || f.data.categories[category].hidden) category = visible()[0]?.key ?? null
   if (chosen && (!f.data.cards[chosen] || f.data.cards[chosen].category !== category)) chosen = null
   if (!chosen && wide) chosen = cards().filter((c) => c.category === category && inFilter(c, filter)).sort((a, b) => a.id.localeCompare(b.id))[0]?.id ?? null
-  app.dataset.layout = wide ? 'three' : chosen ? 'detail' : 'list'
+  app.dataset.layout = wide ? 'three' : chosen || config ? 'detail' : 'list'
+  app.dataset.pane = config ? 'config' : 'card'   // ❌ not data-config: that attribute marks the gear buttons
   render($('#cats'), categoryNav())
   render($('#list'), cardList())
   render($('#detail'), detail())
@@ -267,25 +275,25 @@ function draw() {
 $('#shared').addEventListener('click', (e) => {
   const t = e.target
   const pick = t.closest('[data-category]')
-  if (pick) { category = pick.dataset.category; chosen = null; return draw() }
+  if (pick) { category = pick.dataset.category; chosen = null; if (config) return closeConfig(); return draw() }
   const gear = t.closest('[data-config]')
   if (gear) return openConfig(gear.dataset.config)
+  if (t.closest('[data-close-config]')) return closeConfig()
   if (t.closest('[data-new-category]')) return openCreate()
   const un = t.closest('[data-unhide]')
   if (un) { f.data.categories[un.dataset.unhide].hidden = false; return }
   const fl = t.closest('[data-filter]')
   if (fl) { filter = fl.dataset.filter; chosen = null; return draw() }
   const row = t.closest('[data-card]')
-  if (row) { chosen = row.dataset.card; draw(); if (!wide) window.scrollTo(0, 0); return }
+  if (row) { chosen = row.dataset.card; if (config) return closeConfig(); draw(); if (!wide) window.scrollTo(0, 0); return }
   if (t.closest('[data-back]')) { chosen = null; return draw() }
   const at = t.closest('[data-at]')
   if (at) return mention(at.dataset.at)
   const choice = t.closest('[data-choice]')
   if (choice) return decide(choice.dataset.for, choice.dataset.choice)
-  if (t.closest('[data-close-drawer]')) return closeDrawer()
   const act = t.closest('[data-act]')
   if (act) return act.dataset.act === 'create' ? create() : configAction(act.dataset.act, act)
 })
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer) closeDrawer() })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && config) closeConfig() })
 f.onChange(draw)
 draw()
