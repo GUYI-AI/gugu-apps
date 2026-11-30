@@ -1,0 +1,49 @@
+{
+  "id": "code-reincarnation",
+  "name": "輪廻転生",
+  "defaultLocale": "zh-CN",
+  "subtitle": "按分类看代码问题、决定做不做",
+  "author": "咕咕",
+  "version": "0.3.2",
+  "apiVersion": 67,
+  "platforms": [
+    "desktop",
+    "phone"
+  ],
+  "engines": {
+    "gugu": ">=0.3.13"
+  },
+  "entry": "main.html",
+  "icon": "icon.png",
+  "categories": [
+    "developer"
+  ],
+  "permissions": {
+    "capabilities": [
+      "chat:read",
+      "files:read",
+      "files:write"
+    ]
+  },
+  "contributes": {
+    "tabs": [
+      {
+        "name": "main",
+        "title": "輪廻転生",
+        "entry": "main.html",
+        "chatFile": "輪廻転生.code-reincarnation.json",
+        "opensFiles": {
+          "chat": [
+            ".code-reincarnation.json"
+          ]
+        }
+      }
+    ]
+  },
+  "examples": [
+    "这一轮代码质量扫出了什么问题？",
+    "把「魔法数字」这一类的说明改一下",
+    "这张卡谁在做？"
+  ],
+  "license": "MIT"
+}
