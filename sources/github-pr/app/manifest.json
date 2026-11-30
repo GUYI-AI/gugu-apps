@@ -4,7 +4,7 @@
   "subtitle": "群里看 PR、看改动、点合并",
   "defaultLocale": "zh-CN",
   "author": "咕咕",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "apiVersion": 64,
   "platforms": [
     "desktop",
@@ -34,6 +34,15 @@
       }
     ]
   },
+  "settings": [
+    {
+      "key": "stamp",
+      "title": "PR 署名",
+      "type": "boolean",
+      "default": true,
+      "description": "开着时，agent 在 GitHub 上写 PR 正文时，第一行是它的头像和名字（和在咕咕里看到的一样）。"
+    }
+  ],
   "contributes": {
     "tabs": [
       {
@@ -46,7 +55,12 @@
       }
     ],
     "skills": "skills",
-    "instructions": "To post a PR to a chat, read skill github-pr: widget_send view pr with data { repo: \"owner/repo\", number }."
+    "instructions": "To post a PR to a chat, read skill github-pr: widget_send view pr with data { repo: \"owner/repo\", number }. Open your PR bodies with github-pr__pr_stamp.",
+    "mcpServers": [
+      {
+        "tools": "tools.js"
+      }
+    ]
   },
   "examples": [
     "把这个 PR 发成卡片：<PR 链接>",
