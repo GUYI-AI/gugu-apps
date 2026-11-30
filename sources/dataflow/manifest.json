@@ -1,0 +1,53 @@
+{
+  "id": "dataflow",
+  "name": "DataFlow",
+  "subtitle": "可视化数据合成流水线",
+  "author": "DataFlow",
+  "version": "0.2.0",
+  "apiVersion": 61,
+  "defaultLocale": "zh-CN",
+  "platforms": [
+    "desktop"
+  ],
+  "engines": {
+    "gugu": ">=0.3.8"
+  },
+  "entry": "web/index.html",
+  "permissions": {
+    "capabilities": [
+      "agents:tools",
+      "files:read"
+    ]
+  },
+  "contributes": {
+    "tabs": [
+      {
+        "name": "canvas",
+        "title": "DataFlow 画布"
+      },
+      {
+        "name": "model",
+        "title": "模型设置",
+        "entry": "settings/index.html"
+      }
+    ],
+    "settingsTab": "model",
+    "mcpServers": [
+      {
+        "name": "dataflow",
+        "command": "sh",
+        "args": [
+          "./run-dataflow"
+        ]
+      }
+    ],
+    "instructions": "DataFlow 文本数据合成。用 list_skills/get_skill 查技能，list_operators 查算子参数，run_pipeline 提交，pipeline_status 和 preview_step 查看结果。"
+  },
+  "localized": {
+    "en": {
+      "name": "DataFlow",
+      "subtitle": "Visual data pipelines"
+    }
+  },
+  "icon": "icon.png"
+}
