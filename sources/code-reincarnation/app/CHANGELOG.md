@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.3
+- A category's configuration takes the right column in place of the card (no overlay); closing it or picking a card
+  brings the card back. Its header no longer repeats the category name.
+- The card list has a fixed width (300–400 px) and the card takes the rest; field labels sit above their content,
+  paths stay whole and scroll sideways, quoted code fills the column; names on one line with the full name on hover.
+- Category names and the four status filters each fit on one line.
+- The descriptions folder is read when a configuration opens (no cache): a description added later is found.
+
 ## 0.3.2
 - First market version: categories, the category's cards and the chosen card side by side; a configuration drawer per
   category for its description; 做 / 不做 on a card; @ the people on a card into the chat's composer.
