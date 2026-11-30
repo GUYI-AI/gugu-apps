@@ -1,0 +1,16 @@
+{
+  "id": "code-reincarnation",
+  "unlisted": false,
+  "deprecated": null,
+  "versions": [
+    {
+      "version": "0.3.2",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/code-reincarnation/app",
+      "commit": "05c0f2983574bea7eb5dfb76a6013311c13e4205",
+      "sha256": "9110e8df136eb1ea6467b50240da7a07ebc748d64e5ec4f12ff5e26236883991",
+      "bytes": 37880,
+      "yanked": null
+    }
+  ]
+}
