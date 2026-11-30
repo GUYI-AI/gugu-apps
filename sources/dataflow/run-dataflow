@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+program_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+python="${GUGU_DATAFLOW_PYTHON:-$HOME/.cache/gugu-dataflow/.venv/bin/python}"
+if [ ! -x "$python" ]; then
+  printf '%s\n' 'DataFlow Python runtime is missing. Run setup-runtime.sh (Python 3.12 and uv) from the App source.' >&2
+  exit 1
+fi
+export PYTHONDONTWRITEBYTECODE=1
+exec "$python" "$program_dir/server.py"

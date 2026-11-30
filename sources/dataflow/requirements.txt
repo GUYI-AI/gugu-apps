@@ -1,0 +1,8 @@
+open-dataflow==1.0.13
+fastapi
+httpx
+pydantic-settings
+loguru
+ray==2.60.1
+python-multipart
+setuptools<82

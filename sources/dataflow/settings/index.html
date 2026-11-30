@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DataFlow 设置</title></head>
+<body>
+<main>
+<h1>模型设置</h1>
+<form>
+    <p><label for="endpoint">OpenAI 兼容端点</label>
+    <input id="endpoint" name="endpoint" type="url" maxlength="2048" autocomplete="off" required></p>
+    <p><label for="model">模型 ID</label>
+    <input id="model" name="model" maxlength="256" autocomplete="off" required></p>
+    <p><label for="key">API 密钥</label>
+    <input id="key" name="key" type="password" maxlength="4096" autocomplete="off"></p>
+    <button id="save" type="submit" disabled>保存</button>
+    <button id="remove" type="button" disabled>清除密钥</button>
+</form>
+<p>生成和评分算子会把使用的文本发给你配置的模型端点。端点、模型 ID 和密钥只保存在当前设备的 App 数据中。</p>
+<p role="status" id="status"></p>
+</main>
+<script type="module" src="./settings.js"></script>
+</body>
+</html>
