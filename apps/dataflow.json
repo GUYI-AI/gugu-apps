@@ -1,0 +1,16 @@
+{
+  "id": "dataflow",
+  "unlisted": false,
+  "deprecated": null,
+  "versions": [
+    {
+      "version": "0.2.0",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/dataflow",
+      "commit": "5de7a978528e9bfa7412e4575ebe75df25da0336",
+      "sha256": "d27bdbd7fb740e3d8fd50aaf7c44281242f49c0fe07f32165d0509d66ece1aef",
+      "bytes": 2883145,
+      "yanked": null
+    }
+  ]
+}
