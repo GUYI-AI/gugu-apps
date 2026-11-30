@@ -688,6 +688,26 @@ export async function mountXlsx(host, bytes, { t, onPicks, wanted = () => true, 
     picks: () => picks.slice(),
     /** A right click: what is under the pointer picked, unless a pick already covers it. */
     pickAt,
+    /**
+     * A pick's words as a spreadsheet copies them: each cell as it is shown, a tab between cells, a line per row — over the
+     * rows and columns that hold cells (a file need not say its extent: no dimension, no spans).
+     */
+    textOf(pick) {
+      const of = sheets.get(pick.sheet)
+      if (!of) return ''
+      const rows = of.rowNums.filter((r) => r >= pick.r0 && r <= pick.r1).map((r) => [r, of.row(r)])
+      const filled = rows.flatMap(([, row]) => [...row.keys()].filter((c) => c >= pick.c0 && c <= pick.c1))
+      if (!filled.length) return ''
+      const last = Math.max(...filled), lastRow = Math.max(...rows.filter(([, row]) => [...row.keys()].some((c) => c >= pick.c0 && c <= pick.c1)).map(([r]) => r))
+      const lines = []
+      for (let r = pick.r0; r <= lastRow; r++) {
+        const row = rows.find(([at]) => at === r)?.[1]
+        const cells = []
+        for (let c = pick.c0; c <= last; c++) cells.push(row?.get(c) ? display(book, row.get(c), locale).text : '')
+        lines.push(cells.join('\t'))
+      }
+      return lines.join('\n').trim() ? lines.join('\n') : ''
+    },
     clear() {
       picks = []
       changed()
