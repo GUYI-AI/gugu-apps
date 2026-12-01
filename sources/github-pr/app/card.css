@@ -14,7 +14,7 @@ body { margin: 0; }
 .pr .status span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pr .actions { margin-top: auto; display: flex; align-items: center; gap: var(--em-spacing-sm); }
 .pr .actions .reason { flex: 1; min-width: 0; text-align: right; color: var(--em-foreground-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pr .actions .spacer { flex: 1; }
+.pr .spacer { flex: 1; }
 .pr .actions input { flex: 1; min-width: 0; }
 .pr.tab { height: auto; max-width: 720px; }
 .pr .state, .pr .you { white-space: nowrap; }

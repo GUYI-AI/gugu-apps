@@ -1,6 +1,7 @@
 // The PR card in a chat message (a widget, 202 px high). Reads GitHub once when it opens and once before a merge (and when
-// the person presses refresh); never on a timer.
-import { cardState, mergeMethods, parseRef, parseTarget, viewerReview } from './lib/pr.js'
+// the person presses refresh); never on a timer. Opened as a chat's tab (its side panel), it lists the PRs that chat has
+// seen and opens one as this same card; elsewhere a tab asks for a PR.
+import { cardState, mergeMethods, parseRef, parseTarget, prState, prsInMessages, viewerReview } from './lib/pr.js'
 import { forgetViewer, hasGithub, read, readPr, viewerLogin } from './lib/github.js'
 import { h } from './lib/dom.js'
 
@@ -11,19 +12,27 @@ let target = parseTarget(ctx.widget?.data)
 const fromTab = !!target.none
 // A tab is a whole page, not a 202 px card: the card's rows stay together at the top (card.css `.pr.tab`).
 if (fromTab) root.classList.add('tab')
+// A chat's tab lists that chat's PRs (`gugu.messages`, chat:read); a card opened from the list comes back to it.
+const inChat = fromTab && !!ctx.chat && typeof g.messages?.search === 'function'
 const byAgent = ctx.operator?.kind === 'agent'
 let busy = false
 let notice = ''
 
-const icon = (name) => h('gugu-icon', { name })
+const icon = (name, props = {}) => h('gugu-icon', { name, ...props })
 const button = (label, props = {}, ...children) => h('button', props, ...children, ...(label ? [label] : []))
+
+/** In a tab: back to the chat's list, or (no chat) ask for another PR. */
+const another = () => inChat ? button('全部 PR', { onclick: () => drawList() }, icon('chevron-left')) : button('换一个 PR', { onclick: () => drawAsk() })
 
 function openOnGithub() {
   g.openBrowserTab(target.url).catch((error) => g.reportError(`没能打开 GitHub：${error.message}`))
 }
 
+const STATE_WORD = { open: '打开', draft: '草稿', merged: '已合并', closed: '已关闭' }
+const STATE_ICON = { open: 'git-pull-request', draft: 'git-pull-request-draft', merged: 'git-merge', closed: 'git-pull-request-closed' }
+
 function head(repo, number, state) {
-  const label = { open: '打开', draft: '草稿', merged: '已合并', closed: '已关闭' }[state]
+  const label = STATE_WORD[state]
   return h('div', { class: 'head' }, icon(state === 'merged' ? 'git-merge' : state === 'draft' ? 'git-pull-request-draft' : 'git-pull-request'),
     h('small', { class: 'repo', text: `${repo} #${number}` }), label ? h('small', { class: `state ${state}`, text: label }) : null)
 }
@@ -48,7 +57,7 @@ function drawProblem(message, { signIn = false } = {}) {
       target.url ? button('在 GitHub 打开', { onclick: openOnGithub }, icon('external-link')) : null,
       target.url ? button('', { 'aria-label': '刷新', onclick: () => load() }, icon('refresh')) : null,
       fromTab ? h('span', { class: 'spacer' }) : null,
-      fromTab ? button('换一个 PR', { onclick: () => drawAsk() }) : null))
+      fromTab ? another() : null))
 }
 
 /** Opened as a tab (no card behind it): ask for a PR instead of reading nothing. */
@@ -64,7 +73,8 @@ function drawAsk(problem = '', value = '') {
   root.replaceChildren(h('div', { class: 'head' }, icon('git-pull-request'), h('small', { class: 'repo', text: 'GitHub PR' })),
     h('strong', { class: 'title', id: 't', text: '打开一个 PR' }),
     problem ? status('bad', 'triangle-alert', problem) : status('', 'info', '贴 PR 链接，或让 agent 把 PR 发成群里的卡片'),
-    h('div', { class: 'actions' }, input, button('打开', { class: 'primary', onclick: open })))
+    h('div', { class: 'actions' }, inChat ? button('', { 'aria-label': '全部 PR', onclick: () => drawList() }, icon('chevron-left')) : null,
+      input, button('打开', { class: 'primary', onclick: open })))
   input.focus()
 }
 
@@ -74,17 +84,20 @@ const TOKEN_HINT = 'GitHub 细粒度 token：仓库权限里 Pull requests 读�
 const TOKEN_PAGE = 'https://github.com/settings/personal-access-tokens/new'
 const canChoose = () => typeof g.credentials?.choose === 'function'
 
+/** The host's dialog for this App's github.com credential; a choice draws again with it (`then`). */
+async function chooseCredential(then) {
+  try {
+    const { chosen } = await g.credentials.choose('github.com', { hint: TOKEN_HINT, help: TOKEN_PAGE })
+    if (chosen) { await forgetViewer(); await then() }
+  } catch (error) { g.reportError(`没能打开凭据窗口：${error.message}`) }
+}
+
 /** No usable github.com credential: what to make and where, and one button to the host's dialog; a choice reloads the card. */
 function drawSetup(problem) {
   if (!canChoose() || byAgent) {
     return drawProblem(byAgent ? '这台电脑上还没有给这个 App 选 github.com 的凭据，需要人来选' : `${problem}。在 App 的权限里为 github.com 选一份凭据（密码库读不了时看「设置 › 密码」），然后点刷新`, { signIn: true })
   }
-  const choose = async () => {
-    try {
-      const { chosen } = await g.credentials.choose('github.com', { hint: TOKEN_HINT, help: TOKEN_PAGE })
-      if (chosen) { await forgetViewer(); await load() }
-    } catch (error) { g.reportError(`没能打开凭据窗口：${error.message}`) }
-  }
+  const choose = () => chooseCredential(load)
   root.replaceChildren(head(target.repo ?? '', target.number ?? '', null),
     h('strong', { class: 'title', id: 't', text: target.title || 'GitHub PR' }),
     status('wait', 'key-round', problem),
@@ -93,7 +106,7 @@ function drawSetup(problem) {
     h('div', { class: 'actions' },
       target.url ? button('在 GitHub 打开', { onclick: openOnGithub }, icon('external-link')) : null,
       h('span', { class: 'spacer' }),
-      fromTab ? button('换一个 PR', { onclick: () => drawAsk() }) : null,
+      fromTab ? another() : null,
       button('设置凭据', { class: 'primary', onclick: choose }, icon('key-round'))))
 }
 
@@ -103,10 +116,9 @@ const KIND_ICON = { conflict: 'triangle-alert', blocked: 'circle-alert', behind:
 const VERDICT = { APPROVED: '你已批准', CHANGES_REQUESTED: '你请求了修改' }
 
 function draw({ pr }, state, you) {
-  const prState = pr.merged ? 'merged' : pr.state === 'closed' ? 'closed' : pr.draft ? 'draft' : 'open'
   const reason = byAgent ? '只有人能合并' : busy ? '正在核对…' : state.reason
   const meta = `${pr.user?.login ?? ''} · ${pr.changed_files} 个文件 `
-  const top = head(target.repo, target.number, prState)
+  const top = head(target.repo, target.number, prState(pr))
   // Where the person stands, in the head row (the card is 202 px high): asked to review, or their verdict.
   if (you?.asked || you?.mine) {
     top.append(h('small', { class: `you ${you.mine?.state === 'CHANGES_REQUESTED' ? 'bad' : you.mine ? 'ok' : 'wait'}`,
@@ -124,7 +136,7 @@ function draw({ pr }, state, you) {
       state.merge ? (reason ? h('small', { class: 'reason', text: reason }) : h('span', { class: 'spacer' })) : h('span', { class: 'spacer' }),
       you?.canReview && !byAgent ? button('评审', { ...(busy ? { disabled: '' } : {}), onclick: () => review() }, icon('circle-check')) : null,
       state.merge ? button('合并', { class: 'primary', ...(reason ? { disabled: '' } : {}), onclick: () => merge() }, icon('git-merge')) : null,
-      fromTab ? button('换一个 PR', { onclick: () => drawAsk() }) : null))
+      fromTab ? another() : null))
 }
 
 let shown = null
@@ -216,8 +228,91 @@ async function review() {
   }
 }
 
+// The list reads the chat's latest mentions (two searches, at most 2 pages of 100 each) and GitHub once per PR shown.
+const LIST_MAX = 30
+const PAGES = 2
+
+/** The PRs this chat has seen: cards of this App (their content names it) and PR links, latest mention first. */
+async function chatPrs() {
+  const search = async (query) => {
+    const found = []
+    let before
+    for (let page = 0; page < PAGES; page++) {
+      const got = await g.messages.search({ chat: ctx.chat.id, query, before, limit: 100 })
+      found.push(...got.messages)
+      if ((before = got.next) === null) break
+    }
+    return found
+  }
+  const seen = new Set()
+  const messages = (await Promise.all(['github-pr', 'github.com'].map(search))).flat()
+    .filter((message) => !seen.has(message.id) && seen.add(message.id)).sort((a, b) => b.seq - a.seq)
+  return prsInMessages(messages).slice(0, LIST_MAX)
+}
+
+function listHead(count) {
+  return h('div', { class: 'head' }, icon('git-pull-request'),
+    h('small', { class: 'repo', text: count ? `这个群里的 PR · ${count}` : '这个群里的 PR' }),
+    button('', { 'aria-label': '打开其它 PR', title: '打开其它 PR', onclick: () => drawAsk() }, icon('link')),
+    button('', { 'aria-label': '刷新', onclick: () => drawList() }, icon('refresh')))
+}
+
+/** One PR: GitHub's title, state and author when read; else what the chat said (a card's title, who sent it). */
+function prRow(item) {
+  const state = item.pr ? prState(item.pr) : null
+  const title = item.pr?.title || item.title || `${item.repo} #${item.number}`
+  const who = item.pr?.user?.login ?? item.sender
+  const open = () => { target = parseTarget({ repo: item.repo, number: item.number, title }); start() }
+  return h('li', { tabindex: '0', role: 'button', 'aria-label': `${item.repo} #${item.number} ${title}`, onclick: open,
+    onkeydown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } } },
+  icon(STATE_ICON[state] ?? 'git-pull-request', { class: `state ${state ?? ''}` }),
+  h('div', {}, h('strong', { text: title, title }),
+    h('span', {}, `${item.repo} #${item.number}${who ? ` · ${who}` : ''} · `, h('gugu-time', { datetime: item.pr?.updated_at ?? item.at }))),
+  state ? h('small', { class: `state ${state}`, text: STATE_WORD[state] }) : null)
+}
+
+let listing = 0
+/** The chat's PRs, most recently updated first; a click opens one as the card. */
+async function drawList() {
+  const mine = ++listing
+  target = { none: true }
+  root.replaceChildren(listHead(), h('small', { class: 'meta', text: '正在读取这个群的 PR…' }))
+  let rows
+  try {
+    rows = await chatPrs()
+  } catch (error) {
+    if (mine !== listing) return
+    return root.replaceChildren(listHead(), status('bad', 'triangle-alert', `没能读到这个群的消息：${error.message}`))
+  }
+  if (mine !== listing) return
+  if (!rows.length) {
+    return root.replaceChildren(listHead(), h('gugu-empty', { icon: 'git-pull-request' }, h('strong', { text: '这个群里还没有 PR' }),
+      h('small', { text: '把 PR 链接发到群里，或者让 agent 把 PR 发成卡片（「把这个 PR 发到群里：<链接>」），它就会出现在这里' })))
+  }
+  let problem = null
+  if (hasGithub()) {
+    const reads = await Promise.allSettled(rows.map((row) => read(`/repos/${row.repo}/pulls/${row.number}`)))
+    if (mine !== listing) return
+    reads.forEach((got, index) => { if (got.status === 'fulfilled') rows[index].pr = got.value })
+    const failed = reads.filter((got) => got.status === 'rejected').map((got) => got.reason)
+    const setup = failed.find((error) => error.code === 'unavailable' || error.status === 401)
+    if (setup) {
+      problem = setup.code === 'unavailable' ? '还没有给这个 App 选 GitHub 凭据：下面只有群里发过的信息' : setup.message
+      problem = canChoose() && !byAgent
+        ? h('div', { class: 'status wait' }, icon('key-round'), h('span', { text: problem, title: problem }), h('span', { class: 'spacer' }),
+          button('设置凭据', { class: 'primary', onclick: () => chooseCredential(drawList) }, icon('key-round')))
+        : status('wait', 'key-round', problem)
+    } else if (failed.length) {
+      problem = status('bad', 'triangle-alert', `${failed.length} 个 PR 读不到：${failed[0].message}`)
+    }
+  }
+  rows.sort((a, b) => Date.parse(b.pr?.updated_at ?? b.at) - Date.parse(a.pr?.updated_at ?? a.at))
+  root.replaceChildren(...[listHead(rows.length), problem, h('ul', { class: 'list' }, ...rows.map(prRow))].filter(Boolean))
+}
+
 async function start() {
-  if (target.none) drawAsk()
+  if (target.none && inChat) await drawList()
+  else if (target.none) drawAsk()
   else if (target.error) drawProblem(target.error)
   else if (!hasGithub()) drawPhone()
   else await load()

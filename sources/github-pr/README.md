@@ -2,7 +2,16 @@
 
 A PR card for a chat: title, CI, approvals and the changes, and a merge button that merges as the person who clicks it.
 Any repository's PRs: whatever the chosen credential can read, the card shows, and it can merge where that credential may.
-Opened as a tab (no card behind it), it asks for a PR link or `owner/repo#123`.
+Opened as a chat's tab (its side panel), it lists the PRs that chat has seen; opened as a tab anywhere else, it asks for a PR link or `owner/repo#123`.
+
+- The chat's list (`chat:read`, App 0.4.0): two `gugu.messages.search` calls in the chat the tab is open in, for `github-pr` (this App's
+  cards; their content names the App) and `github.com` (PR links), at most 2 pages of 100 each. From the hits it keeps only cards of
+  this App's `pr` view and `https://github.com/<owner>/<repo>/pull/<n>` links (`prsInMessages`); other text is dropped, never
+  stored or shown. One row per PR at its latest mention, at most 30, each read once from GitHub (`GET /repos/{repo}/pulls/{n}`) for
+  title, state, author and `updated_at`, sorted by that. A row opens the card in place; 全部 PR goes back. No credential: rows show
+  what the chat said (a card's title, who sent it) and a 设置凭据 button. Nothing on a timer: 刷新 reads again.
+  Why the permission: the host has no narrower way to find a chat's messages than `chat:read`, which can read the whole chat as the
+  person sees it. The App uses it only for the two searches above.
 
 - Send one: `widget_send { chat_id, app: "github-pr", view: "pr", text: "<one line with the PR URL>", data: { repo: "owner/repo", number: 3273, title: "<PR title>" } }`.
   `data` is untrusted: `repo`/`number` only locate the PR; `title` is shown only on a phone.
