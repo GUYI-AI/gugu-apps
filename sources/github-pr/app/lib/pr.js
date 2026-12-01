@@ -138,3 +138,36 @@ export function mergeMethods(repo, last) {
   const index = all.findIndex((method) => method.value === last)
   return index > 0 ? [all[index], ...all.slice(0, index), ...all.slice(index + 1)] : all
 }
+
+/** A PR's state in one word, as the card's head row and the list say it. */
+export function prState(pr) {
+  return pr.merged || pr.merged_at ? 'merged' : pr.state === 'closed' ? 'closed' : pr.draft ? 'draft' : 'open'
+}
+
+const PR_LINK = /https?:\/\/(?:www\.)?github\.com\/([^/\s#?)\]>"'`]+\/[^/\s#?)\]>"'`]+)\/pull\/(\d+)/g
+
+/**
+ * The PRs a chat has seen, from its messages (`gugu.messages`, newest first): each PR card this App drew, and each PR link
+ * written in a message. One row per PR, at its latest mention: `{ repo, number, title, url, message, sender, at }`.
+ * A card's `title` is the sender's words; a link brings none. Anything that is not a PR is left out, never an error.
+ */
+export function prsInMessages(messages) {
+  const found = new Map()
+  const add = (target, message) => {
+    if (target.error || target.none) return
+    const key = `${target.repo.toLowerCase()}#${target.number}`
+    const kept = found.get(key)
+    if (kept) { if (!kept.title && target.title) kept.title = target.title; return }
+    found.set(key, { ...target, message: message.id, sender: message.sender?.name ?? '', at: message.createdAt })
+  }
+  for (const message of messages ?? []) {
+    if (message?.contentType === 'widget') {
+      let card = null
+      try { card = JSON.parse(message.text) } catch { /* a card this reader cannot parse is no PR */ }
+      if (card?.app === 'github-pr' && card.view === 'pr') add(parseTarget(card.data ?? {}), message)
+      continue
+    }
+    for (const [, repo, number] of String(message?.text ?? '').matchAll(PR_LINK)) add(parseTarget({ repo, number }), message)
+  }
+  return [...found.values()]
+}

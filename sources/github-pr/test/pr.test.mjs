@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cardState, githubProblem, mergeMethods, parseRef, parseTarget, verdicts, viewerReview } from '../app/lib/pr.js'
+import { cardState, githubProblem, mergeMethods, parseRef, parseTarget, prState, prsInMessages, verdicts, viewerReview } from '../app/lib/pr.js'
 
 const pr = (over = {}) => ({ state: 'open', merged: false, draft: false, mergeable: true, mergeable_state: 'clean', user: { login: 'author' }, base: { ref: 'dev' }, head: { sha: 'abc' }, ...over })
 const run = (name, status, conclusion = null) => ({ name, status, conclusion })
@@ -92,4 +92,32 @@ test('who may review: anyone but the author, while the PR is open; asked when Gi
 
 test('a refused review says GitHub\'s reason', () => {
   assert.equal(githubProblem(422, { message: 'Unprocessable Entity', errors: ['Can not approve your own pull request'] }), 'GitHub 没收下：Unprocessable Entity · Can not approve your own pull request')
+})
+
+const card = (id, data, extra = {}) => ({ id, contentType: 'widget', text: JSON.stringify({ v: 2, text: 'x', app: 'github-pr', view: 'pr', data, wid: 'w' + id, ...extra }), sender: { name: 'Agent' }, createdAt: `2026-12-01T00:00:0${id}Z` })
+const said = (id, text) => ({ id, contentType: 'text', text, sender: { name: 'Ann' }, createdAt: `2026-12-01T00:00:0${id}Z` })
+
+test('a chat\'s PRs: its cards and PR links, one row each at the latest mention (messages come newest first)', () => {
+  const rows = prsInMessages([
+    said('5', 'merged https://github.com/GUYI-AI/gugu/pull/12 and see https://github.com/cli/cli/pull/9/files'),
+    card('4', { repo: 'GUYI-AI/gugu', number: 12, title: 'Fix the list' }),
+    card('3', { repo: 'a/b', number: 3, title: 'Card only' }),
+    card('2', { repo: 'a/b', number: 4 }, { app: 'other-app' }),
+    card('1', { repo: 'bad repo', number: 1 }),
+    said('0', 'issue https://github.com/a/b/issues/7, not a PR; text without links'),
+  ])
+  assert.deepEqual(rows.map((row) => `${row.repo}#${row.number}`), ['GUYI-AI/gugu#12', 'cli/cli#9', 'a/b#3'])
+  assert.equal(rows[0].message, '5'); assert.equal(rows[0].sender, 'Ann')
+  assert.equal(rows[0].title, 'Fix the list', 'a link brings no title; an older card of the same PR gives its own')
+  assert.equal(rows[2].url, 'https://github.com/a/b/pull/3')
+  assert.deepEqual(prsInMessages([{ id: 'x', contentType: 'widget', text: '{not json' }, said('1', 'GUYI-AI/GUGU'), null]), [])
+  assert.equal(prsInMessages([said('2', 'https://github.com/GUYI-AI/gugu/pull/1'), said('1', 'https://github.com/guyi-ai/gugu/pull/1')]).length, 1)
+})
+
+test('a PR\'s state in one word', () => {
+  assert.equal(prState(pr()), 'open')
+  assert.equal(prState(pr({ draft: true })), 'draft')
+  assert.equal(prState(pr({ state: 'closed' })), 'closed')
+  assert.equal(prState(pr({ state: 'closed', merged: true })), 'merged')
+  assert.equal(prState(pr({ state: 'closed', merged_at: '2026-12-01T00:00:00Z' })), 'merged', 'a list read has merged_at only')
 })
