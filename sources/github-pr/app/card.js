@@ -260,14 +260,17 @@ function listHead(count) {
 /** One PR: GitHub's title, state and author when read; else what the chat said (a card's title, who sent it). */
 function prRow(item) {
   const state = item.pr ? prState(item.pr) : null
-  const title = item.pr?.title || item.title || `${item.repo} #${item.number}`
+  const named = item.pr?.title || item.title
+  const title = named || `${item.repo} #${item.number}`
   const who = item.pr?.user?.login ?? item.sender
+  // The subtitle names the PR only when the title does not already (a link brings no title until GitHub is read).
+  const where = [named ? `${item.repo} #${item.number}` : null, who].filter(Boolean).join(' · ')
   const open = () => { target = parseTarget({ repo: item.repo, number: item.number, title }); start() }
   return h('li', { tabindex: '0', role: 'button', 'aria-label': `${item.repo} #${item.number} ${title}`, onclick: open,
     onkeydown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } } },
   icon(STATE_ICON[state] ?? 'git-pull-request', { class: `state ${state ?? ''}` }),
   h('div', {}, h('strong', { text: title, title }),
-    h('span', {}, `${item.repo} #${item.number}${who ? ` · ${who}` : ''} · `, h('gugu-time', { datetime: item.pr?.updated_at ?? item.at }))),
+    h('span', {}, where ? `${where} · ` : '', h('gugu-time', { datetime: item.pr?.updated_at ?? item.at }))),
   state ? h('small', { class: `state ${state}`, text: STATE_WORD[state] }) : null)
 }
 
@@ -297,7 +300,7 @@ async function drawList() {
     const failed = reads.filter((got) => got.status === 'rejected').map((got) => got.reason)
     const setup = failed.find((error) => error.code === 'unavailable' || error.status === 401)
     if (setup) {
-      problem = setup.code === 'unavailable' ? '还没有给这个 App 选 GitHub 凭据：下面只有群里发过的信息' : setup.message
+      problem = setup.code === 'unavailable' ? '还没选 GitHub 凭据，状态读不到' : setup.message
       problem = canChoose() && !byAgent
         ? h('div', { class: 'status wait' }, icon('key-round'), h('span', { text: problem, title: problem }), h('span', { class: 'spacer' }),
           button('设置凭据', { class: 'primary', onclick: () => chooseCredential(drawList) }, icon('key-round')))

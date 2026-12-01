@@ -17,6 +17,7 @@ body { margin: 0; }
 .pr .spacer { flex: 1; }
 .pr .actions input { flex: 1; min-width: 0; }
 .pr.tab { height: auto; max-width: 720px; }
+.pr.tab .actions { flex-wrap: wrap; }
 .pr .state, .pr .you { white-space: nowrap; }
 .pr .state.open { color: var(--em-foreground-success); }
 .pr .state.merged { color: var(--em-foreground-info); }
