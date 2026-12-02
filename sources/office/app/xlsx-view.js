@@ -10,6 +10,9 @@
 // - No modes: a click picks a cell, a drag a range; Shift extends the last one, ⌘/Ctrl adds one; a row number or a
 //   column letter picks the row or column, the corner the sheet. On a phone a tap adds a cell, a long press then a drag
 //   adds a range, the round handle resizes the last one; a finger's drag scrolls.
+// - A column letter's right edge or a row number's bottom edge dragged sizes that column or row, as a spreadsheet does;
+//   a double click there gives it back the file's size. Only this view's: the file keeps its own (nothing is written
+//   here), and a new version of it drawn in place keeps the sizes the person gave.
 // - Each waiting pick is outlined and numbered in the order its pill goes; its number takes it back.
 // - A pill clicked opens the file here at its place (`reveal`, from the page's onLink): its sheet shown, the range
 //   scrolled to and framed until the next press on the sheet.
@@ -26,6 +29,10 @@ const HH = 22
 const BADGE = 10
 const LONG_PRESS = 350
 const colPx = (width) => (width === 0 ? 0 : Math.round(width * 7 + 5))
+// How near a header's edge (px, either side) the pointer takes the edge rather than the header; the least a dragged column
+// or row keeps, so it stays there to be dragged back.
+const EDGE = 4
+const LEAST = 8
 
 /**
  * A pick as the pill the composer gets (App 引用 pill): `at` is `{ range }`, the address as Excel writes it — `销售!B2:D4`,
@@ -83,8 +90,14 @@ export async function mountXlsx(host, bytes, { t, onPicks, wanted = () => true, 
   /** Which reveal is the newest: an older one still loading its sheet frames nothing. */
   let revealing = 0
   const view = {}
-  /** What was on screen when last drawn (keep): the sheet, the scroll, each cell's text. */
+  /** What was on screen when last drawn (keep): the sheet, the scroll, each cell's text, the sizes given. */
   let last = null
+  /** The sizes the person dragged, per sheet name: `{ cols: Map<c, px>, rows: Map<r, px> }` — the view's, never the file's. */
+  const sized = before?.sized ?? new Map()
+  const sizesOf = (name) => {
+    if (!sized.has(name)) sized.set(name, { cols: new Map(), rows: new Map() })
+    return sized.get(name)
+  }
 
   const root = document.createElement('div')
   root.className = 'xlsx-book'
@@ -124,14 +137,15 @@ export async function mountXlsx(host, bytes, { t, onPicks, wanted = () => true, 
   let g = null
   const layout = () => {
     const { rows, cols } = extentOf(sheet)
+    const given = sizesOf(current.name)
     const tops = new Float64Array(rows + 1)
     const defH = Math.round(sheet.defaultHeight * PT)
     for (let r = 0; r < rows; r++) {
       const h = sheet.heights.get(r)
-      tops[r + 1] = tops[r] + (h === undefined ? defH : Math.round(h * PT))
+      tops[r + 1] = tops[r] + (given.rows.get(r) ?? (h === undefined ? defH : Math.round(h * PT)))
     }
     const lefts = new Float64Array(cols + 1)
-    for (let c = 0; c < cols; c++) lefts[c + 1] = lefts[c] + colPx(sheet.col(c).width)
+    for (let c = 0; c < cols; c++) lefts[c + 1] = lefts[c] + (given.cols.get(c) ?? colPx(sheet.col(c).width))
     const HW = Math.max(36, 10 + 8 * String(rows).length)
     const fr = Math.min(sheet.frozen.rows, rows)
     const fc = Math.min(sheet.frozen.cols, cols)
@@ -306,7 +320,7 @@ export async function mountXlsx(host, bytes, { t, onPicks, wanted = () => true, 
     }
     rowHead.style.transform = `translate(0, ${HH + by}px)`
     rowHead.replaceChildren(rh)
-    last = { sheet: current.name, st, sl, texts: lastTexts }
+    last = { sheet: current.name, st, sl, texts: lastTexts, sized }
     flash = null
   }
   let raf = 0
@@ -484,6 +498,74 @@ export async function mountXlsx(host, bytes, { t, onPicks, wanted = () => true, 
     found = null
     draw()
   }, { capture: true })
+  // ─── a header's edge: a column's width, a row's height ───
+  // The edge under the pointer: a column letter's right edge or a row number's bottom edge, within EDGE px of it; a
+  // hidden column or row (no size) is skipped to the one before it, as the letters show.
+  const edgeAt = (clientX, clientY) => {
+    if (!g) return null
+    const rect = scroll.getBoundingClientRect()
+    const x = clientX - rect.left
+    const y = clientY - rect.top
+    const nearest = (ends, at, count) => {
+      const i = Math.min(count - 1, find(ends, Math.max(0, at)))
+      // The edge before this one when nearer its start; its own end when nearer that.
+      let k = at - ends[i] <= EDGE ? i - 1 : ends[i + 1] - at <= EDGE ? i : -1
+      while (k >= 0 && ends[k + 1] === ends[k]) k--
+      return k
+    }
+    if (y < HH && x >= g.HW) {
+      const c = nearest(g.lefts, x - g.HW < g.frozenW ? x - g.HW : x - g.HW + scroll.scrollLeft, g.cols)
+      return c < 0 ? null : { axis: 'cols', i: c }
+    }
+    if (x < g.HW && y >= HH) {
+      const r = nearest(g.tops, y - HH < g.frozenH ? y - HH : y - HH + scroll.scrollTop, g.rows)
+      return r < 0 ? null : { axis: 'rows', i: r }
+    }
+    return null
+  }
+  const sizeOf = (edge) => (edge.axis === 'cols' ? g.lefts[edge.i + 1] - g.lefts[edge.i] : g.tops[edge.i + 1] - g.tops[edge.i])
+  const resize = (edge, px) => {
+    const given = sizesOf(current.name)[edge.axis]
+    if (px === null) given.delete(edge.i)
+    else given.set(edge.i, Math.max(LEAST, Math.round(px)))
+    layout()
+    sizeSpace()
+    draw()
+  }
+  // The cursor says an edge is there, before a press.
+  scroll.addEventListener('pointermove', (e) => {
+    if (dragging || e.pointerType === 'touch') return
+    const edge = edgeAt(e.clientX, e.clientY)
+    scroll.classList.toggle('xlsx-col-edge', edge?.axis === 'cols')
+    scroll.classList.toggle('xlsx-row-edge', edge?.axis === 'rows')
+  })
+  // Registered before the picks' own press: a press on an edge sizes, and picks nothing.
+  scroll.addEventListener('pointerdown', (down) => {
+    if (down.pointerType === 'touch' || down.button !== 0) return
+    const edge = edgeAt(down.clientX, down.clientY)
+    if (!edge) return
+    down.stopImmediatePropagation()
+    down.preventDefault()
+    const from = edge.axis === 'cols' ? down.clientX : down.clientY
+    const size = sizeOf(edge)
+    dragging = true
+    scroll.setPointerCapture?.(down.pointerId)
+    const move = (e) => resize(edge, size + (edge.axis === 'cols' ? e.clientX : e.clientY) - from)
+    const end = () => {
+      scroll.removeEventListener('pointermove', move)
+      scroll.removeEventListener('pointerup', end)
+      scroll.removeEventListener('pointercancel', end)
+      dragging = false
+    }
+    scroll.addEventListener('pointermove', move)
+    scroll.addEventListener('pointerup', end)
+    scroll.addEventListener('pointercancel', end)
+  })
+  scroll.addEventListener('dblclick', (e) => {
+    const edge = edgeAt(e.clientX, e.clientY)
+    if (edge) resize(edge, null)
+  })
+
   scroll.addEventListener('pointerdown', (down) => {
     if (down.pointerType === 'touch' || down.button !== 0 || down.target.closest('.xlsx-badge')) return
     const hit = hitAt(down.clientX, down.clientY)

@@ -433,6 +433,66 @@ describe('咕咕办公 · .xlsx 选区', () => {
   })
 })
 
+describe('咕咕办公 · .xlsx 拖列宽、行高(用户反馈：字小，想拖分隔线放大)', () => {
+  const press = (scroll: HTMLElement, from: { clientX: number; clientY: number }, to: { clientX: number; clientY: number }) => {
+    scroll.dispatchEvent(pointer('pointermove', from))
+    scroll.dispatchEvent(pointer('pointerdown', from))
+    scroll.dispatchEvent(pointer('pointermove', to))
+    scroll.dispatchEvent(pointer('pointerup', to))
+  }
+  const colHeads = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>('.xlsx-colhead .xh')]
+  const rowHeads = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>('.xlsx-rowhead .xh')]
+
+  test('列标右沿拖宽一列、行号下沿拖高一行：光标先变，格子跟着挪，不选任何东西;双击那条沿回到文件里的大小', async () => {
+    const { host, scroll, v, heard } = await mount()
+    // Over column A's right edge in the header: the column-resize cursor; over a letter's middle, none.
+    scroll.dispatchEvent(pointer('pointermove', { clientX: HW + lefts[1]! + 2, clientY: 10 }))
+    expect(scroll.classList.contains('xlsx-col-edge')).toBe(true)
+    scroll.dispatchEvent(pointer('pointermove', { clientX: HW + 40, clientY: 10 }))
+    expect(scroll.classList.contains('xlsx-col-edge')).toBe(false)
+    // A's right edge dragged 40 px right: A is 129 px, B starts there.
+    press(scroll, { clientX: HW + lefts[1]! - 2, clientY: 10 }, { clientX: HW + lefts[1]! + 38, clientY: 10 })
+    const a = colHeads(host).find((el) => el.textContent === 'A')!
+    const b = colHeads(host).find((el) => el.textContent === 'B')!
+    expect([a.style.width, b.style.left]).toEqual(['129px', '129px'])
+    expect(v.picks()).toEqual([])
+    expect(heard).toEqual([])
+    // Row 2's bottom edge dragged 20 px down: row 2 is 40 px, row 3 starts 20 px lower. Dragged far up, it keeps 8 px.
+    press(scroll, { clientX: 10, clientY: HH + tops[2]! + 1 }, { clientX: 10, clientY: HH + tops[2]! + 21 })
+    const row = (n: string) => rowHeads(host).find((el) => el.textContent === n)!
+    // Row 1 is frozen: the scrolled rows' numbers are placed from row 2's top.
+    expect([row('2').style.height, row('3').style.top]).toEqual(['40px', `${tops[2]! - tops[1]! + 20}px`])
+    press(scroll, { clientX: 10, clientY: HH + tops[2]! + 20 }, { clientX: 10, clientY: 0 })
+    expect(row('2').style.height).toBe('8px')
+    // A double click on the edge: the file's own size again.
+    scroll.dispatchEvent(pointer('dblclick', { clientX: 10, clientY: HH + tops[1]! + 8 + 1 }))
+    expect(row('2').style.height).toBe('20px')
+    // A press on a letter's middle still picks the column.
+    scroll.dispatchEvent(pointer('pointerdown', { clientX: HW + 140 + 40, clientY: 10 }))
+    scroll.dispatchEvent(pointer('pointerup', { clientX: HW + 140 + 40, clientY: 10 }))
+    expect(v.picks().map((p) => p.kind)).toEqual(['cols'])
+    v.destroy()
+  })
+
+  test('拖出来的大小只是这次看的：文件不变;新版本原地换上时留着;每张表各是各的', async () => {
+    const first = await mount()
+    press(first.scroll, { clientX: HW + lefts[1]! - 2, clientY: 10 }, { clientX: HW + lefts[1]! + 38, clientY: 10 })
+    const second = await view.mountXlsx(first.host, sales, { t, onPicks: () => {}, previous: first.v })
+    first.v.destroy()
+    expect(colHeads(first.host).find((el) => el.textContent === 'A')!.style.width).toBe('129px')
+    // The other sheet has its own sizes: none given there.
+    const other = [...first.host.querySelectorAll<HTMLElement>('.xlsx-tab')].find((el) => el.textContent === '2024 预算')!
+    other.click()
+    await until('2024 预算 is the sheet shown', () => first.host.querySelector('.xlsx-tab.current')?.textContent === '2024 预算')
+    expect(colHeads(first.host).find((el) => el.textContent === 'A')!.style.width).not.toBe('129px')
+    // A fresh view of the file: the file's own size.
+    const fresh = await mount()
+    expect(colHeads(fresh.host).find((el) => el.textContent === 'A')!.style.width).toBe(`${lefts[1]}px`)
+    fresh.v.destroy()
+    second!.destroy()
+  })
+})
+
 describe('咕咕办公 · .xlsx 跟着新版本走', () => {
   test('新版原地换上:同一张表、同一个滚动位置;变了的格子闪一下;没结果的公式显示公式原文,标签栏的 ⓘ 里说一句', async () => {
     // The next version as an agent's edit leaves it: B2 a new value, D3 a new formula with no stored result.
