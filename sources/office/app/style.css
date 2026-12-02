@@ -132,6 +132,9 @@ body.fingers .pick-clear { width: 36px; height: 36px; }
   background: var(--em-background-muted); border-right: 1px solid var(--em-border); border-bottom: 1px solid var(--em-border); cursor: default;
   user-select: none; -webkit-user-select: none;
 }
+/* A header's edge under the pointer (xlsx-view.js edgeAt): dragging it sizes that column or row. */
+.xlsx-scroll.xlsx-col-edge, .xlsx-scroll.xlsx-col-edge .xh { cursor: col-resize; }
+.xlsx-scroll.xlsx-row-edge, .xlsx-scroll.xlsx-row-edge .xh { cursor: row-resize; }
 .xh.picked { background: linear-gradient(var(--em-selected), var(--em-selected)) var(--em-background-muted); color: var(--em-accent-11); font-weight: 600; }
 /* Every mark is the accent with the page background on both sides of it, as a slide's are: it shows on any fill, in
    either theme (gugu's accent is its ink: white ones vanished on the paper in dark). A pick's tint is the accent at 8% on

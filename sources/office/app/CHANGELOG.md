@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+A workbook's columns and rows can be sized, as a spreadsheet sizes them: a column letter's right edge or a row number's bottom edge, dragged (the pointer turns into the resize arrows over it), sizes that column or row; a double click on the edge gives it back the file's size. The sizes are this view's only: nothing is written to the file, and a new version of the file drawn in place keeps them. A finger on a phone still scrolls and picks, as before.
+
 ## 0.6.1
 
 App interface 68: a right click on a deck or a workbook is gugu's own file menu, the same one every file in gugu has. What is picked (the cell, range or shape under the pointer is picked first, as before) is that menu's selection: Copy copies its words (cells as a spreadsheet copies them, a tab between cells, a line per row), Quote Selection puts it in the composer as the pick bar's 「放进输入框」 does, and Copy gugu URL points at it. The menu no longer has Gugu Office's own 「放进输入框」「交给 agent」「全部取消」; the pick bar keeps them. A client before interface 68 keeps 0.6.0.
