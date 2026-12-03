@@ -11,7 +11,7 @@ const appDir = resolve(__dirname, '../app')
 const deck = new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/two-slides.pptx')))
 const entry = {
   id: 'deck', chat: 'group-1', name: '季度.pptx', displayName: '季度.pptx', contentType: 'application/octet-stream', type: 'binary', suffix: '.pptx',
-  size: deck.length, createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [], version: 1,
+  size: deck.length, createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 }
 const ctx = { chat: { id: 'group-1', name: 'G', kind: 'group', groupId: 'group-1' }, file: { id: 'deck', chat: 'group-1' }, locale: 'zh-CN', capabilities: ['files:read'] }
 let handTo: (ctx: unknown) => void = () => {}
@@ -222,7 +222,7 @@ describe('咕咕办公 · 选区旁边的那一条', () => {
     gugu.dispatch.mockResolvedValueOnce({ cancelled: true })
     $('pick-dispatch').click()
     await until(() => expect(gugu.dispatch).toHaveBeenCalledTimes(1))
-    expect(gugu.dispatch.mock.calls[0]![1]).toEqual({ refs: [expect.objectContaining({ file: expect.objectContaining({ id: 'deck', chat: 'group-1' }), version: 1, at: { slide: 1, shape: '2', k: 1 } })] })
+    expect(gugu.dispatch.mock.calls[0]![1]).toEqual({ refs: [expect.objectContaining({ file: expect.objectContaining({ id: 'deck', chat: 'group-1' }), at: { slide: 1, shape: '2', k: 1 } })] })
     expect(shown()).toBe(true)
     $('pick-dispatch').click()
     await until(() => expect(gugu.dispatch).toHaveBeenCalledTimes(2))

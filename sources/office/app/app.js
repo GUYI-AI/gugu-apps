@@ -3,16 +3,16 @@
 // (its claim: opensFiles .pptx, .xlsx; a click in the folder's list goes through gugu.files.openWith): a deck drawn and
 // its shapes picked, or a workbook drawn and its cells and ranges picked; the picks put in the chat's composer as pills
 // for the person to @ an agent with. The agent changes the file in its own shell, with this App's skill and its scripts
-// (skills/office); what is on screen follows the file to its new version. A pill clicked opens the file here at its
+// (skills/office); what is on screen follows the file as it changes. A pill clicked opens the file here at its
 // place (onLink).
 //
 // Built only on the public App API: getContext / onContextChanged, files.open / onChanged, dispatch, onLink,
 // setTabTitle.
 // - Each kind of file is its own view module (KINDS, by the suffix the host handed it for): the page around it is the
-//   same — the file opened, followed to its new versions, the picks put in the composer.
+//   same — the file opened, followed as it changes, the picks put in the composer.
 // - Following: the file's chat is heard (files.onChanged, its chat named by the file) from before the file is read; what
-//   it says of this file (#7257: its entry as it is now) is the truth for it — a version above the one drawn is drawn
-//   again, or, with picks waiting, said, and drawn when the person says so.
+//   it says of this file (#7257: its entry as it is now) is the truth for it — content saved after the one drawn (its
+//   `updatedAt`, whoever saved it) is drawn again, or, with picks waiting, said, and drawn when the person says so.
 
 const $ = (id) => document.getElementById(id)
 
@@ -35,8 +35,8 @@ const STRINGS = {
     unpick: '去掉这一处',
     placeGone: '这一处在现在这一版里找不到了。',
     placeHidden: '这一处在一张隐藏的表上，这里不显示。',
-    newVersion: '这份文件有了第 {n} 版；画面上还是第 {v} 版。',
-    newVersionPicks: '这份文件有了第 {n} 版；你攒着的 {k} 处是在第 {v} 版上选的，打开新版就不留了。',
+    newVersion: '这份文件改过了；画面上还是改之前的样子。',
+    newVersionPicks: '这份文件改过了；你攒着的 {k} 处是在改之前选的，打开新的一版就不留了。',
     openNew: '打开新的一版',
     pptxSlide: '第 {n} 页',
     pptxShape: '形状 {id}',
@@ -71,8 +71,8 @@ const STRINGS = {
     unpick: 'Take this one back',
     placeGone: 'That place is not in the version shown now.',
     placeHidden: 'That place is on a hidden sheet, not shown here.',
-    newVersion: 'This file has a version {n}; what is shown is version {v}.',
-    newVersionPicks: 'This file has a version {n}; the {k} you gathered were picked on version {v} and go when the new one opens.',
+    newVersion: 'This file has changed; what is shown is from before.',
+    newVersionPicks: 'This file has changed; the {k} you gathered were picked before it did and go when the new one opens.',
     openNew: 'Open the new version',
     pptxSlide: 'Slide {n}',
     pptxShape: 'shape {id}',
@@ -245,13 +245,16 @@ function heard(change) {
   else if (state.opening) state.opening.heard = fresh
 }
 
-/** The open file as its chat says it now: gone, or its name and version (an agent saved a newer one: drawn, `moved`). */
+/** When a file's content was saved, as a number that only grows (`updatedAt`); 0 when the host does not say. */
+const savedAt = (entry) => Date.parse(entry?.updatedAt ?? '') || 0
+
+/** The open file as its chat says it now: gone, or its name and when it was saved (someone saved it since: drawn, `moved`). */
 function seen(current, fresh) {
   if (fresh === 'gone') return showBanner(state.t.gone, 'error', true)
   current.entry = fresh
   titleTab(fresh)
-  if (typeof fresh.version === 'number' && fresh.version > current.latest) {
-    current.latest = fresh.version
+  if (savedAt(fresh) > current.latest) {
+    current.latest = savedAt(fresh)
     moved(current)
   }
 }
@@ -271,9 +274,9 @@ function closeCurrent() {
 
 async function mountFile(file, kind, token) {
   const t = state.t
-  // `drawn`: the version on screen; `latest`: the newest the list has said. `held`: a newer one waits for the person.
-  const version = typeof file.entry.version === 'number' ? file.entry.version : 0
-  const current = { entry: file.entry, file, kind, view: null, drawn: version, latest: version, held: false, redrawing: null, failure: null }
+  // `drawn`: when what is on screen was saved; `latest`: the newest the chat has said. `held`: a newer one waits for the person.
+  const at = savedAt(file.entry)
+  const current = { entry: file.entry, file, kind, view: null, drawn: at, latest: at, held: false, redrawing: null, failure: null }
   state.current = current
   // Heard while it was opened: on it now, before what is heard while its bytes are read (which goes on it at once).
   if (token.heard) seen(current, token.heard)
@@ -298,9 +301,8 @@ async function mountFile(file, kind, token) {
   }
 }
 
-// The open file has a newer version than the one drawn. Nothing waiting to be sent: it is drawn again where the person
-// is. Picks waiting were made on the drawn one, so then the person says when (a banner); until then what they put in
-// the composer says which version it was picked on (sendPicks).
+// The open file was saved after the content drawn. Nothing waiting to be sent: it is drawn again where the person
+// is. Picks waiting were made on the drawn one, so then the person says when (a banner).
 function moved(current) {
   if (state.current !== current || !current.view || current.redrawing || current.latest <= current.drawn) return
   if (current.held || current.view.picks().length) {
@@ -321,7 +323,7 @@ function showNewVersion(current) {
   const t = state.t
   current.held = true
   const k = current.view.picks().length
-  const said = k ? fmt(t.newVersionPicks, { n: current.latest, v: current.drawn, k }) : fmt(t.newVersion, { n: current.latest, v: current.drawn })
+  const said = k ? fmt(t.newVersionPicks, { k }) : t.newVersion
   showBanner(current.failure ? `${said} ${fmt(t.failed, { e: current.failure.message })}` : said, current.failure ? 'error' : 'info', true)
   const open = Object.assign(document.createElement('button'), { type: 'button', textContent: t.openNew })
   open.onclick = () => {
@@ -344,8 +346,8 @@ async function redraw(current) {
   try {
     file = await gugu.files.open(state.ctx.file)
     if (state.current !== current) return
-    // The version on screen already: nothing to draw again.
-    if (typeof file.entry.version === 'number' && file.entry.version <= current.drawn) return
+    // What is on screen already: nothing to draw again.
+    if (savedAt(file.entry) <= current.drawn) return
     const bytes = new Uint8Array(await (await file.blob()).arrayBuffer())
     if (state.current !== current) return
     const idle = () => state.current === current && !current.held && current.view.picks().length === 0 && !current.view.dragging()
@@ -363,7 +365,7 @@ async function redraw(current) {
     current.view = next
     current.file = file
     file = null
-    current.drawn = typeof current.file.entry.version === 'number' ? current.file.entry.version : current.latest
+    current.drawn = savedAt(current.file.entry)
     current.latest = Math.max(current.latest, current.drawn)
     renderPicks([])
   } catch (error) {
@@ -429,12 +431,12 @@ function placeBar() {
   Object.assign(bar.style, { top: `${Math.round(top)}px`, left: `${Math.round(left)}px` })
 }
 
-// The same file, version and places go either into the composer or to the host's dispatch sheet.
+// The same file and places go either into the composer or to the host's dispatch sheet.
 async function sendPicks(draft = true) {
   const current = state.current
   const picks = current?.view?.picks() ?? []
   if (!picks.length) return
-  const refs = picks.map((pick) => ({ file: current.entry, ...(current.drawn ? { version: current.drawn } : {}), ...current.kind.refOf(pick, state.t) }))
+  const refs = picks.map((pick) => ({ file: current.entry, ...current.kind.refOf(pick, state.t) }))
   try {
     const result = await gugu.dispatch('', { ...(draft ? { draft: true } : {}), refs })
     if (result?.cancelled) return
@@ -533,7 +535,7 @@ function start() {
     }
     const words = picks.map((pick) => view.textOf(pick)).filter(Boolean).join('\n')
     void gugu.showContextMenu({
-      x: e.clientX, y: e.clientY, items: [], file: { ...current.entry, ...(current.drawn ? { version: current.drawn } : {}) },
+      x: e.clientX, y: e.clientY, items: [], file: { ...current.entry },
       ...(picks.length ? { selection: { places: picks.slice(0, 8).map(placeOf), ...(words ? { text: words } : {}) } } : {}),
       // One pick is the one under the pointer: the file's gugu URL points there.
       ...(picks.length === 1 ? { place: { at: placeOf(picks[0]).at } } : {}),

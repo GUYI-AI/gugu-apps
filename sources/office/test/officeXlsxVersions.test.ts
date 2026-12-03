@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 咕咕办公开着一份 .xlsx,手上攒着选区时 agent 存了新的一版:横条说「这份文件有了第 2 版…」—— 不说「演示稿」(#7230 时
+// 咕咕办公开着一份 .xlsx,手上攒着选区时 agent 存了新的一版:横条说「这份文件改过了…」—— 不说「演示稿」(#7230 时
 // 横条对所有文件都用演示稿的那几句;跟进优化改成不分类型的说法)。点「打开新的一版」:新版换上，停在人看着的那张表上(旧视图
 // 经 mount 的 previous 交过去，不再挂在宿主元素上)。真 app.js,运行时是假的(files.open / list / onChanged);表是
 // fixtures/xlsx-sales.xlsx,新的一版把 销售!B2 从 1200 改成 1500。
@@ -19,8 +19,10 @@ interface Zipper {
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const entry = {
   id: 'book', chat: 'chat-1', name: '销售.xlsx', displayName: '销售.xlsx', contentType: XLSX, type: 'binary', suffix: '.xlsx', size: v1.length,
-  createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [], version: 1,
+  createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 }
+/** When save `n` happened: the host says a file's content by its `updatedAt` (chat files have no version numbers). */
+const at = (n: number) => new Date(Date.UTC(2026, 11, 1, 0, n)).toISOString()
 const versions = new Map<number, Uint8Array>([[1, v1]])
 let stored = 1
 let listed = 1
@@ -32,15 +34,15 @@ const gugu = {
   onContextChanged: vi.fn(() => () => {}),
   dispatch: vi.fn(async () => {}),
   files: {
-    list: vi.fn(async () => [{ ...entry, version: listed }]),
+    list: vi.fn(async () => [{ ...entry, updatedAt: at(listed) }]),
     onChanged: vi.fn((_place: unknown, handler: (change: unknown) => void) => {
       // The chat says how its files are now (#7257): the App reads no list.
-      changed = () => handler({ kind: 'entries', entries: [{ ...entry, version: listed }], gone: [] })
+      changed = () => handler({ kind: 'entries', entries: [{ ...entry, updatedAt: at(listed) }], gone: [] })
       return () => {}
     }),
     open: vi.fn(async () => {
       const bytes = versions.get(stored)!
-      return { entry: { ...entry, version: stored, size: bytes.length }, type: 'binary', readOnly: true, blob: async () => ({ arrayBuffer: async () => bytes.slice().buffer }), close: vi.fn() }
+      return { entry: { ...entry, updatedAt: at(stored), size: bytes.length }, type: 'binary', readOnly: true, blob: async () => ({ arrayBuffer: async () => bytes.slice().buffer }), close: vi.fn() }
     }),
   },
 }
@@ -71,7 +73,7 @@ beforeAll(async () => {
 }, 30000)
 
 describe('咕咕办公 · 开着的 .xlsx 有了新版本', () => {
-  test('攒着选区时：横条说「这份文件有了第 2 版」,不说演示稿;点「打开新的一版」换上新版，停在原来那张表', async () => {
+  test('攒着选区时：横条说「这份文件改过了」,不说演示稿;点「打开新的一版」换上新版，停在原来那张表', async () => {
     // Version 1 as drawn: B2 is 1,200 and nothing shows 1,500 (what the end of this test reads as the new version).
     expect(cellText('1,200')).toBe(true)
     expect(cellText('1,500')).toBe(false)
@@ -86,7 +88,7 @@ describe('咕咕办公 · 开着的 .xlsx 有了新版本', () => {
     listed = 2
     changed()
     await until('the banner says there is a new version', () => !$('banner').hidden)
-    expect($('banner').textContent).toContain('这份文件有了第 2 版；你攒着的 1 处是在第 1 版上选的')
+    expect($('banner').textContent).toContain('这份文件改过了；你攒着的 1 处是在改之前选的')
     expect($('banner').textContent).not.toContain('演示稿')
 
     // The view on screen now: the new version's replaces it (app.js redraw swaps the whole book in one step).

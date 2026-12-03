@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+Chat files no longer have versions: a card names its file (`gugu-file://<id>`) and always draws it as it is now, and
+when someone changes the file every open card draws it again. A card sent before (its link says `?v=<n>`, or the
+`?v=undefined` the tools wrote once the server stopped saying versions) still opens: the `?v=` is ignored. The tools take
+no `version` and answer none. "Send as a card" and "ask an agent" address the file's own chat, so a file opened in a tab
+no longer fails with "missing target chat".
+
 ## 0.2.0
 
 - Charts in gugu's own hues, following the theme: one series in blue, several each in their own hue (up to nine, where

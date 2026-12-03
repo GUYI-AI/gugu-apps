@@ -13,7 +13,7 @@ const deck = new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/two-slides
 
 const entryOf = (id: string, name: string, chat: string) => ({
   id, chat, name, displayName: name, contentType: 'application/octet-stream', type: 'binary', suffix: name.slice(name.lastIndexOf('.')), size: deck.length,
-  createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [], version: 1,
+  createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 })
 const files = { deck: entryOf('deck', '季度.pptx', 'group-2'), doc: entryOf('doc', '合同.docx', 'group-1'), pill: entryOf('pill', '季度三.pptx', 'group-2') }
 const panel = { chat: { id: 'group-1', name: 'G', kind: 'group', groupId: 'group-1' }, locale: 'zh-CN', capabilities: ['files:read'] }

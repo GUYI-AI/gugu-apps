@@ -1,3 +1,8 @@
+## 0.5.2
+
+Links to a paper and its places are `gugu-file://<id>#page=…` with no `?v=` (chat files no longer have versions), and a
+PDF replaced in the chat is read again rather than answered from the copy read before.
+
 ## 0.5.0
 
 App interface 25: places are `{ chat }` or `{ workspace }` (a session's working copy, a project's folder); a task's shelf walks its working copy a folder at a time; the library reads a project's top and 论文/; a task's tab keeps its working copy's shelf although it now has a private chat too; tools take the same places.

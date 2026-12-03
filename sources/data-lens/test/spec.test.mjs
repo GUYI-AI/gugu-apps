@@ -2,16 +2,17 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cardOf, checkView, dataBytes, fileOf, viewOf } from '../app/lib/spec.js'
 
-test('a file reference: gugu-file URI with or without version, or a bare id', () => {
-  assert.deepEqual(fileOf('gugu-file://abc-123?v=4'), { id: 'abc-123', version: 4 })
-  assert.deepEqual(fileOf('gugu-file://abc-123'), { id: 'abc-123', version: null })
-  assert.deepEqual(fileOf('abc-123', 2), { id: 'abc-123', version: 2 })
-  for (const bad of ['', 'gugu-file://a/b', 'https://x.test/a', 'abc?v=0', 42]) assert.throws(() => fileOf(bad), { code: 'bad-card' }, String(bad))
+test('a file reference: gugu-file URI or a bare id; an old card\'s ?v= is read and ignored', () => {
+  assert.deepEqual(fileOf('gugu-file://abc-123'), { id: 'abc-123' })
+  assert.deepEqual(fileOf('abc-123'), { id: 'abc-123' })
+  assert.deepEqual(fileOf('gugu-file://abc-123?v=4'), { id: 'abc-123' })
+  assert.deepEqual(fileOf('gugu-file://abc-123?v=undefined'), { id: 'abc-123' })
+  for (const bad of ['', 'gugu-file://a/b', 'https://x.test/a', 'abc?x=1', 42]) assert.throws(() => fileOf(bad), { code: 'bad-card' }, String(bad))
 })
 
 test('a card: file and sql required, view checked for its kind', () => {
   assert.deepEqual(cardOf({ file: 'gugu-file://f?v=1', sql: 'select 1', view: { kind: 'bar', x: 'a', y: 'b', extra: '<img>' } }),
-    { id: 'f', version: 1, sheet: undefined, sql: 'select 1', view: { kind: 'bar', x: 'a', y: 'b' } })
+    { id: 'f', sheet: undefined, sql: 'select 1', view: { kind: 'bar', x: 'a', y: 'b' } })
   assert.equal(cardOf({ file: 'f', sql: 'select 1' }).view.kind, 'table')
   assert.throws(() => cardOf(null), { code: 'bad-card' })
   assert.throws(() => cardOf({ file: 'f' }), { code: 'bad-card' })

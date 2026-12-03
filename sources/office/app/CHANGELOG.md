@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.3
+
+**A file someone else changed is drawn again.** Chat files no longer have version numbers, so the open file was never
+seen to change and stayed as first drawn. What is on screen now follows the file by when it was saved (`updatedAt`):
+saved since, by anyone, and it is drawn again in place (or, with picks waiting, the banner says it changed). The banner
+no longer names version numbers, and the pills name the file and the place without a version.
+
 ## 0.6.2
 
 A workbook's columns and rows can be sized, as a spreadsheet sizes them: a column letter's right edge or a row number's bottom edge, dragged (the pointer turns into the resize arrows over it), sizes that column or row; a double click on the edge gives it back the file's size. The sizes are this view's only: nothing is written to the file, and a new version of the file drawn in place keeps them. A finger on a phone still scrolls and picks, as before.

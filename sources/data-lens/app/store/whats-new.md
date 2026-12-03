@@ -1,1 +1,1 @@
-Charts in gugu's own colours, light and dark: each series in its own hue with a legend, and the same series in the same hue on every card. The card's buttons sit beside its title, so the chart gets the room.
+A card always shows its file as it is now, and redraws when someone changes the file. Sending a card from a file opened in its own tab works again.

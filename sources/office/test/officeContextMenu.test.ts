@@ -11,7 +11,7 @@ const appDir = resolve(__dirname, '../app')
 const book = new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/xlsx-sales.xlsx')))
 const entry = {
   id: 'book', chat: 'group-1', name: '销售.xlsx', displayName: '销售.xlsx', contentType: 'application/octet-stream', type: 'binary', suffix: '.xlsx',
-  size: book.length, createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [], version: 1,
+  size: book.length, createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 }
 const ctx = { chat: { id: 'group-1', name: 'G', kind: 'group', groupId: 'group-1' }, file: { id: 'book', chat: 'group-1' }, locale: 'zh-CN', capabilities: ['files:read'] }
 const gugu = {
@@ -86,7 +86,7 @@ const rightClick = (r: number, c: number, pointerType = 'mouse') => {
   sheet().dispatchEvent(event)
   return event
 }
-const file = { ...entry, version: 1 }
+const file = { ...entry }
 const cell = (range: string) => ({ at: { range }, label: range })
 type Menu = { x: number; y: number; items: unknown[]; file: unknown; selection?: { places: unknown[]; text?: string }; place?: unknown }
 const menu = () => gugu.showContextMenu.mock.calls.at(-1)![0] as unknown as Menu
