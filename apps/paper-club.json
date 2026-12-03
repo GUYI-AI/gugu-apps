@@ -156,6 +156,15 @@
       "sha256": "b8ed1bafb880a300e2a7136a57a9f3197deed70899b9b6ed450d4c601ce90c1d",
       "bytes": 2274484,
       "yanked": null
+    },
+    {
+      "version": "0.5.2",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/paper-club/app",
+      "commit": "36655acbafa5031d8789b862d6f3154d9b6adce8",
+      "sha256": "6e1280881f7007d43fc986eee237b0e40c6227d82afdc24eca7f68b776c43318",
+      "bytes": 2274594,
+      "yanked": null
     }
   ]
 }
