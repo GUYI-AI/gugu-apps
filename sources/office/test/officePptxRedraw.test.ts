@@ -178,7 +178,8 @@ describe('咕咕办公 · 重画的时候人还在用屏上的那份', () => {
     pointer('pointerdown', 10, 10)
     const before = srcs()
     await listed(3, { bytes: retitled(rt.versions.get(2)!, '第二版的标题', '第三版的标题') })
-    await until(() => expect($('banner').textContent).toContain('改过了'))
+    // The banner keeps its last text while hidden (the test before left it so): wait for it shown again.
+    await until(() => expect($('banner').hidden ? '' : $('banner').textContent).toContain('改过了'))
     expect(srcs()).toEqual(before)
     pointer('pointermove', 500, 300)
     pointer('pointerup', 500, 300)
