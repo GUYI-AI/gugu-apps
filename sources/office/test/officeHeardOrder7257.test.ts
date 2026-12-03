@@ -13,7 +13,7 @@ const deck = new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/two-slides
 const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 const entryOf = (id: string, name: string) => ({
   id, chat: 'chat-1', name, displayName: name, contentType: PPTX, type: 'binary', suffix: '.pptx', size: deck.length,
-  createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [], version: 1,
+  createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 })
 const ctxOf = (id: string) => ({ chat: { id: 'chat-1', name: 'G', kind: 'group', groupId: 'chat-1' }, file: { chat: 'chat-1', id }, locale: 'zh-CN', capabilities: ['files:read'] })
 let contextChanged: (ctx: unknown) => void = () => {}

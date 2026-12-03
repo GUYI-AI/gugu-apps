@@ -43,9 +43,10 @@ const retitled = (bytes: Uint8Array, from: string, title: string) => {
 }
 
 const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+/** Save `version` of a file, as the host says it: by when it was saved (`updatedAt`); chat files have no version numbers. */
 const entryOf = (id: string, version: number) => ({
   id, chat: 'chat-1', name: `${id}.pptx`, displayName: `${id}.pptx`, contentType: PPTX, type: 'binary', suffix: '.pptx', size: v1.length,
-  createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [], version,
+  createdAt: null, updatedAt: new Date(Date.UTC(2026, 11, 1, 0, version)).toISOString(), createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 })
 // `deck` moves through versions; `deck2` is the other file the person turns to.
 const rt = {
@@ -144,7 +145,7 @@ beforeAll(async () => {
 }, 30000)
 
 describe('咕咕办公 · 重画的时候人还在用屏上的那份', () => {
-  test('读新版的时候人点了一处:新版不换上,那一处留着,横条说有第 2 版;点「打开新的一版」才换', async () => {
+  test('读新版的时候人点了一处:新版不换上,那一处留着,横条说改过了;点「打开新的一版」才换', async () => {
     const before = srcs()
     rt.armOpen = true
     await listed(2, { bytes: retitled(v1, '第 1 页 标题', '第二版的标题') })
@@ -154,7 +155,7 @@ describe('咕咕办公 · 重画的时候人还在用屏上的那份', () => {
     expect($('pick-count').textContent).toBe('1 处')
     rt.openGate!()
     rt.openGate = null
-    await until(() => expect($('banner').textContent).toContain('有了第 2 版；你攒着的 1 处是在第 1 版上选的'))
+    await until(() => expect($('banner').textContent).toContain('改过了；你攒着的 1 处是在改之前选的'))
     expect(srcs()).toEqual(before)
     expect($('pick-count').textContent).toBe('1 处')
     expect($('preview').querySelectorAll('.pptx-hit.picked')).toHaveLength(1)
@@ -170,19 +171,19 @@ describe('咕咕办公 · 重画的时候人还在用屏上的那份', () => {
     expect($('banner').hidden).toBe(true)
   })
 
-  test('读新版的时候人正拖着一个框:新版不换上,框照样落下;横条说有第 3 版', async () => {
+  test('读新版的时候人正拖着一个框:新版不换上,框照样落下;横条说改过了', async () => {
     const card = $('preview').querySelector<HTMLElement>('.pptx-slide[data-n="1"]')!
     card.getBoundingClientRect = () => ({ left: 0, top: 0, right: 960, bottom: 540, width: 960, height: 540, x: 0, y: 0, toJSON: () => ({}) })
     const pointer = (type: string, x: number, y: number) => card.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true }), { pointerId: 1 }))
     pointer('pointerdown', 10, 10)
     const before = srcs()
     await listed(3, { bytes: retitled(rt.versions.get(2)!, '第二版的标题', '第三版的标题') })
-    await until(() => expect($('banner').textContent).toContain('有了第 3 版'))
+    await until(() => expect($('banner').textContent).toContain('改过了'))
     expect(srcs()).toEqual(before)
     pointer('pointermove', 500, 300)
     pointer('pointerup', 500, 300)
     expect($('pick-count').textContent).toBe('1 处')
-    expect($('banner').textContent).toContain('有了第 3 版；你攒着的 1 处是在第 2 版上选的')
+    expect($('banner').textContent).toContain('改过了；你攒着的 1 处是在改之前选的')
 
     $('banner').querySelector('button')!.click()
     await until(() => expect(srcs()[0]).not.toBe(before[0]))

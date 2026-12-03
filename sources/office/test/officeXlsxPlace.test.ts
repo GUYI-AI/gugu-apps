@@ -13,7 +13,7 @@ const appDir = resolve(__dirname, '../app')
 const book = new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/xlsx-sales.xlsx')))
 const entryOf = (id: string, name: string) => ({
   id, chat: 'group-1', name, displayName: name, contentType: 'application/octet-stream', type: 'binary', suffix: '.xlsx',
-  size: book.length, createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [], version: 1,
+  size: book.length, createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 })
 const files = { 'file-a': entryOf('file-a', 'A.xlsx'), 'file-b': entryOf('file-b', 'B.xlsx'), 'file-c': entryOf('file-c', 'C.xlsx') }
 type Id = keyof typeof files

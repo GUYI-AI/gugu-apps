@@ -12,7 +12,6 @@ const root = document.body
 const lens = new Lens()
 let ctx
 let entry
-let version
 let tables = []
 let result = null
 
@@ -69,8 +68,9 @@ async function run() {
 }
 
 function askForCard() {
-  const data = { file: `gugu-file://${entry.id}?v=${version}`, sql: sqlBox.value.trim(), view: currentView() }
-  gugu.dispatch(t('cardDraft', entry.name, JSON.stringify(data)), { draft: true, to: { chat: ctx.chat.id }, refs: [{ file: entry }] })
+  const data = { file: `gugu-file://${entry.id}`, sql: sqlBox.value.trim(), view: currentView() }
+  // The file's own chat: a file opened in a tab has no chat of the tab's own to send to.
+  gugu.dispatch(t('cardDraft', entry.name, JSON.stringify(data)), { draft: true, to: { chat: entry.chat }, refs: [{ file: entry }] })
     .catch((error) => say(error.message, 'alert'))
 }
 
@@ -98,8 +98,7 @@ try {
     stage))
   const read = await readFile(ctx.file)
   entry = read.entry
-  version = read.version
-  tables = await lens.load(entry.name, read.content, undefined, () => readFile(ctx.file, read.version).then((again) => again.content))
+  tables = await lens.load(entry.name, read.content, undefined, () => readFile(ctx.file).then((again) => again.content))
   drawSchema()
   const first = tables.find((x) => x.name === 't') ?? tables[0]
   sqlBox.value = first ? `SELECT * FROM ${quote(first.name)} LIMIT 200` : ''

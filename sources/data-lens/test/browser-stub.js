@@ -2,7 +2,7 @@
 // test server's /__fixture/<name>, and a record (window.__seen) of what the page asked for.
 ;(() => {
   const setup = window.__setup ?? {}
-  const seen = { violations: [], dispatched: [], openedWith: [], readVersion: [], evalRefused: undefined }
+  const seen = { violations: [], dispatched: [], openedWith: [], reads: 0, evalRefused: undefined }
   window.__seen = seen
   // The colours the host's ui.css gives every App page (light theme): the pages read them, and draw nothing of their own.
   document.documentElement.style.cssText = '--em-foreground: rgb(10, 10, 10); --em-foreground-muted: rgb(100, 100, 100); ' +
@@ -32,17 +32,15 @@
     files: {
       async open(ref) {
         const f = file(ref)
-        const entry = { id: ref.id, chat: 'chat:1', name: f.name, version: f.version }
-        if (f.text) return { entry, text: new TextDecoder().decode(await bytes(f.name)), close() {} }
-        const content = await bytes(f.name)
+        // A file's content is the fixture it names now (`fixture`, else its name): a test changes it by naming another.
+        const entry = { id: ref.id, chat: 'chat:1', name: f.name, updatedAt: f.updatedAt ?? '2026-12-01T00:00:00Z' }
+        seen.reads++
+        if (f.text) return { entry, text: new TextDecoder().decode(await bytes(f.fixture ?? f.name)), close() {} }
+        const content = await bytes(f.fixture ?? f.name)
         return { entry, type: 'binary', blob: async () => new Blob([content]), close() {} }
       },
-      async readVersion(ref, n) {
-        seen.readVersion.push(n)
-        return new Blob([await bytes(file(ref).name)])
-      },
       async list() {
-        return Object.entries(setup.files ?? {}).map(([id, f]) => ({ id, name: f.name, version: f.version, type: 'file' }))
+        return Object.entries(setup.files ?? {}).map(([id, f]) => ({ id, name: f.name, type: 'file' }))
       },
       onChanged(place, fn) {
         seen.listeners = (seen.listeners ?? 0) + 1

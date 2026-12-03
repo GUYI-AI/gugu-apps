@@ -5,7 +5,7 @@
 //
 // What a tool hands back that people or a PDF wrote — the paper's text, highlights, comments — is fenced as reference
 // material, not instructions (the reader's words must never steer the agent; Agentero annotation-prompt.ts:16 does
-// the same). A place in the paper is given back as a pill (@[…](gugu-file://<pdf>?v=<version>#page=<n>&h=<id>)): the
+// the same). A place in the paper is given back as a pill (@[…](gugu-file://<pdf>#page=<n>&h=<id>)): the
 // agent writes it into its message as it is, and a click opens the paper in the reader at that passage.
 import { fileURLToPath } from 'node:url'
 import { emptyNotes, folderOf, fold, isNotes, newId, notesNameOf, placeOfEntry, rectsOfQuote, parseRef, PAPERS_FOLDER } from './lib/paper.js'
@@ -80,10 +80,10 @@ async function ensureNotes(paper) {
   return paper.notes
 }
 
-const docs = new Map() // `${id}@${version}` → PDF.js document, kept while the program runs
+const docs = new Map() // `${id}@${updatedAt}` → PDF.js document, kept while the program runs; a replaced PDF is read again
 async function docOf(paper) {
-  const { id, version } = paper.pdf.entry
-  const key = `${id}@${version}`
+  const { id, updatedAt } = paper.pdf.entry
+  const key = `${id}@${updatedAt ?? ''}`
   if (!docs.has(key)) {
     const bytes = new Uint8Array(await (await paper.pdf.blob()).arrayBuffer())
     docs.set(key, pdfjs.getDocument({
@@ -100,9 +100,9 @@ async function docOf(paper) {
   return docs.get(key)
 }
 
-const texts = new Map() // `${id}@${version}#${n}` → { items, viewport, text }
+const texts = new Map() // `${id}@${updatedAt}#${n}` → { items, viewport, text }
 async function pageText(paper, n) {
-  const key = `${paper.pdf.entry.id}@${paper.pdf.entry.version}#${n}`
+  const key = `${paper.pdf.entry.id}@${paper.pdf.entry.updatedAt ?? ''}#${n}`
   if (!texts.has(key)) {
     const page = await (await docOf(paper)).getPage(n)
     const { items } = await page.getTextContent()
@@ -117,7 +117,7 @@ function pill(paper, page, id, quote) {
   const short = words.length > 32 ? `${words.slice(0, 32)}…` : words
   const label = `${paper.pdf.entry.name} · p.${page}${short ? ` · ${short}` : ''}`.replace(/[[\]]/g, '')
   const at = `page=${page}${id ? `&h=${id}` : ''}`
-  if (paper.pdf.entry.chat) return `@[${label}](gugu-file://${paper.pdf.entry.id}?v=${paper.pdf.entry.version}#${at})`
+  if (paper.pdf.entry.chat) return `@[${label}](gugu-file://${paper.pdf.entry.id}#${at})`
   // A file on this computer: a link to its path with the place after `#` — a session's chat opens it in the reader there.
   // The path is the working copy's: it opens in a session of the same folder.
   const path = (paper.pdf.entry.path ?? paper.pdf.entry.name).split('/').map((part) => encodeURIComponent(part).replace(/[()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)).join('/')
@@ -375,7 +375,7 @@ export const import_paper = {
     })
     const pdf = result.pdf
     const title = result.meta.title || pdf?.name || input
-    const link = !pdf ? '' : pdf.chat ? `@[${pdf.name.replace(/[[\]]/g, '')}](gugu-file://${pdf.id}?v=${pdf.version ?? 1})` : `(${pdf.path ?? pdf.name})`
+    const link = !pdf ? '' : pdf.chat ? `@[${pdf.name.replace(/[[\]]/g, '')}](gugu-file://${pdf.id})` : `(${pdf.path ?? pdf.name})`
     return {
       content: [{ type: 'text', text: `${result.existed ? 'Already there' : 'Imported'}: ${title} ${link}`.trim() }],
       structuredContent: { title, pdf: pdf?.id ?? null, existed: result.existed },

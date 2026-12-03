@@ -3,7 +3,7 @@
 Charts and tables from a chat's data files, as cards in the chat.
 
 An agent looks at a `.csv`, `.tsv`, `.xlsx`, `.xls`, `.ods`, `.sqlite` or `.db` file in the chat, writes one read-only
-SQL query and picks a view; the card it sends carries only that — a reference to the file pinned to a version, the
+SQL query and picks a view; the card it sends carries only that — a reference to the file, the
 query and the view. Everyone who opens the card reads the file and runs the query on their own device.
 
 - `card.html` — the card (a widget view; it calls `gugu.ready()` once drawn, API 64), and as a tab, a list of the chat's data files.

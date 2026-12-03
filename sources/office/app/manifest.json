@@ -4,7 +4,7 @@
   "defaultLocale": "zh-CN",
   "subtitle": "与 agent 协作修改演示稿和表格",
   "author": "咕咕",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "apiVersion": 68,
   "platforms": [
     "desktop",

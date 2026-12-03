@@ -34,6 +34,7 @@ let origin
 
 before(async () => {
   fixtures['shop.sqlite'] = await sqlite(300)
+  fixtures['shop-more.sqlite'] = await sqlite(350)
   fixtures['book.xlsx'] = workbook()
   fixtures['销售.csv'] = new TextEncoder().encode(CSV)
   server = createServer(async (req, res) => {
@@ -88,11 +89,11 @@ test('the CSP is in force: eval is refused on these pages', async () => {
 })
 
 test('a bar card from a SQLite file: engine in its worker, chart drawn, no CSP violation', async () => {
-  const data = { file: 'gugu-file://shop?v=1', sql: 'SELECT region, sum(amount) AS total FROM orders GROUP BY 1 ORDER BY 2 DESC', view: { kind: 'bar', x: 'region', y: 'total', title: 'By region' } }
-  const { tab, errors } = await open('card.html', { widget: { messageId: 'm1', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+  const data = { file: 'gugu-file://shop', sql: 'SELECT region, sum(amount) AS total FROM orders GROUP BY 1 ORDER BY 2 DESC', view: { kind: 'bar', x: 'region', y: 'total', title: 'By region' } }
+  const { tab, errors } = await open('card.html', { widget: { messageId: 'm1', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } })
   await tab.waitForSelector('.stage svg', { timeout: 30_000 })
   assert.equal(await tab.locator('.stage svg g[aria-label="bar"] rect').count(), 3)
-  assert.match(await tab.locator('header').innerText(), /By region[\s\S]*shop\.sqlite · v1 · 3/)
+  assert.match(await tab.locator('header').innerText(), /By region[\s\S]*shop\.sqlite · 3/)
   const s = await seen(tab)
   assert.deepEqual(s.violations, [])
   assert.deepEqual(errors, [])
@@ -101,7 +102,7 @@ test('a bar card from a SQLite file: engine in its worker, chart drawn, no CSP v
 
 test('bars keep the query\'s order and axis numbers stay short enough for a 420 px card', async () => {
   const data = { file: 'shop', sql: 'SELECT region, sum(amount) * 1000 AS total FROM orders GROUP BY 1 ORDER BY 2 ASC', view: { kind: 'bar', x: 'region', y: 'total' } }
-  const { tab } = await open('card.html', { widget: { messageId: 'm6', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+  const { tab } = await open('card.html', { widget: { messageId: 'm6', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } })
   await tab.waitForSelector('.stage svg g[aria-label="bar"] rect')
   const ticks = await tab.evaluate(() => ({
     x: [...document.querySelectorAll('.stage svg g[aria-label="x-axis tick label"] text')].map((t) => t.textContent),
@@ -116,7 +117,7 @@ test('bars keep the query\'s order and axis numbers stay short enough for a 420 
 
 test('a heatmap fits the card: every cell and both axes inside the drawing, readable text on dark cells', async () => {
   const data = { file: 'shop', sql: "SELECT region, substr(day, 1, 7) AS month, sum(amount) AS total FROM orders GROUP BY 1, 2", view: { kind: 'heatmap', x: 'month', y: 'region', value: 'total' } }
-  const { tab } = await open('card.html', { widget: { messageId: 'm7', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+  const { tab } = await open('card.html', { widget: { messageId: 'm7', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } })
   await tab.waitForSelector('.stage svg g[aria-label="cell"] rect')
   const fit = await tab.evaluate(() => {
     const stage = document.querySelector('.stage').getBoundingClientRect()
@@ -134,19 +135,19 @@ test('a heatmap fits the card: every cell and both axes inside the drawing, read
   await tab.close()
 })
 
-test('a card pinned to an older version reads that version and says the file moved on', async () => {
-  const data = { file: 'gugu-file://shop?v=1', sql: 'SELECT count(*) AS n FROM orders', view: { kind: 'kpi' } }
-  const { tab } = await open('card.html', { widget: { messageId: 'm2', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 3 } } })
-  await tab.waitForSelector('.kpi strong')
-  assert.equal(await tab.locator('.kpi strong').innerText(), '300')
-  assert.match(await tab.locator('header').innerText(), /v3/)
-  assert.deepEqual((await seen(tab)).readVersion, [1])
-  await tab.close()
+test('a card sent before files dropped versions (?v=<n>, ?v=undefined) draws the file as it is now', async () => {
+  for (const file of ['gugu-file://shop?v=1', 'gugu-file://shop?v=undefined']) {
+    const data = { file, sql: 'SELECT count(*) AS n FROM orders', view: { kind: 'kpi' } }
+    const { tab } = await open('card.html', { widget: { messageId: 'm2', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', fixture: 'shop-more.sqlite' } } })
+    await tab.waitForSelector('.kpi strong')
+    assert.equal(await tab.locator('.kpi strong').innerText(), '350', file)
+    await tab.close()
+  }
 })
 
 test('a workbook card and a CSV table; untrusted text stays text', async () => {
   const data = { file: 'book', sql: 'SELECT 区域, 销售额 FROM t', view: { kind: 'table', title: '<img src=x onerror="window.__pwned=1">' } }
-  const { tab } = await open('card.html', { widget: { messageId: 'm3', data, sender: 'user:a' }, files: { book: { name: 'book.xlsx', version: 1 } } })
+  const { tab } = await open('card.html', { widget: { messageId: 'm3', data, sender: 'user:a' }, files: { book: { name: 'book.xlsx' } } })
   await tab.waitForSelector('table tbody tr')
   assert.equal(await tab.locator('table tbody tr').count(), 3)
   assert.equal(await tab.locator('header strong').innerText(), '<img src=x onerror="window.__pwned=1">')
@@ -162,7 +163,7 @@ test('a card whose SQL writes, or whose view names a missing column, shows why a
     [{ file: 'shop', sql: 'DELETE FROM orders' }, /read-only/],
     [{ file: 'shop', sql: 'SELECT region FROM orders', view: { kind: 'bar', x: 'region', y: 'total' } }, /view\.y/],
   ]) {
-    const { tab } = await open('card.html', { widget: { messageId: 'm4', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+    const { tab } = await open('card.html', { widget: { messageId: 'm4', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } })
     await tab.waitForSelector('[role="alert"]')
     assert.match(await tab.locator('[role="alert"]').innerText(), reason)
     assert.equal(await tab.locator('svg').count(), 0)
@@ -172,7 +173,7 @@ test('a card whose SQL writes, or whose view names a missing column, shows why a
 
 test('the buttons: open the file, and draft a question — both only on a click', async () => {
   const data = { file: 'csv', sql: 'SELECT 区域, sum(金额) AS s FROM t GROUP BY 1', view: { kind: 'bar', x: '区域', y: 's' } }
-  const { tab } = await open('card.html', { widget: { messageId: 'm5', data, sender: 'user:a' }, files: { csv: { name: '销售.csv', version: 1, text: true } } })
+  const { tab } = await open('card.html', { widget: { messageId: 'm5', data, sender: 'user:a' }, files: { csv: { name: '销售.csv', text: true } } })
   await tab.waitForSelector('.stage svg')
   assert.deepEqual((await seen(tab)).dispatched, [])
   await tab.getByRole('button', { name: 'Open' }).click()
@@ -186,20 +187,24 @@ test('the buttons: open the file, and draft a question — both only on a click'
   await tab.close()
 })
 
-test('a newer version saved to the chat is said on the card as it happens, and the card keeps its pinned version', async () => {
-  const data = { file: 'gugu-file://shop?v=1', sql: 'SELECT count(*) AS n FROM orders', view: { kind: 'kpi' } }
-  const { tab } = await open('card.html', { widget: { messageId: 'm8', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+test('someone changes the file: the card redraws with what it holds now; other files and the same content do not', async () => {
+  const data = { file: 'gugu-file://shop', sql: 'SELECT count(*) AS n FROM orders', view: { kind: 'kpi' } }
+  const { tab } = await open('card.html', { widget: { messageId: 'm8', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } })
   await tab.waitForSelector('.kpi strong')
-  assert.doesNotMatch(await tab.locator('header').innerText(), /v2/)
-  await tab.evaluate(() => window.__change({ kind: 'entries', entries: [{ id: 'other', version: 9 }, { id: 'shop', name: 'shop.sqlite', version: 2 }], gone: [] }))
-  assert.match(await tab.locator('header').innerText(), /v2/)
   assert.equal(await tab.locator('.kpi strong').innerText(), '300')
-  assert.deepEqual((await seen(tab)).readVersion, [])
+  await tab.evaluate(() => window.__change({ kind: 'entries', entries: [{ id: 'other', updatedAt: '2026-12-09T00:00:00Z' }, { id: 'shop', name: 'shop.sqlite', updatedAt: '2026-12-01T00:00:00Z' }], gone: [] }))
+  assert.equal((await seen(tab)).reads, 1)
+  await tab.evaluate(() => {
+    Object.assign(window.__setup.files.shop, { fixture: 'shop-more.sqlite', updatedAt: '2026-12-02T00:00:00Z' })
+    window.__change({ kind: 'entries', entries: [{ id: 'shop', name: 'shop.sqlite', updatedAt: '2026-12-02T00:00:00Z' }], gone: [] })
+  })
+  await tab.waitForFunction(() => document.querySelector('.kpi strong')?.textContent === '350')
+  assert.equal((await seen(tab)).reads, 2)
   await tab.close()
 })
 
 test('the explore page: tables listed, a query run, a view switched, a card drafted for an agent', async () => {
-  const { tab, errors } = await open('explore.html', { file: { chat: 'chat:1', id: 'shop' }, files: { shop: { name: 'shop.sqlite', version: 2 } } }, { width: 520, height: 900 })
+  const { tab, errors } = await open('explore.html', { file: { chat: 'chat:1', id: 'shop' }, files: { shop: { name: 'shop.sqlite' } } }, { width: 520, height: 900 })
   await tab.waitForSelector('table tbody tr')
   assert.match(await tab.locator('details summary').innerText(), /\(2\)/)
   await tab.locator('textarea').fill('SELECT region, sum(amount) AS total FROM orders GROUP BY 1')
@@ -209,14 +214,15 @@ test('the explore page: tables listed, a query run, a view switched, a card draf
   await tab.getByRole('button', { name: /card|卡片/ }).click()
   const s = await seen(tab)
   assert.equal(s.dispatched.length, 1)
-  assert.match(s.dispatched[0].text, /"file":"gugu-file:\/\/shop\?v=2"/)
+  assert.match(s.dispatched[0].text, /"file":"gugu-file:\/\/shop"/)
+  assert.deepEqual(s.dispatched[0].options.to, { chat: 'chat:1' })
   assert.match(s.dispatched[0].text, /"view":\{"kind":"bar","x":"region","y":"total"\}/)
   assert.deepEqual(errors, [])
   await tab.close()
 })
 
 test('explore charts stay bounded while the host stack and resize observer lay them out', async (t) => {
-  const { tab, errors } = await open('explore.html', { file: { chat: 'chat:1', id: 'csv' }, files: { csv: { name: '销售.csv', version: 1, text: true } } }, { width: 1280, height: 900 })
+  const { tab, errors } = await open('explore.html', { file: { chat: 'chat:1', id: 'csv' }, files: { csv: { name: '销售.csv', text: true } } }, { width: 1280, height: 900 })
   try {
     // The host supplies .stack (app-runtime/ui/ui.css); the stand-in has no host layout by default.
     await tab.addStyleTag({ content: ':where(.stack) { display: flex; flex-direction: column; }' })
@@ -285,7 +291,7 @@ test('charts draw in gugu\'s tokens: bars in its first hue, border grid, a heatm
     }],
   ]) {
     const sql = view.kind === 'bar' ? 'SELECT region, sum(amount) AS total FROM orders GROUP BY 1' : 'SELECT region, substr(day, 1, 7) AS month, sum(amount) AS total FROM orders GROUP BY 1, 2'
-    const { tab } = await open('card.html', { widget: { messageId: 'm9', data: { file: 'shop', sql, view }, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+    const { tab } = await open('card.html', { widget: { messageId: 'm9', data: { file: 'shop', sql, view }, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } })
     await tab.waitForSelector('.stage svg g[aria-label="cell"] rect, .stage svg g[aria-label="bar"] rect')
     await check(tab)
     await tab.close()
@@ -294,7 +300,7 @@ test('charts draw in gugu\'s tokens: bars in its first hue, border grid, a heatm
 
 test('more series than gugu has hues: the card says so instead of drawing them alike', async () => {
   const data = { file: 'shop', sql: "SELECT substr(day, 1, 7) AS month, region || n AS series, sum(amount) AS total FROM orders, (SELECT 1 AS n UNION SELECT 2 UNION SELECT 3 UNION SELECT 4) GROUP BY 1, 2", view: { kind: 'line', x: 'month', y: 'total', color: 'series' } }
-  const { tab } = await open('card.html', { widget: { messageId: 'm10', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+  const { tab } = await open('card.html', { widget: { messageId: 'm10', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } })
   await tab.waitForSelector('.stage gugu-empty')
   assert.match(await tab.locator('.stage').innerText(), /More than 9 series/)
   await tab.close()
@@ -302,7 +308,7 @@ test('more series than gugu has hues: the card says so instead of drawing them a
 
 test('on a phone-wide card the buttons are icons beside the title, still named', async () => {
   const data = { file: 'shop', sql: 'SELECT count(*) AS n FROM orders', view: { kind: 'kpi' } }
-  const { tab } = await open('card.html', { widget: { messageId: 'm11', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } }, { width: 268, height: 360 })
+  const { tab } = await open('card.html', { widget: { messageId: 'm11', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } }, { width: 268, height: 360 })
   await tab.waitForSelector('.kpi strong')
   assert.equal(await tab.locator('header button').filter({ hasText: /\S/ }).count(), 0, 'no words on the buttons')
   assert.equal(await tab.getByRole('button', { name: 'Open' }).count(), 1)
@@ -312,7 +318,7 @@ test('on a phone-wide card the buttons are icons beside the title, still named',
 
 test('a table groups the digits of amounts, not of ids or order numbers', async () => {
   const data = { file: 'shop', sql: 'SELECT id + 59000 AS 订单号, id + 59000 AS order_id, amount * 1000 AS total FROM orders LIMIT 1', view: { kind: 'table' } }
-  const { tab } = await open('card.html', { widget: { messageId: 'm12', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+  const { tab } = await open('card.html', { widget: { messageId: 'm12', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } })
   await tab.waitForSelector('table tbody tr')
   const cells = await tab.locator('tbody tr').first().locator('td').allInnerTexts()
   assert.deepEqual(cells.slice(0, 2), ['59001', '59001'])
@@ -330,7 +336,7 @@ test('a table groups the digits of amounts, not of ids or order numbers', async 
 
 test('several series: each line in its own hue, named in the legend', async () => {
   const data = { file: 'shop', sql: "SELECT substr(day, 1, 7) AS month, region, sum(amount) AS total FROM orders GROUP BY 1, 2", view: { kind: 'line', x: 'month', y: 'total', color: 'region' } }
-  const { tab } = await open('card.html', { widget: { messageId: 'm13', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+  const { tab } = await open('card.html', { widget: { messageId: 'm13', data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } })
   await tab.waitForSelector('.stage svg g[aria-label="line"] path')
   const looks = await tab.evaluate(() => ({
     lines: [...document.querySelectorAll('.stage svg g[aria-label="line"] path')].map((p) => p.getAttribute('stroke')),
@@ -351,7 +357,7 @@ test('several series: each line in its own hue, named in the legend', async () =
 test('a series keeps its hue whatever order the rows come in', async () => {
   const hues = async (order, id) => {
     const data = { file: 'shop', sql: `SELECT substr(day, 1, 7) AS month, region, sum(amount) AS total FROM orders GROUP BY 1, 2 ORDER BY region ${order}`, view: { kind: 'line', x: 'month', y: 'total', color: 'region' } }
-    const { tab } = await open('card.html', { widget: { messageId: id, data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite', version: 1 } } })
+    const { tab } = await open('card.html', { widget: { messageId: id, data, sender: 'user:a' }, files: { shop: { name: 'shop.sqlite' } } })
     await tab.waitForSelector('.stage [class$="-swatch"]')
     const legend = await tab.evaluate(() => Object.fromEntries([...document.querySelectorAll('.stage [class$="-swatch"]')].map((s) => [s.textContent.trim(), s.querySelector('svg').getAttribute('fill')])))
     await tab.close()

@@ -12,7 +12,7 @@ const appDir = resolve(__dirname, '../app')
 const book = new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/xlsx-sales.xlsx')))
 const entry = {
   id: 'book', chat: 'group-1', name: '销售.xlsx', displayName: '销售.xlsx', contentType: 'application/octet-stream', type: 'binary', suffix: '.xlsx',
-  size: book.length, createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [], version: 1,
+  size: book.length, createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 }
 const ctx = { chat: { id: 'group-1', name: 'G', kind: 'group', groupId: 'group-1' }, file: { id: 'book', chat: 'group-1' }, locale: 'zh-CN', capabilities: ['files:read'] }
 const gugu = {
@@ -115,8 +115,8 @@ describe('咕咕办公 · 表格接那条浮条', () => {
     expect(key(sheet(), { key: 'Enter' }).defaultPrevented).toBe(true)
     await until('the composer was handed the picks', () => gugu.dispatch.mock.calls.length === 1)
     expect(gugu.dispatch.mock.calls[0]).toEqual(['', { draft: true, refs: [
-      { file: entry, version: 1, at: { range: '销售!C3' }, label: '销售!C3' },
-      { file: entry, version: 1, at: { range: '销售!B5' }, label: '销售!B5' },
+      { file: entry, at: { range: '销售!C3' }, label: '销售!C3' },
+      { file: entry, at: { range: '销售!B5' }, label: '销售!B5' },
     ] }])
     await until('the bar has gone', () => !shown())
   })

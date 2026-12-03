@@ -5,7 +5,7 @@ description: Analyse, chart or tabulate a chat's data file (.csv, .tsv, .xlsx, .
 
 # Data Lens cards
 
-A card is one view of one data file: a reference to the file (pinned to a version), one read-only SQL query and how to
+A card is one view of one data file: a reference to the file, one read-only SQL query and how to
 draw its result. Everyone who opens the card reads the file and runs the query on their own device; the data never
 goes into the message. Never paste the data itself into a message or the card.
 
@@ -16,7 +16,7 @@ goes into the message. Never paste the data itself into a message or the card.
      of the first sheet (`sheet` picks another). SQLite: its own tables.
 2. `data-lens__data_query { file, sql }` — try the query; SQLite dialect, one `SELECT`/`WITH`. Check the numbers.
 3. `data-lens__data_card { file, sql, view }` — checks the view against the query's columns and returns the exact
-   `data` (file pinned to its current version, at most 4096 bytes).
+   `data` (at most 4096 bytes).
 4. `widget_send { chat_id, app: "data-lens", view: "card", text, data }` with that `data` as it is. `text` (1–200
    characters) says in words what the card shows and its key finding — it is what notifications and older clients show.
 
@@ -68,4 +68,4 @@ Side-by-side grouped bars are not supported. Describe a colored bar chart as sta
 - Name result columns as people should read them: `SUM(amount) AS "Revenue"`.
 - A pivot for `heatmap`: `SELECT region, quarter, SUM(amount) AS total FROM t GROUP BY 1, 2`.
 - Dates: `strftime('%Y-%m', date) AS month` for monthly lines.
-- A card stays on the version it was sent with. If the file changes, send a new card.
+- A card always draws the file as it is now: when the file changes, every open card redraws.

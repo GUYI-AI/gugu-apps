@@ -6,9 +6,9 @@ description: "Before reading or changing an Office file in a chat's folder (群�
 # Office files in a chat's folder (咕咕办公)
 
 People open them from the chat's folder in 咕咕办公 (Gugu Office), pick what should change and send it to the chat as
-pills — `@[label](gugu-file://<item_id>?v=<version>#<where>)`, one per place: the file's `item_id`, the version it was
-picked on, where in it (pptx.md, xlsx.md). Change only those places; the file already past that version: read the new one and
-check each place is still there first. To point someone at a place yourself, write the same pill (copy it as it is).
+pills — `@[label](gugu-file://<item_id>#<where>)`, one per place: the file's `item_id` and where in it (pptx.md,
+xlsx.md). Change only those places; the file may have changed since they were picked: check each place is still there
+first. To point someone at a place yourself, write the same pill (copy it as it is).
 When you save a new version, the file they have open shows it.
 
 1. Download it (below): the file on this computer and its version N.

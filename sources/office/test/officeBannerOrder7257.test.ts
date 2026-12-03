@@ -15,7 +15,7 @@ const GONE = { text: '这份文件已经不在群文件夹里了。', tone: 'err
 const PLACE_GONE = { text: '这一处在现在这一版里找不到了。', tone: 'info' }
 const entryOf = (id: string) => ({
   id, chat: 'chat-1', name: `${id}.pptx`, displayName: `${id}.pptx`, contentType: PPTX, type: 'binary', suffix: '.pptx', size: deck.length,
-  createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [], version: 1,
+  createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 })
 const ctxOf = (id: string) => ({ chat: { id: 'chat-1', name: 'G', kind: 'group', groupId: 'chat-1' }, file: { chat: 'chat-1', id }, locale: 'zh-CN', capabilities: ['files:read'] })
 let contextChanged: (ctx: unknown) => void = () => {}
