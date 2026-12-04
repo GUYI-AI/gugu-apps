@@ -299,6 +299,15 @@
       "sha256": "b1947347586046a0c33e2bb794b50b1dbd79f8300d6e19ddb55d5a817ea3fd32",
       "bytes": 51687,
       "yanked": null
+    },
+    {
+      "version": "2.1.1",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/kanban/app",
+      "commit": "49b4fff0e5d92c80b0bc67e91d4a169982a7d6e7",
+      "sha256": "c414bb0f0f700b37bd4114d03ff22c79c64e2974fc1f51796f3ce2903692e532",
+      "bytes": 51749,
+      "yanked": null
     }
   ]
 }
