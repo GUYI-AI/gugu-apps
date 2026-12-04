@@ -13,9 +13,10 @@ draws them; you reach them with its tools (`paper-club__…` in `catalog_list`, 
 
 - **Answer from the paper, and show where.** Every claim about the paper carries a pill to its passage. Get one with
   `paper-club__cite` (page + the exact words) and put it in your message as it is: `@[Paper.pdf · p.4 · …](gugu-file://…)`.
-  A click opens the paper at that passage. Never write a page number without a pill. A paper on this computer (a project's
-  folder, your working copy) has no pill: `cite` gives a link to its path, `[Paper.pdf · p.4 · …](论文/Paper.pdf#page=4&h=…)`
-  — put that in your answer as it is; in a task's chat a click opens it at the passage.
+  A click opens the paper at that passage. Never write a page number without a pill. A paper on this computer (in a folder
+  mounted on a group, or in your working copy) has no pill: `cite` gives a link to its path,
+  `[Paper.pdf · p.4 · …](论文/Paper.pdf#page=4&h=…)` — put that in your answer as it is; in a task's chat a click opens it
+  at the passage.
 - **Collect evidence first, then answer.** `paper-club__evidence` finds the passages that bear on a question; read around
   them with `paper-club__read`; answer only from what you found. When the paper does not say, say so ("the paper does not
   state this") instead of answering from memory. Say which parts are your own reasoning.
@@ -29,9 +30,15 @@ draws them; you reach them with its tools (`paper-club__…` in `catalog_list`, 
 
 ## A paper on this computer
 
-Someone reading alone keeps papers in a project's folder on their computer, and asks a task here: the message names the
-project's id and the PDF's path. Give every tool `project` and `path` (instead of `paper`) — they find the PDF and its notes
-however your own working copy is laid out. Your answer goes in the task's chat, its sources as `cite`'s links.
+A PDF on this computer is either in a folder mounted on a group or in your own working copy.
+
+- **In a folder mounted on a group**: the message from 论文共读 names the folder (its absolute path), the device it is on
+  and the PDF's path in it; `group_folder_list` gives a group's folders the same way (`path`, `device_id`). Give every
+  tool `folder`, `device` and `path` (instead of `paper`) — they find the PDF and its notes however your own working copy
+  is laid out. The folder must be on this computer.
+- **In your working copy**: give `path` alone.
+
+Your answer goes in the task's chat, its sources as `cite`'s links.
 
 ## When someone asks about a passage
 
@@ -64,9 +71,9 @@ kept. Make them only from what you have read, and each from a passage (`on` a hi
 
 ## Importing a paper
 
-`paper-club__import_paper` takes an arXiv id or link, a DOI, or a link to a PDF, and the chat (or `project`, a project's
-folder on this computer): the PDF goes into the folder `论文` with its title, authors and abstract. A paper already there
-is not imported twice.
+`paper-club__import_paper` takes an arXiv id or link, a DOI, or a link to a PDF, and the chat (or `folder` with `device`, a
+folder on this computer mounted on a group): the PDF goes into the folder `论文` with its title, authors and abstract. A
+paper already there is not imported twice.
 
 ## Reproducing a result
 

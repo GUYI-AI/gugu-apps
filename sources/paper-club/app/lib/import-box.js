@@ -1,12 +1,12 @@
 /* global gugu */ // window.gugu: the platform runtime puts it on the page before this module runs.
 // Importing from a page — the shelf and the reader's own import box — into one place: a chat (its folder 论文), a
-// project's folder on this computer (its 论文) or a session's working copy. One way for every page (lib/importer.js does the work):
+// folder on this computer mounted on a group (its 论文) or a session's working copy. One way for every page (lib/importer.js does the work):
 // - arXiv, on any device: the page fetches it itself (arxiv.org sends CORS; a desktop answers CORS for declared hosts);
-// - anything else into a chat or a project's folder, on a desktop: the program fetches it (it reaches any host) —
+// - anything else into a chat or a group's folder, on a desktop: the program fetches it (it reaches any host) —
 //   import_paper, the agents' tool;
 // - anything else on a phone, or into a session's working copy: said plainly, nothing half done.
 import { importPaper, ImportError, into, placed, sameWork } from './importer.js'
-import { isNotes, parseRef, PAPERS_FOLDER, projectOf } from './paper.js'
+import { groupFolderOf, isNotes, parseRef, PAPERS_FOLDER } from './paper.js'
 
 const PAGE_HOSTS = /^https:\/\/(arxiv\.org|export\.arxiv\.org|api\.semanticscholar\.org|api\.openalex\.org)\//
 
@@ -14,10 +14,11 @@ const PAGE_HOSTS = /^https:\/\/(arxiv\.org|export\.arxiv\.org|api\.semanticschol
 export async function importInto(place, input) {
   const ref = parseRef(input)
   if (!ref) throw new ImportError('bad-ref', input)
-  // Not arXiv, on a desktop: the program fetches it (it reaches any host) — into a chat, or a project's folder.
+  // Not arXiv, on a desktop: the program fetches it (it reaches any host) — into a chat, or a group's folder.
   const inSession = place.workspace?.startsWith('session:')
   if (!ref.arxiv && !inSession && typeof gugu.callProgram === 'function') {
-    const answer = await gugu.callProgram('import_paper', { ...(place.chat ? { chat: place.chat } : { project: projectOf(place) }), ref: input })
+    const folder = groupFolderOf(place)
+    const answer = await gugu.callProgram('import_paper', { ...(place.chat ? { chat: place.chat } : { folder: folder.path, device: folder.device }), ref: input })
     if (answer.isError) throw new Error(answer.content?.map((c) => c.text).join(' ') || 'import failed')
     return { title: answer.structuredContent?.title ?? input, pdf: answer.structuredContent?.pdf ?? null }
   }

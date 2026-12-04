@@ -12,7 +12,7 @@
 // (gugu.messages.search by file), kept per highlight by its pill's `at.h`. Nothing is pushed, so it is read again when
 // the page opens, shows again or gets the focus back (from the chat's composer), and when a thread or the side opens.
 import { openPdf, pdfjs } from './lib/pdf.js'
-import { COLORS, emptyNotes, folderOf, mergeRects, newId, notesNameOf, isNotes, placeOfEntry, projectOf } from './lib/paper.js'
+import { COLORS, emptyNotes, folderOf, mergeRects, newId, notesNameOf, isNotes, placeOfEntry, groupFolderOf } from './lib/paper.js'
 import { fmt, stringsFor } from './lib/strings.js'
 import { createReview } from './lib/review.js'
 import { discussionLabel, highlightView } from './lib/highlight-view.js'
@@ -25,7 +25,7 @@ const state = {
   t: stringsFor(navigator.language),
   ctx: null,
   entry: null, // the PDF's entry
-  place: null, // { chat } or { workspace } (a session's working copy, a project's folder)
+  place: null, // { chat } or { workspace } (a session's working copy, a folder mounted on a group)
   doc: null,
   notes: null, // the notes file's live handle, once there is one
   notesBusy: null, // the create in flight
@@ -122,7 +122,7 @@ async function openPaper(file) {
   }
   state.entry = pdfHandle.entry
   state.place = placeOfEntry(state.entry)
-  $('sel-new-task').hidden = !projectOf(state.place)
+  $('sel-new-task').hidden = !folderHere()
   pdfHandle.onStatus?.(() => { if (pdfHandle.status === 'gone') say(state.t.gone, 'error') })
   const bytes = new Uint8Array(await (await pdfHandle.blob()).arrayBuffer())
   try {
@@ -586,31 +586,46 @@ async function askAgent() {
 /**
  * A passage to an agent, in a composer; the person sends it, or not. A chat's PDF goes as a pill into that chat's (a click
  * opens it there). A session's PDF has no pill — a pill points at a chat's file — so its agent gets the passage's words,
- * page and path in that session's composer, and the person is told why. A project's PDF (one person's library) goes where
- * the person picks in gugu's own sheet — one of their tasks or a chat — with its project and path (`askTask`).
+ * page and path in that session's composer, and the person is told why. A PDF in a folder mounted on a group goes where
+ * the person picks in gugu's own sheet — one of their tasks or a chat — with its folder, device and path (`askTask`).
  */
 function askAbout(id, h, text) {
   if (state.place.chat) return gugu.dispatch(text, { draft: true, refs: [refOf(id, h)] })
-  if (projectOf(state.place)) return askTask(h, text)
+  if (groupFolderOf(state.place)) return askTask(h, text)
   say(state.t.sessionNoPill)
   const agent = state.ctx.workspace?.agentId
   return gugu.dispatch(fmt(state.t.askSession, { text, path: state.entry.path ?? state.entry.name, n: h.page, quote: h.quote }), { draft: true, ...(agent ? { to: { agent } } : {}) })
 }
 
-/** A project's PDF: the passage's words, page, project and path, with the project's name. */
-async function projectWords(h, text) {
-  const project = projectOf(state.place)
-  const name = (await gugu.projects.list()).projects.find((p) => p.id === project)?.name ?? project
-  return { name, words: fmt(state.t.askProject, { text, project: name, id: project, path: state.entry.path ?? state.entry.name, n: h.page, quote: h.quote }) }
+/** A group folder's PDF: the passage's words and page, and the folder, its device and the PDF's path there for the tools. */
+function folderWords(h, text) {
+  const { device, path: folder } = groupFolderOf(state.place)
+  return fmt(state.t.askFolder, { text, folder, device, path: state.entry.path ?? state.entry.name, n: h.page, quote: h.quote })
+}
+
+/**
+ * The PDF's group folder when it is on this computer (a new task works in it here), else null. The page's own context says
+ * where a folder is: its working copy when it was opened on the folder's file, or the chat's folders.
+ */
+function folderHere() {
+  const folder = groupFolderOf(state.place)
+  if (!folder) return null
+  const { workspace, chat } = state.ctx
+  const elsewhere = (workspace?.id === state.place.workspace && workspace.thisMachine === false)
+    || chat?.folders?.some((f) => f.workspace === state.place.workspace && f.thisMachine === false)
+  return elsewhere ? null : folder
 }
 
 /** Into the composer the person picks — one of their tasks or a chat (gugu lists the places, not this page). */
 async function askTask(h, text) {
-  const placed = await gugu.dispatch((await projectWords(h, text)).words, { draft: true })
+  const placed = await gugu.dispatch(folderWords(h, text), { draft: true })
   if (!placed.cancelled) say(state.t.askPlaced)
 }
 
-/** A new task in the PDF's project, starting from the passage. Starting takes a while: said at once, and not twice meanwhile. */
+/**
+ * A new task working in the PDF's group folder (and in that group, when the page is drawn in it), starting from the passage.
+ * Starting takes a while: said at once, and not twice meanwhile.
+ */
 async function askNewTask() {
   const picked = state.selection
   const id = await markSelection({ color: 'blue' })
@@ -619,9 +634,12 @@ async function askNewTask() {
   button.disabled = true
   say(state.t.askStarting)
   try {
-    const { name, words } = await projectWords(state.notes.data.highlights[id], fmt(state.t.askText, { n: picked.page }))
-    await gugu.dispatch(words, { to: { new: true }, spawn: { project: projectOf(state.place), title: $('title').textContent } })
-    say(fmt(state.t.askStarted, { project: name }))
+    const folder = folderHere()
+    const words = folderWords(state.notes.data.highlights[id], fmt(state.t.askText, { n: picked.page }))
+    const chat = state.ctx.chat?.folders?.some((f) => f.workspace === state.place.workspace) ? state.ctx.chat.id : null
+    // spawn.project is gugu's word for the folder a new session works in: an absolute path on this computer.
+    await gugu.dispatch(words, { to: { new: true }, spawn: { project: folder.path, ...(chat ? { chat } : {}), title: $('title').textContent } })
+    say(fmt(state.t.askStarted, { folder: folder.path }))
   } catch (error) {
     say(fmt(state.t.askFailed, { e: error.message }), 'error')
   } finally {
