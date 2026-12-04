@@ -28,4 +28,4 @@ Agents use two tools: one reads the board (`kanban__board`), one changes cards (
 
 A board summary card can be sent in a chat message: it shows how many cards wait on you, are in progress and are waiting, and the first question to you; a tap opens the board.
 
-Boards from 1.x are converted automatically: columns, progress, links, comments and decisions go into each card's note or log, with nothing lost; the chat file's version history keeps the old content.
+Boards from 1.x are converted automatically: columns, progress, links, comments and decisions go into each card's note or log, with nothing lost.

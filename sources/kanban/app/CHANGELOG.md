@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1
+
+The product page no longer says a chat file's version history keeps a 1.x board's old content: chat files have no
+versions. Nothing else changed.
+
 ## 2.1.0
 
 - A card in a message (owner 11-20: a task card widget): a new widget view, `card`. Its data names only the board file
