@@ -7,7 +7,7 @@ description: 在咕咕群聊里用 DataFlow 做数据准备的总流程：从群
 群里有人用自然语言提数据需求（"把这份数据清洗一下再合成 QA"），按下面五步做。
 
 ## 1. 取数据
-- 数据是群文件 → `message_download_file` 拿到本机路径，复制到你的工作目录 `data/`（只读副本别改）。
+- 数据是群文件 → `download_file`（给它文件链接）拿到本机路径，复制到你的工作目录 `data/`（只读副本别改）。
 - 需要 JSONL（一行一个 JSON 对象）。CSV/JSON 数组先自己转成 JSONL，告诉对方转了什么。
 - 数据大时先截 3–20 行做 `data/sample.jsonl`，跑通再跑全量。
 
