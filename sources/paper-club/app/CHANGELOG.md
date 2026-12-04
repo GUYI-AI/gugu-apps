@@ -1,3 +1,7 @@
+## 0.6.0
+
+App interface 72: gugu has groups and no projects, and a folder on a computer is mounted on a group. A PDF on this computer is in a folder mounted on a group (the workspace `folder:<device>/<path>`) or in the calling session's working copy; a chat's PDF (`paper`) and a working copy's (`path` alone) work as before. The tools take `folder` (the folder's absolute path, as `group_folder_list` gives it) and `device` (the computer it is on, its `device_id`) where they took `project`; a tool's program cannot learn this computer's id, so the agent passes it, and the reader writes both into what it hands an agent. 「问 agent」 on a group folder's PDF names that folder, its device and the PDF's path; 「新建任务」 starts a task working in the folder, in the group when the reader is drawn in it, and is offered only when the folder is on this computer. The library on the App's own page lists the papers in the person's chats and imports into one of them; it no longer lists or imports into a folder on this computer, since a page outside a group is not told a group's folders, and says to open such PDFs from the group's folder. A client before interface 72 keeps 0.5.2.
+
 ## 0.5.2
 
 Links to a paper and its places are `gugu-file://<id>#page=…` with no `?v=` (chat files no longer have versions), and a

@@ -28,11 +28,20 @@ export function notesNameOf(pdfName) {
   return `${base.replace(/\.pdf$/i, '')} · 笔记${NOTES_SUFFIX}`
 }
 
-/** The place a file lives in, as gugu.files names places: a chat, or a working copy (a session's, or a project's folder on this computer). */
+/** The place a file lives in, as gugu.files names places: a chat, or a working copy (a session's, or a folder mounted on a group). */
 export const placeOfEntry = (entry) => (entry.chat ? { chat: entry.chat } : { workspace: entry.workspace })
 
-/** The project a place is the folder of (`{ workspace: 'project:<id>' }`), or null. */
-export const projectOf = (place) => (place?.workspace?.startsWith('project:') ? place.workspace.slice('project:'.length) : null)
+/**
+ * The group folder a place is (`{ workspace: 'folder:<device>/<path>' }`, as `ctx.chat.folders[].workspace` names it): the
+ * device it is on and its absolute path there (everything after the first `/`), or null for a chat or a session's copy.
+ */
+export function groupFolderOf(place) {
+  const match = /^folder:([^/]+)\/(.+)$/.exec(place?.workspace ?? '')
+  return match ? { device: match[1], path: match[2] } : null
+}
+
+/** The workspace id of the folder `path` mounted on a group, on `device` — the place `gugu.files` takes for it. */
+export const folderWorkspace = (device, path) => `folder:${device}/${path}`
 
 /** The folder a file is in, as `files.create` takes it ('' is the top). */
 export function folderOf(entry) {

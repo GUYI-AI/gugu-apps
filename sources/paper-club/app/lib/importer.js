@@ -32,7 +32,7 @@ export async function importPaper(ref, io) {
   return { pdf, notes, meta, existed: false }
 }
 
-// A chat's folder is a `folder` beside the name; a folder on this computer (a project's, a session's working copy) has
+// A chat's folder is a `folder` beside the name; a folder on this computer (a group's folder, a session's working copy) has
 // none: there the path is the file's name.
 /** Where `files.create` makes `name` in `folder` of `place`. */
 export const placed = (place, folder, name) => (place.chat ? { ...place, name, ...(folder ? { folder } : {}) } : { ...place, name: folder ? `${folder}/${name}` : name })

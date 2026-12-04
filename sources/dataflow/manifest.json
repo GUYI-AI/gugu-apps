@@ -3,8 +3,8 @@
   "name": "DataFlow",
   "subtitle": "可视化数据合成流水线",
   "author": "DataFlow",
-  "version": "0.2.0",
-  "apiVersion": 61,
+  "version": "0.2.1",
+  "apiVersion": 71,
   "defaultLocale": "zh-CN",
   "platforms": [
     "desktop"
