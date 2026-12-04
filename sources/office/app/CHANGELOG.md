@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.4
+
+**The skill saves a file back by its stamp, not as a next version.** Chat files have no versions: the skill downloads a
+deck or workbook with `download_file` and saves it back with the file link that download answered
+(`gugu-file://<id>?stamp=…`), through `message_send` or `file_put`. If someone changed the file since it was read, the
+save is refused and the agent reads it again. A read-only file is never changed: the agent saves its copy as a new file.
+The product page no longer says older versions stay in a history. App interface 71 (where `download_file` and the stamp
+came in); a client before it keeps 0.6.3.
+
 ## 0.6.3
 
 **A file someone else changed is drawn again.** Chat files no longer have version numbers, so the open file was never

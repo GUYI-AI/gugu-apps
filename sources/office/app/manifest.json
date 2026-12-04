@@ -4,8 +4,8 @@
   "defaultLocale": "zh-CN",
   "subtitle": "与 agent 协作修改演示稿和表格",
   "author": "咕咕",
-  "version": "0.6.3",
-  "apiVersion": 68,
+  "version": "0.6.4",
+  "apiVersion": 71,
   "platforms": [
     "desktop",
     "phone"
@@ -45,7 +45,7 @@
       }
     ],
     "skills": "skills",
-    "instructions": "Read skill office before changing a chat's .pptx or .xlsx: it edits the same file, saved as its next version."
+    "instructions": "Read skill office before changing a chat's .pptx or .xlsx: it edits the same file in place."
   },
   "localized": {
     "en": {
