@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- Market listing only: Chinese release notes (`store/whats-new.zh-CN.md`), shown to Chinese readers by clients that read `releaseNotesLocalized`. The App's code is unchanged from 0.8.0.
+
 ## 0.8.0
 
 - Proactively record definite personal plans or events received by an enabled agent. Query first and update the same entry when the person completes or reschedules it.

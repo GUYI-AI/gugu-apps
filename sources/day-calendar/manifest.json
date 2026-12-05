@@ -4,7 +4,7 @@
   "defaultLocale": "en",
   "subtitle": "To-dos and notes by the hour",
   "author": "咕咕",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "apiVersion": 58,
   "platforms": [
     "desktop"
