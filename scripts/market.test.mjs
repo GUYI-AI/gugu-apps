@@ -127,7 +127,7 @@ before(async () => {
   mkdirSync(join(sources, 'owner', 'probe'), { recursive: true });
   git(join(sources, 'owner', 'probe'), 'init', '-q');
   v1 = await recordFor(commitProbe('0.1.0', { apiVersion: 3, platforms: undefined }), '0.1.0');
-  v2 = await recordFor(commitProbe('0.2.0'), '0.2.0');
+  v2 = await recordFor(commitProbe('0.2.0', {}, { 'whats-new.zh-CN.md': '第 0.2.0 版(中文)' }), '0.2.0');
   mkdirSync(join(index, 'apps'), { recursive: true });
   git(index, 'init', '-q');
   process.env.GUGU_APPS_GIT_BASE = sources;
@@ -373,6 +373,9 @@ test('sync:写齐包 / 图标 / 截图 / meta(关于、截图、新功能)/ inde
   const meta = JSON.parse(oss.objects.get('market/meta/probe/0.2.0.json').toString());
   assert.deepEqual(meta.about, { en: 'Probe probes.' });
   assert.equal(meta.releaseNotes, '第 0.2.0 版');
+  assert.deepEqual(meta.releaseNotesLocalized, { en: '第 0.2.0 版', 'zh-CN': '第 0.2.0 版(中文)' });
+  assert.deepEqual(first.apps[0].versions[1].releaseNotesLocalized, meta.releaseNotesLocalized);
+  assert.ok(!('releaseNotesLocalized' in first.apps[0].versions[0]), 'a meta published before the key adds none to the index');
   assert.equal(meta.screenshots.length, 1);
   assert.ok(oss.objects.has(`market/${meta.screenshots[0]}`));
   // Clients before App model v2 still parse every row: `readme` stays, null for a version without one.

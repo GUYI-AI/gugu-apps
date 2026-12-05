@@ -194,8 +194,9 @@ function storeFile(dir, name) {
 
 /**
  * 一版 App 目录里市场要的全部东西,并照钉住的客户端提交里的规矩(app-listing.ts、app-platforms.ts)判过:
- * 回 { manifest, apiVersion, minAppVersion, releaseNotes, icon, about, screenshots }。
- * releaseNotes = store/whats-new.md(这一版改了什么);about = { 语言: 文本 }(store/about.md 记在 defaultLocale 下);
+ * 回 { manifest, apiVersion, minAppVersion, releaseNotes, releaseNotesLocalized, icon, about, screenshots }。
+ * releaseNotes = store/whats-new.md(这一版改了什么);releaseNotesLocalized 与 about 同形 = { 语言: 文本 }
+ * (store/whats-new.md、store/about.md 记在 defaultLocale 下,store/<名>.<语言>.md 记在那个语言下);
  * icon / screenshots 的 key 是下载站 media/ 下按内容命名的地址。README.md、CHANGELOG.md 是仓库的,这里 ❌ 读。
  */
 export function inspectAppDir(dir, id, version, contract) {
@@ -211,11 +212,12 @@ export function inspectAppDir(dir, id, version, contract) {
   if (manifest.entry) bundleFile(dir, manifest.entry);
   for (const tab of manifest.contributes?.tabs ?? []) if (tab.hostPage !== 'settings') bundleFile(dir, tab.entry ?? manifest.entry ?? 'index.html');
   const about = {};
+  const releaseNotesLocalized = {};
   const storeDir = join(dir, STORE_DIR);
   const storeNames = existsSync(storeDir) ? readdirSync(storeDir) : [];
   for (const name of storeNames) {
-    const tag = /^about(?:\.([A-Za-z0-9-]+))?\.md$/.exec(name);
-    if (tag) about[tag[1] ?? manifest.defaultLocale] = storeFile(dir, name).toString('utf8').trim();
+    const tag = /^(about|whats-new)(?:\.([A-Za-z0-9-]+))?\.md$/.exec(name);
+    if (tag) (tag[1] === 'about' ? about : releaseNotesLocalized)[tag[2] ?? manifest.defaultLocale] = storeFile(dir, name).toString('utf8').trim();
   }
   const shotsDir = join(storeDir, 'screenshots');
   const screenshots = (existsSync(shotsDir) ? readdirSync(shotsDir).sort((a, b) => a.localeCompare(b, 'en-US')) : [])
@@ -236,6 +238,7 @@ export function inspectAppDir(dir, id, version, contract) {
     apiVersion: manifest.apiVersion,
     minAppVersion,
     releaseNotes: whatsNew,
+    releaseNotesLocalized,
     about,
     icon: icon ? { key: `media/${id}/${sha256(icon)}.png`, bytes: icon } : null,
     screenshots: screenshots.map(({ name, bytes }) => {
