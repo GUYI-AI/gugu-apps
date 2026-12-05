@@ -79,7 +79,8 @@ export function ossClient() {
 
 /**
  * 一版:没有 meta 就重打、核 sha、写文件、最后写 meta;回 meta。meta 带上产品页内容(客户端 marketListing 读它):
- * about(各语言)与截图地址;这一版改了什么是 releaseNotes(目录里也有一份,版本历史由它拼)。
+ * about(各语言)与截图地址;这一版改了什么是 releaseNotes(defaultLocale 那份,目录里也有一份,版本历史由它拼),
+ * 各语言的在 releaseNotesLocalized(只认字符串的老客户端不读它)。
  */
 async function syncVersion(client, app, version, dryRun, log, contract, rebuild) {
   const key = MARKET_PREFIX + metaKey(app.id, version);
@@ -107,6 +108,7 @@ async function syncVersion(client, app, version, dryRun, log, contract, rebuild)
     apiVersion: inspected.apiVersion,
     minAppVersion: inspected.minAppVersion,
     releaseNotes: inspected.releaseNotes,
+    releaseNotesLocalized: inspected.releaseNotesLocalized,
     icon: inspected.icon?.key ?? null,
     about: inspected.about,
     screenshots: inspected.screenshots.map((shot) => shot.key),
@@ -135,6 +137,8 @@ export function buildIndex(apps, metas) {
             apiVersion: meta.apiVersion,
             minAppVersion: meta.minAppVersion,
             releaseNotes: meta.releaseNotes,
+            // 这一键之前发布的版本的 meta 里没有:不写,客户端回落到 releaseNotes。
+            ...(meta.releaseNotesLocalized ? { releaseNotesLocalized: meta.releaseNotesLocalized } : {}),
             publishedAt: meta.publishedAt,
             sha256: version.sha256,
             bytes: version.bytes,
