@@ -1,0 +1,33 @@
+{
+  "id": "khan",
+  "name": "大汗",
+  "version": "0.2.3",
+  "apiVersion": 75,
+  "platforms": [
+    "desktop"
+  ],
+  "entry": "main.html",
+  "permissions": {
+    "capabilities": [
+      "agents:read:all-machines",
+      "agents:control:all-machines",
+      "agents:tools",
+      "files:read"
+    ]
+  },
+  "contributes": {
+    "tabs": [
+      {
+        "name": "main",
+        "title": "大汗"
+      }
+    ],
+    "mcpServers": [
+      {
+        "tools": "tools.js"
+      }
+    ],
+    "instructions": "khan__watch(rules file): wake me by fleet rules (CEL like folder rules); khan__check: what fires now"
+  },
+  "defaultLocale": "zh-CN"
+}

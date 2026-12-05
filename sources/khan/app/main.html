@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>大汗</title><link rel="stylesheet" href="main.css"></head>
+<body>
+  <header class="row">
+    <h2>大汗 · 全舰队</h2>
+    <small class="muted" id="summary"></small>
+    <span class="spacer"></span>
+    <button id="refresh" aria-label="刷新"><gugu-icon name="refresh"></gugu-icon></button>
+  </header>
+  <div role="tablist">
+    <button role="tab" data-view="board" aria-selected="true">看板</button>
+    <button role="tab" data-view="rules">规则</button>
+  </div>
+  <section id="board"></section>
+  <section id="rules" hidden>
+    <p class="muted">一行一条：<code>wake [after 10m] [every 30m] [max 3] [where 条件] if|unless 条件 : "话"</code>，<code>where</code> / <code>hide if</code> 条件，<code>columns</code> / <code>group</code> / <code>every</code>。条件写法同群文件夹规则（CEL 子集）。</p>
+    <textarea id="config" rows="18" spellcheck="false"></textarea>
+    <small id="saved" class="muted"></small>
+    <div id="errors"></div>
+    <h5>变量</h5>
+    <p id="vars" class="muted"></p>
+    <h5>最近触发</h5>
+    <ul id="sent" class="list"></ul>
+  </section>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
