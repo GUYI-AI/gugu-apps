@@ -1,0 +1,11 @@
+body { margin: 0; padding: var(--em-spacing-lg); }
+header { align-items: center; }
+.spacer { flex: 1; }
+textarea { width: 100%; font-family: var(--em-font-mono, monospace); font-variant-ligatures: none; }
+table { width: 100%; }
+th, td { white-space: nowrap; }
+td.dim { color: var(--em-foreground-muted); }
+td.bad { color: var(--em-foreground-destructive); }
+td.warn { color: var(--em-foreground-warning); }
+.groups h5 { margin-top: var(--em-spacing-lg); }
+.scroll { overflow-x: auto; }

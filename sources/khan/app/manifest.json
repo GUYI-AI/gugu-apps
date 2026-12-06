@@ -1,0 +1,38 @@
+{
+  "id": "khan",
+  "name": "大汗",
+  "subtitle": "全舰队车道看板和唤醒规则",
+  "version": "0.2.4",
+  "apiVersion": 75,
+  "platforms": [
+    "desktop"
+  ],
+  "engines": {
+    "gugu": ">=0.3.18"
+  },
+  "entry": "main.html",
+  "icon": "icon.png",
+  "permissions": {
+    "capabilities": [
+      "agents:read:all-machines",
+      "agents:control:all-machines",
+      "agents:tools",
+      "files:read"
+    ]
+  },
+  "contributes": {
+    "tabs": [
+      {
+        "name": "main",
+        "title": "大汗"
+      }
+    ],
+    "mcpServers": [
+      {
+        "tools": "tools.js"
+      }
+    ],
+    "instructions": "khan__watch(rules file): wake me by fleet rules (CEL like folder rules); khan__check: what fires now"
+  },
+  "defaultLocale": "zh-CN"
+}

@@ -1,0 +1,11 @@
+{
+  "name": "khan-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/tools.js --bundle --format=esm --platform=node --outfile=app/tools.js && esbuild src/main.js --bundle --format=esm --platform=browser --target=es2022 --outfile=app/main.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": { "@marcbachmann/cel-js": "8.0.0" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}
