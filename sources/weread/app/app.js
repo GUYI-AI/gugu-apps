@@ -23,7 +23,7 @@ let lastError = ''
 
 async function program(name, args = {}) {
   const result = await g.callProgram(name, args)
-  if (!result) throw Object.assign(new Error('微信读书 App 的工具没在运行：在 App 管理里打开它的「给 agent 工具」权限'), { code: 'program' })
+  if (!result) throw Object.assign(new Error('微信读书 App 的工具没在运行：在 App 管理里打开它的「给智能体工具」权限'), { code: 'program' })
   const data = result.structuredContent ?? JSON.parse(result.content?.[0]?.text ?? '{}')
   if (result.isError) throw Object.assign(new Error(data.error ?? result.content?.[0]?.text ?? '出错了'), { code: data.code })
   return data
@@ -153,7 +153,7 @@ function drawBook(notes) {
   root.replaceChildren(top([h('button', { onclick: () => show({ name: 'home' }) }, icon('arrow-left'), '返回')]),
     h('div', { class: 'bookhead' }, cover(book), h('div', {}, h('strong', { class: 'title', text: `《${book.title}》` }), h('small', { text: count ? `${book.author} · ${count} 条笔记` : book.author }))),
     count ? h('div', { class: 'row' },
-      h('button', { class: 'primary', onclick: (e) => draft(ask, e.currentTarget) }, icon('sparkles'), h('span', { text: '让 agent 整理成读书笔记' })),
+      h('button', { class: 'primary', onclick: (e) => draft(ask, e.currentTarget) }, icon('sparkles'), h('span', { text: '让智能体整理成读书笔记' })),
       ctx.chat && ctx.chat.kind !== 'dm' ? h('button', { onclick: (e) => draft(`${ask}整理好后存进群文件夹「读书笔记/${book.title}.md」。`, e.currentTarget) }, icon('folder'), h('span', { text: '整理并存进群文件夹' })) : null)
       : h('gugu-empty', { icon: 'pencil' }, h('strong', { text: '这本书还没有划线和想法' }),
         h('small', { text: '在微信读书里划一句或写个想法，点右上角的刷新，就会出现在这里。' }),
@@ -184,8 +184,8 @@ function drawSetup(current = {}) {
     h('div', { class: 'top' }, h('img', { src: 'icon.png', alt: '' }), h('strong', { text: '微信读书' }), h('span', { class: 'spacer' }),
       home ? h('button', { onclick: () => show({ name: 'home' }) }, icon('arrow-left'), '返回') : null),
     h('gugu-empty', { icon: 'book-open' },
-      h('strong', { text: '连上微信读书，读书时随时问 agent' }),
-      h('small', { text: '用的是微信读书官方开放的接口（微信读书 Skill）。连上后，你在手机上划的线、写的想法，agent 都能读到。' }),
+      h('strong', { text: '连上微信读书，读书时随时问智能体' }),
+      h('small', { text: '用的是微信读书官方开放的接口（微信读书 Skill）。连上后，你在手机上划的线、写的想法，智能体都能读到。' }),
       h('ol', { class: 'steps' },
         h('li', {}, '在微信读书 App 打开「我 › 设置 › 微信读书 Skill」，或在浏览器打开 ',
           h('a', { href: KEY_PAGE, text: 'weread.qq.com/r/weread-skills', onclick: (e) => { e.preventDefault(); openLink(KEY_PAGE) } }), '，登录后复制 API Key（wrk- 开头）'),

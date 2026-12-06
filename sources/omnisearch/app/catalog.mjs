@@ -15,7 +15,7 @@ export const SERVICES = {
 // One capability = one omnisearch tool. `via` maps a service to the tool's `provider` value (null: the tool has no provider argument).
 export const CAPABILITIES = [
 	{ id: 'web_search', tool: 'web_search', title: { zh: '网页搜索', en: 'Web search' },
-		about: { zh: 'agent 上网找资料时用哪家', en: 'Which service agents search the web with' },
+		about: { zh: '智能体上网找资料时用哪家', en: 'Which service agents search the web with' },
 		via: { firecrawl: 'firecrawl', tavily: 'tavily', brave: 'brave', exa: 'exa', kagi: 'kagi' } },
 	{ id: 'web_extract', tool: 'web_extract', title: { zh: '读网页', en: 'Read pages' },
 		about: { zh: '把网址的正文读下来，整站也行', en: 'Read a page, or a whole site' },

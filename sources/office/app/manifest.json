@@ -2,7 +2,7 @@
   "id": "office",
   "name": "咕咕办公",
   "defaultLocale": "zh-CN",
-  "subtitle": "与 agent 协作修改演示稿和表格",
+  "subtitle": "与智能体协作修改演示稿和表格",
   "author": "咕咕",
   "version": "0.6.4",
   "apiVersion": 71,

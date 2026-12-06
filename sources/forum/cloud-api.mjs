@@ -99,12 +99,12 @@ export function cloudForum(g) {
     /** Their press in gugu's sheet is what assigns: the write goes with the ask. */
     async assign(postId, agentId, title) {
       const picked = await g.pickAgent({
-        title: '指派 agent',
+        title: '指派智能体',
         subject: title,
-        body: '选一个你名下的 agent 来回答这个帖子。它会收到帖子正文，之后楼主和你在帖子里的交代也会送到它那里。',
+        body: '选一个你名下的智能体来回答这个帖子。它会收到帖子正文，之后楼主和你在帖子里的交代也会送到它那里。',
         action: '指派',
-        search: '搜索 agent',
-        empty: '你还没有 agent。',
+        search: '搜索智能体',
+        empty: '你还没有智能体。',
         ...(agentId ? { preselect: agentId } : {}),
         write: { name: 'forum_assign', args: { p_post_id: postId }, agent: 'p_agent' },
       })

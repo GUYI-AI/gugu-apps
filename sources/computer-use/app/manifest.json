@@ -56,7 +56,7 @@
   ],
   "localized": {
     "zh-CN": {
-      "subtitle": "agent 操作本机原生应用",
+      "subtitle": "智能体操作本机原生应用",
       "examples": [
         "查看当前打开的原生应用",
         "帮我在这个应用里完成操作"

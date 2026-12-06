@@ -1,7 +1,7 @@
 {
   "id": "weread",
   "name": "微信读书",
-  "subtitle": "读书时随时问 agent：划线、想法、在读的书",
+  "subtitle": "读书时随时问智能体：划线、想法、在读的书",
   "defaultLocale": "zh-CN",
   "author": "咕咕",
   "version": "0.1.1",

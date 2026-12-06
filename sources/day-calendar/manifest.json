@@ -4,7 +4,7 @@
   "defaultLocale": "en",
   "subtitle": "To-dos and notes by the hour",
   "author": "咕咕",
-  "version": "0.8.1",
+  "version": "0.8.3",
   "apiVersion": 58,
   "platforms": [
     "desktop"
@@ -34,6 +34,9 @@
     ],
     "instructions": "Query then record definite personal plans/events received here; update matching IDs for changes/completion. Ignore quotes/hypotheticals; never invent times."
   },
+  "categories": [
+    "productivity"
+  ],
   "license": "MIT",
   "localized": {
     "zh-CN": {

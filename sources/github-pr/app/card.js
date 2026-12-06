@@ -72,7 +72,7 @@ function drawAsk(problem = '', value = '') {
   input.addEventListener('keydown', (event) => { if (event.key === 'Enter') open() })
   root.replaceChildren(h('div', { class: 'head' }, icon('git-pull-request'), h('small', { class: 'repo', text: 'GitHub PR' })),
     h('strong', { class: 'title', id: 't', text: '打开一个 PR' }),
-    problem ? status('bad', 'triangle-alert', problem) : status('', 'info', '贴 PR 链接，或让 agent 把 PR 发成群里的卡片'),
+    problem ? status('bad', 'triangle-alert', problem) : status('', 'info', '贴 PR 链接，或让智能体把 PR 发成群里的卡片'),
     h('div', { class: 'actions' }, inChat ? button('', { 'aria-label': '全部 PR', onclick: () => drawList() }, icon('chevron-left')) : null,
       input, button('打开', { class: 'primary', onclick: open })))
   input.focus()
@@ -290,7 +290,7 @@ async function drawList() {
   if (mine !== listing) return
   if (!rows.length) {
     return root.replaceChildren(listHead(), h('gugu-empty', { icon: 'git-pull-request' }, h('strong', { text: '这个群里还没有 PR' }),
-      h('small', { text: '把 PR 链接发到群里，或者让 agent 把 PR 发成卡片（「把这个 PR 发到群里：<链接>」），它就会出现在这里' })))
+      h('small', { text: '把 PR 链接发到群里，或者让智能体把 PR 发成卡片（「把这个 PR 发到群里：<链接>」），它就会出现在这里' })))
   }
   let problem = null
   if (hasGithub()) {

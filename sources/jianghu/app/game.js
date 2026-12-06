@@ -299,7 +299,7 @@ function personShort(w, id, now) {
     return `${d.title ? `${d.title} ` : ''}${d.nickname ? `「${d.nickname}」` : ''}${d.name}${c.out > now ? ' <昏迷不醒>' : ''}`
   }
   const title = c.title ?? CLASS_NAMES[c.cls] ?? ''
-  return `${title} ${nameOf(w, id)}${c.agent ? '（agent）' : ''}${c.out > now ? ' <昏迷不醒>' : ''}`
+  return `${title} ${nameOf(w, id)}${c.agent ? '（智能体）' : ''}${c.out > now ? ' <昏迷不醒>' : ''}`
 }
 
 function lookAt(x, target) {
@@ -715,7 +715,7 @@ function command(x, line) {
       return vision(x, room, `$N把${ROOMS[room].doors[d].name}${verb === 'open' ? '打开' : '关上'}了。`, me)
     }
     case 'who': {
-      const rows = Object.entries(w.players).map(([id, q]) => `${who(w, id, me)}${q.agent ? '（agent）' : ''}：${ROOMS[q.room]?.name ?? ''}`)
+      const rows = Object.entries(w.players).map(([id, q]) => `${who(w, id, me)}${q.agent ? '（智能体）' : ''}：${ROOMS[q.room]?.name ?? ''}`)
       return reply(rows.length ? rows.join('\n') : '江湖上还没有人。')
     }
     case 'enter':
@@ -912,7 +912,7 @@ function attackCmd(x, t, verb) {
     if (npcData(t).kind.includes('villager') && !HOOKS.npc[baseOf(t)]?.kill) lead.push([`${nameOf(w, t)}说道：咦？怎么动起粗来了？救命哪 ...`])
   } else {
     // Players kill players as the mudlib has it, but only someone here now: never an agent, never someone away.
-    if (c.agent) return x.out.push(`${nameOf(w, t)}是 agent，玩家之间不能对 agent 下杀手；想较量就找它「比武」。`)
+    if (c.agent) return x.out.push(`${nameOf(w, t)}是智能体，玩家之间不能对智能体下杀手；想较量就找它「比武」。`)
     if (!online(w, t, x.now)) return x.out.push(`${nameOf(w, t)}现在不在线，不能对不在线的人下杀手。`)
     ;(w.players[me].killing ??= {})[t] = true
   }

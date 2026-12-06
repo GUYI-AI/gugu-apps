@@ -3,8 +3,8 @@
 export const PERMISSION_TEXT = {
   zh: { accessibility: '辅助功能', accessibilityWhy: '用来点按和输入', screen: '屏幕录制', screenWhy: '用来看到屏幕',
     allow: '去允许', allowed: '已允许', denied: '未允许', checking: '正在检查…', unknown: '未能检查',
-    missing: 'Agent 还不能在这台 Mac 上操作。点「去允许」，在打开的系统设置里打开「咕咕」的开关；这里会自己更新。',
-    ready: '都已允许，Agent 可以操作这台 Mac 了。',
+    missing: '智能体还不能在这台 Mac 上操作。点「去允许」，在打开的系统设置里打开「咕咕」的开关；这里会自己更新。',
+    ready: '都已允许，智能体可以操作这台 Mac 了。',
     opened: '系统设置已打开：找到「咕咕」，打开它的开关。',
     other: '这台电脑不需要 macOS 权限设置。' },
   en: { accessibility: 'Accessibility', accessibilityWhy: 'to click and type', screen: 'Screen Recording', screenWhy: 'to see the screen',

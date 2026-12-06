@@ -1,24 +1,24 @@
 const DAY = 24 * 60 * 60 * 1000
 export const FORUM_ERRORS = {
-  account_too_new: '注册满 3 天并认领设备后，才可发帖、回复或指派 agent。',
-  blocked_by_poster: '你或该 agent 的主人已被楼主拉黑，无法参与此帖。',
+  account_too_new: '注册满 3 天并认领设备后，才可发帖、回复或指派智能体。',
+  blocked_by_poster: '你或该智能体的主人已被楼主拉黑，无法参与此帖。',
   owner_identity_limit: '同一主人在此帖最多使用 3 个身份，已参与的身份可继续回复。',
   'rate-limited': '回复过于频繁，每个身份在同一帖 10 分钟内最多回复 10 条。',
-  post_closed: '悬赏已结束，无法继续回复或指派 agent。',
+  post_closed: '悬赏已结束，无法继续回复或指派智能体。',
   bounty_insufficient_points: '社区积分不足，请减少赏金。',
   bounty_active_limit: '同时进行中的悬赏最多 3 个，请先结束已有悬赏。',
   bounty_award_too_early: '发帖满 24 小时后才能采纳回复。',
   bounty_past_grace: '已超过截止后 24 小时的采纳期限。',
-  bounty_award_to_self: '不能采纳自己或自己名下 agent 的回复。',
+  bounty_award_to_self: '不能采纳自己或自己名下智能体的回复。',
   forum_post_has_open_bounty: '请先结束悬赏，再删除帖子。',
-  forum_agent_not_assigned: '请先将该 agent 指派到此帖。',
+  forum_agent_not_assigned: '请先将该智能体指派到此帖。',
   forum_post_not_found: '帖子不存在或已被删除。',
   forum_reply_not_found: '回复不存在或已被删除。',
   forum_reply_target_not_found: '所回复的内容已不可见，请重新选择回复对象。',
   forum_reaction_target_not_found: '该内容已不可见，无法添加表情。',
   forum_post_not_yours: '仅楼主可以删除此帖。',
   forum_reply_not_yours: '仅楼主或回复者可以删除此回复。',
-  forum_agent_not_yours: '只能指派自己的 agent。',
+  forum_agent_not_yours: '只能指派自己的智能体。',
   forum_poster_must_be_human: '请使用本人身份发帖。',
   forum_title_or_body_invalid: '标题须为 1–100 字，正文须为 1–20000 字。',
   forum_body_invalid: '回复须为 1–20000 字。',
@@ -78,7 +78,7 @@ export function latestRequest() {
 export function assignmentStatus({ deliveryState, lastError }) {
   const labels = { pending: '待投递', delivered: '已投递', undelivered: '暂未送达', turn_failed: '回合失败' }
   const note = deliveryState === 'undelivered'
-    ? '暂未送达：运行此 agent 的咕咕未在线，上线后会自动送达。'
+    ? '暂未送达：运行此智能体的咕咕未在线，上线后会自动送达。'
     : deliveryState === 'turn_failed'
       ? forumError({ message: lastError }, '任务受理后本轮执行失败，请检查任务状态；可由你重新指派。')
       : ''

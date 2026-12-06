@@ -132,7 +132,7 @@ describe('咕咕办公自己的一页', () => {
     vi.useRealTimers()
   })
 
-  test('什么都没打开过:空白卡片就是开头(窄页面也给);先建空白演示稿,交宿主派给 agent,再打开同一文件', async () => {
+  test('什么都没打开过:空白卡片就是开头(窄页面也给);先建空白演示稿,交宿主派给智能体,再打开同一文件', async () => {
     recent = [opened[1]]
     handTo(ctxOf(EMPTY, WRITE))
     await until(() => expect($('empty').hidden).toBe(false))

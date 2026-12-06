@@ -2,7 +2,7 @@
   "id": "kanban",
   "name": "协作看板",
   "defaultLocale": "zh-CN",
-  "subtitle": "人和 agent 共用的看板",
+  "subtitle": "人和智能体共用的看板",
   "author": "咕咕",
   "version": "2.1.1",
   "apiVersion": 26,

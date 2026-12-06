@@ -84,7 +84,7 @@ export const TOOLS: readonly CuaTool[] = [
   { cua: 'scroll', title: '滚动', titleEn: 'Scroll', kind: 'act', confirm: 'on_conflict', windowInput: true },
   {
     cua: 'move_cursor',
-    title: '移动 agent 鼠标',
+    title: '移动智能体鼠标',
     titleEn: 'Move the agent cursor',
     kind: 'act',
     risk: 'medium',

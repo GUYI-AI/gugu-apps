@@ -16,7 +16,7 @@ export const WORDS = {
     late: (m) => `后台已经 ${m} 分钟没查看了，可能没在运行。`, notRunning: '后台还没运行起来。', lastLookFailed: (m) => `后台上一次查看没成功：${m}`,
     legendWorking: '在干活', legendWaiting: '等你批准', legendIdle: '闲着', legendTrouble: '出问题了',
     noneYet: '还没提醒过', notArrived: (why) => `没送到：${why}`,
-    emptyLocal: '还没有谁在关注它，它也没在关注谁。', emptyAll: '还没有谁在关注谁', emptyAllHow: 'agent 用雷达的 watch 工具关注别的 agent。',
+    emptyLocal: '还没有谁在关注它，它也没在关注谁。', emptyAll: '还没有谁在关注谁', emptyAllHow: '智能体用雷达的 watch 工具关注别的智能体。',
     remind: (target, to) => `${target} 的事 → 提醒 ${to}`,
     logLine: (target, what, to) => `${target} ${what} → ${to}`,
     stop: '不再关注', open: '打开这个任务', none: '没有和它有关的关注。',
@@ -36,7 +36,7 @@ export const WORDS = {
     includes: '具体包括：', listSep: '、', end: '。',
     events: { failed: '停下来报错', gone: '不在了（引擎退出、任务被归档或删除）', stuck: (m) => `很久没动静（${m} 分钟没有新动作）`, waiting: '在等人批准或回答', done: '做完一轮' },
     eventDone: { failed: '停下来报错了', gone: '不在了', stuck: '好像卡住了', waiting: '在等人', done: '做完了' },
-    notHere: '收提醒的任务当前无法访问', noPermission: '雷达没有给 agent 发消息的权限',
+    notHere: '收提醒的任务当前无法访问', noPermission: '雷达没有给智能体发消息的权限',
     // reminders (what the told agent reads)
     // ended: the one it is about is gone, and this watch ended with it — nothing left to unwatch
     reminder: (body, sessionId, id, ended) => `雷达提醒：${body}\n（${sessionId ? `它的任务 session:${sessionId}，` : ''}这条不用回复。${ended ? '它不在了，这条关注也到此结束。' : `不想再收到：用 radar 的 unwatch，编号 ${id}。`}）`,
@@ -49,7 +49,7 @@ export const WORDS = {
     said: (text) => `它最后说：\n${text}`, saidNothing: '它这一轮没有说话。', cut: '…（太长截断了，全文在它的任务里）',
     cannotRead: (m) => `（读不到它最后说的话：${m}）`, inTerminal: '（它跑在终端里，读不到它最后说的话。）',
     unreadable: '（读不到它最后说的话：咕咕现在读不到它的对话。）', cannotSee: '（读不到它最后说的话：雷达看不到它了。）',
-    noHistoryPermission: '雷达没有读 agent 对话的权限',
+    noHistoryPermission: '雷达没有读智能体对话的权限',
     ago: (s) => (s < 60 ? '刚刚' : s < 3600 ? `${Math.floor(s / 60)} 分钟前` : s < 86400 ? `${Math.floor(s / 3600)} 小时前` : `${Math.floor(s / 86400)} 天前`),
   },
   en: {

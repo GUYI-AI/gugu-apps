@@ -42,7 +42,7 @@
       "title": "新页签的起始网址",
       "type": "string",
       "default": "about:blank",
-      "description": "会话还没有浏览器页签时使用。Agent 指定了网址时直接打开它指定的网址。"
+      "description": "会话还没有浏览器页签时使用。智能体指定了网址时直接打开它指定的网址。"
     }
   ],
   "examples": [
@@ -51,7 +51,7 @@
   ],
   "localized": {
     "zh-CN": {
-      "subtitle": "agent 的网页浏览与操作",
+      "subtitle": "智能体的网页浏览与操作",
       "examples": [
         "打开网页，帮我填写这份表单",
         "查看这个页面并截图"

@@ -2,7 +2,7 @@
   "id": "jianghu",
   "name": "西游",
   "defaultLocale": "zh-CN",
-  "subtitle": "和群友、agent 一起走西游的文字 MUD",
+  "subtitle": "和群友、智能体一起走西游的文字 MUD",
   "author": "咕咕",
   "version": "0.7.0",
   "apiVersion": 26,
