@@ -4536,7 +4536,7 @@ function messageOf(text, at) {
   return { cond: text.slice(0, m.index), message };
 }
 function parseConfig(text) {
-  const cfg2 = { columns: ["title", "machine", "state_label", "idle_minutes", "pending"], group: null, where: null, hide: null, every: 12e4, rules: [], errors: [] };
+  const cfg = { columns: ["title", "machine", "state_label", "idle_minutes", "pending"], group: null, where: null, hide: null, every: 12e4, rules: [], errors: [] };
   const names = /* @__PURE__ */ new Map();
   text.split("\n").forEach((raw, n) => {
     const body = raw.replace(/\s+$/, "");
@@ -4549,18 +4549,18 @@ function parseConfig(text) {
       if (word === "columns") {
         const bad = rest.split(/\s+/).find((c) => !(c in LANE));
         if (bad) throw new RuleError(body.indexOf(bad, after), `${bad} is not a variable; there are ${Object.keys(LANE).join(", ")}`);
-        cfg2.columns = rest.split(/\s+/).filter(Boolean);
+        cfg.columns = rest.split(/\s+/).filter(Boolean);
       } else if (word === "group") {
         if (rest && !(rest in LANE)) throw new RuleError(body.indexOf(rest, after), `${rest} is not a variable; there are ${Object.keys(LANE).join(", ")}`);
-        cfg2.group = rest || null;
+        cfg.group = rest || null;
       } else if (word === "every") {
-        cfg2.every = Math.max(duration(rest, body.indexOf(rest, after)), 3e4);
+        cfg.every = Math.max(duration(rest, body.indexOf(rest, after)), 3e4);
       } else if (word === "where") {
-        cfg2.where = condition(rest, false, body.indexOf(rest, after));
+        cfg.where = condition(rest, false, body.indexOf(rest, after));
       } else if (word === "hide") {
         const m = /^\s+(if|unless)\s+/.exec(body.slice(after));
         if (!m) throw new RuleError(after, "expected a statement: hide if <condition> | hide unless <condition>");
-        cfg2.hide = condition(body.slice(after + m[0].length), m[1] === "unless", after + m[0].length);
+        cfg.hide = condition(body.slice(after + m[0].length), m[1] === "unless", after + m[0].length);
       } else if (word === "wake") {
         const found = wordAt(body, ["if", "unless"], after);
         if (!found) throw new RuleError(after, 'expected a statement: wake [after 10m] [every 30m] [max 3] [where <condition>] if|unless <condition> [: "message"]');
@@ -4583,16 +4583,16 @@ function parseConfig(text) {
         const name = message ?? body.trim();
         if (names.has(name)) throw new RuleError(start, `two rules say "${name}" (line ${names.get(name)}); give each its own message`);
         names.set(name, n + 1);
-        cfg2.rules.push({ name, line: body.trim(), ...opts, cond: c, lane: c.lane });
+        cfg.rules.push({ name, line: body.trim(), ...opts, cond: c, lane: c.lane });
       } else {
         throw new RuleError(start, `a line starts with wake, where, hide, columns, group or every, not ${word}`);
       }
     } catch (e) {
       if (!(e instanceof RuleError)) throw e;
-      cfg2.errors.push(`line ${n + 1}, column ${e.at + 1}: ${e.message}`);
+      cfg.errors.push(`line ${n + 1}, column ${e.at + 1}: ${e.message}`);
     }
   });
-  return cfg2;
+  return cfg;
 }
 function fmtMinutes(v) {
   if (v === void 0 || v === null) return "\u2014";
@@ -4606,11 +4606,11 @@ function scoped(lanes, where, unreached) {
   const picked = where ? lanes.filter((l) => holds(where, { ...fleetAll, ...l.v })) : lanes;
   return { picked, fleet: { count: counts(picked.map((l) => l.v), unreached) } };
 }
-function evaluate2(cfg2, report, state, now) {
+function evaluate2(cfg, report, state, now) {
   const lanes = lanesOf(report, now);
   const next = {};
   const fire = [];
-  for (const rule of cfg2.rules) {
+  for (const rule of cfg.rules) {
     let hits;
     try {
       const { picked, fleet } = scoped(lanes, rule.where, report.unreached.length);
@@ -4629,13 +4629,6 @@ function evaluate2(cfg2, report, state, now) {
     fire.push({ rule, hits, nth: s.sent + 1 });
   }
   return { fire, state: next };
-}
-function markSent(state, item, now) {
-  const s = state[item.rule.name];
-  if (s) {
-    s.sent += 1;
-    s.lastAt = now;
-  }
 }
 function describe(item, report, now) {
   const { rule } = item;
@@ -4659,87 +4652,17 @@ function describe(item, report, now) {
 // src/tools.js
 var dir = process.env.GUGU_EXTENSION_DATA_DIR;
 var file = (name) => path.join(dir, name);
-var loadState = () => {
+var readJson = (name) => {
   try {
-    return JSON.parse(fs.readFileSync(file("state.json"), "utf8"));
+    return JSON.parse(fs.readFileSync(file(name), "utf8"));
   } catch (e) {
     if (e.code === "ENOENT") return {};
     throw e;
   }
 };
-var saveState = (patch) => {
-  const next = { ...loadState(), ...patch };
-  fs.writeFileSync(file(".state.json.tmp"), JSON.stringify(next, null, 2));
-  fs.renameSync(file(".state.json.tmp"), file("state.json"));
-  return next;
-};
-var rules = null;
-var cfg = null;
-var nextTickAt = 0;
-var busy = false;
-var note = (message) => saveState({ lastError: { at: Date.now(), message } });
-async function follow() {
-  const { rulesFile } = loadState();
-  if (!rulesFile || rules && rules.entry.id === rulesFile.id && rules.status !== "gone") return;
-  rules?.close();
-  rules = null;
-  const f = await gugu.files.open(rulesFile);
-  if (f.type !== "text") {
-    f.close();
-    throw new Error(`${f.entry.name} is not a text file`);
-  }
-  rules = f;
-  const read = () => {
-    cfg = parseConfig(f.text);
-    saveState({ config: { at: Date.now(), rules: cfg.rules.map((r) => r.name), errors: cfg.errors } });
-  };
-  read();
-  f.onChange(() => {
-    read();
-    nextTickAt = 0;
-  });
-}
-async function tick(send) {
-  const now = Date.now();
-  const state = loadState();
-  const report = await gugu.listAgents({ report: true });
-  const { fire, state: ruleState } = evaluate2(cfg, report, state.rules ?? {}, now);
-  const sent = [];
-  if (send) {
-    for (const item of fire) {
-      try {
-        await gugu.dispatch(describe(item, report, now), { to: { agent: state.notify } });
-        markSent(ruleState, item, now);
-        sent.push({ rule: item.rule.name, at: now, nth: item.nth });
-      } catch (e) {
-        sent.push({ rule: item.rule.name, at: now, error: `${e.code ?? ""} ${e.message}`.trim() });
-      }
-    }
-  }
-  saveState({
-    ...send ? { rules: ruleState } : {},
-    lastTick: { at: now, agents: report.agents.length, unreached: report.unreached.length, matching: fire.map((f) => f.rule.name) },
-    sent: [...sent, ...loadState().sent ?? []].slice(0, 50)
-  });
-  return { fire, report };
-}
-setInterval(async () => {
-  if (busy || !loadState().notify) return;
-  busy = true;
-  try {
-    await follow();
-    if (cfg && Date.now() >= nextTickAt) {
-      nextTickAt = Date.now() + cfg.every;
-      await tick(true);
-    }
-  } catch (e) {
-    note(e.message);
-  } finally {
-    busy = false;
-  }
-}, 1e4);
+var iso = (at) => new Date(at).toISOString();
 var watch = {
-  description: '\u5927\u6C57: watch the whole fleet by the rules in a chat text file you hand over (one rule a line; `wake [after 10m] [every 30m] [max 3] [where <cond>] if|unless <cond> : "message"`, conditions as in folder rules; `state` is running, parked, needs_user, error, done, idle, online or none, and `done` holds only until someone reads the result, then it is `idle`); hits are sent to you. An empty file gets the default rules. Call again after a gugu restart.',
+  description: '\u5927\u6C57: watch the whole fleet by the rules in a chat text file you hand over (one rule a line; `wake [after 10m] [every 30m] [max 3] [where <cond>] if|unless <cond> : "message"`, conditions as in folder rules; `state` is running, parked, needs_user, error, done, idle, online or none, and `done` holds only until someone reads the result, then it is `idle`); hits are sent to you. An empty file gets the default rules. The watch goes on across gugu restarts.',
   inputSchema: { type: "object", required: ["rules"], properties: { rules: { type: "string", format: "gugu-file", description: "the rules file, e.g. \u5927\u6C57\u89C4\u5219.txt in a chat" } } },
   async run({ rules: id }, { agent }) {
     if (!agent) throw new Error("No calling agent to notify");
@@ -4747,15 +4670,16 @@ var watch = {
     try {
       if (f.type !== "text") throw new Error(`${f.entry.name} is not a text file`);
       if (!f.text.trim()) f.insert(0, DEFAULT_CONFIG);
-      const parsed = parseConfig(f.text);
-      saveState({ notify: agent, rulesFile: { chat: f.entry.chat, id: f.entry.id }, watchingSince: Date.now(), rules: {} });
-      cfg = parsed;
-      const { fire, report } = await tick(false);
-      nextTickAt = Date.now() + parsed.every;
+      const cfg = parseConfig(f.text);
+      const report = await gugu.listAgents({ report: true });
+      const { fire } = evaluate2(cfg, report, {}, Date.now());
+      const next = { notify: agent, rulesFile: { chat: f.entry.chat, id: f.entry.id }, since: Date.now() };
+      fs.writeFileSync(file(".watch.json.tmp"), JSON.stringify(next, null, 2));
+      fs.renameSync(file(".watch.json.tmp"), file("watch.json"));
       return [
-        `watching ${report.agents.length} agents (${report.unreached.length} machines unreached) every ${parsed.every / 6e4} min by ${f.entry.name}; rules: ${parsed.rules.map((r) => r.name).join(" \xB7 ")}`,
-        ...parsed.errors.map((e) => `rules error: ${e}`),
-        fire.length ? `matching now (sent from the next beat): ${fire.map((x) => x.rule.name).join(" \xB7 ")}` : "nothing matches now"
+        `watching ${report.agents.length} agents (${report.unreached.length} machines unreached) every ${cfg.every / 6e4} min by ${f.entry.name}; rules: ${cfg.rules.map((r) => r.name).join(" \xB7 ")}`,
+        ...cfg.errors.map((e) => `rules error: ${e}`),
+        fire.length ? `matching now (sent from ${cfg.every / 6e4} min on): ${fire.map((x) => x.rule.name).join(" \xB7 ")}` : "nothing matches now"
       ].join("\n");
     } finally {
       f.close();
@@ -4763,16 +4687,22 @@ var watch = {
   }
 };
 var check2 = {
-  description: "\u5927\u6C57: what the watched rules match right now, without sending; and whether the watcher is running.",
+  description: "\u5927\u6C57: what the watched rules match right now, without sending; and when the watcher last beat.",
   inputSchema: { type: "object", properties: {} },
   async run() {
-    const s = loadState();
-    if (!cfg) return `not watching${s.lastError ? `; last error: ${s.lastError.message}` : ""}: hand a rules file to khan__watch`;
+    const w = readJson("watch.json");
+    const s = readJson("state.json");
+    if (!w.notify) return "not watching: hand a rules file to khan__watch";
+    const lastError = s.lastError ? `; last error ${iso(s.lastError.at)}: ${s.lastError.message}` : "";
+    if (s.watchSince !== w.since || !s.config) {
+      return `the watcher has not picked up the watch of ${iso(w.since)} yet${lastError}. It is \u5927\u6C57's background page, started with gugu; a server needs Chrome or Chromium for it (GUGU_APP_BROWSER_CHROME), see the server log`;
+    }
+    const cfg = parseConfig(s.config.text);
     const now = Date.now();
     const report = await gugu.listAgents({ report: true });
     const { fire } = evaluate2(cfg, report, {}, now);
     return [
-      `${report.agents.length} agents; unreached: ${report.unreached.map((u) => u.label ?? u.deviceId).join(", ") || "none"}; rules file ${rules ? `${rules.entry.name} (open)` : "not open"}; last beat ${s.lastTick ? new Date(s.lastTick.at).toISOString() : "never"}${s.lastError ? `; last error ${new Date(s.lastError.at).toISOString()}: ${s.lastError.message}` : ""}`,
+      `${report.agents.length} agents; unreached: ${report.unreached.map((u) => u.label ?? u.deviceId).join(", ") || "none"}; rules read ${iso(s.config.at)}; every ${cfg.every / 6e4} min; last beat ${s.lastTick ? iso(s.lastTick.at) : "never"}${lastError}`,
       ...cfg.errors.map((e) => `rules error: ${e}`),
       ...fire.map((x) => describe({ ...x, nth: 1 }, report, now))
     ].join("\n\n").slice(0, 7500);

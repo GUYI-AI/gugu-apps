@@ -2,7 +2,7 @@
   "id": "khan",
   "name": "大汗",
   "subtitle": "全舰队车道看板和唤醒规则",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "apiVersion": 75,
   "platforms": [
     "desktop"
@@ -11,6 +11,9 @@
     "gugu": ">=0.3.18"
   },
   "entry": "main.html",
+  "background": {
+    "entry": "background.html"
+  },
   "icon": "icon.png",
   "permissions": {
     "capabilities": [
