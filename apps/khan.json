@@ -1,0 +1,16 @@
+{
+  "id": "khan",
+  "unlisted": false,
+  "deprecated": null,
+  "versions": [
+    {
+      "version": "0.2.4",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/khan/app",
+      "commit": "69453d755853bebcf9d6ed4807ded0a520a10a43",
+      "sha256": "244f1b456c6ec0202c9149861cd9263df7d764c2999c432e97e468adadfea584",
+      "bytes": 94641,
+      "yanked": null
+    }
+  ]
+}
