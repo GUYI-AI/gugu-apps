@@ -90,7 +90,7 @@ $('#config').addEventListener('input', () => {
   $('#errors').innerHTML = cfg.errors.map((x) => `<p role="alert">${x.replace(/[&<>]/g, '')}</p>`).join('');
 });
 
-const watched = JSON.parse((await g.readData('state.json')) ?? '{}').rulesFile;
+const watched = JSON.parse((await g.readData('watch.json')) ?? '{}').rulesFile;
 if (watched) {
   try {
     rulesFile = await g.files.open(watched);
