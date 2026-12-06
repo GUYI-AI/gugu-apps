@@ -122,7 +122,7 @@ async function showEveryRound(lobby, drawn) {
   const rounds = history(drawn, go, (entry) => entry.chatName ?? '',
     h('gugu-empty', { icon: 'message-circle' },
       h('strong', { textContent: '牌局在聊天里开' }),
-      h('small', { textContent: '在群聊或和 agent 的私聊里打开海龟汤，选好题点「开汤」，大家就在那里一起猜。' })))
+      h('small', { textContent: '在群聊或和智能体的私聊里打开海龟汤，选好题点「开汤」，大家就在那里一起猜。' })))
   put(lobby,
     h('header', { className: 'stage' },
       h('h2', { textContent: '海龟汤' }),
@@ -239,7 +239,7 @@ function newRoundForm(puzzles) {
     pills('难度', 'difficulty', [['', '全部'], ...Object.entries(DIFFICULTY_LABEL)], ''),
     which,
     pick,
-    h('div', { className: 'go' }, go, h('small', { textContent: '主持人的主人看得到汤底：别让要一起猜的人的 agent 主持。' })),
+    h('div', { className: 'go' }, go, h('small', { textContent: '主持人的主人看得到汤底：别让要一起猜的人的智能体主持。' })),
   ]))
   form.onchange = (ev) => { if (ev.target !== pick) fill() }
   fill()

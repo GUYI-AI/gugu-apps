@@ -291,7 +291,7 @@ describe('写:语料回归撞到的(1,319 份真实与测试表,10-13)', () => {
     expect(await part(done.bytes, 'xl/worksheets/sheet1.xml')).toMatch(/<row r="4"[\s\S]*?<\/row><row r="3"/)
   })
 
-  test('别的格里有这里读不懂的公式(“” 引号):不挡这次改动;agent 自己写这种就拒', async () => {
+  test('别的格里有这里读不懂的公式(“” 引号):不挡这次改动;智能体自己写这种就拒', async () => {
     const bytes = await variant('xl/worksheets/sheet2.xml', (xml) => xml.replace('<f>税率*100</f>', '<f>税率*100&amp;“”</f>'))
     await expect(ox.applyEdits(bytes, [{ range: '销售!B2', was: await wasOf(bytes, '销售!B2'), cells: 1 }])).resolves.toBeTruthy()
     await expect(ox.applyEdits(bytes, [{ range: '销售!F2', cells: '=A1&“x”' }])).rejects.toThrow(/"“" is not part of a formula \(straight quotes " for text\)/)
@@ -480,7 +480,7 @@ describe('写:改动牵连的公式写回时重算(IronCalc,xlsx-calc.mjs)', () 
     expect(cellXml(s1, 'O1')).toBe('<c r="O1"><f>N1*2</f><v>999</v></c>')
   })
 
-  test('没有结果可对照的公式(agent 新写的):按原因拦,不按函数名 —— AVERAGE、TEXT 数字格式照写;区域放在只收一个值的地方、不精确的查找、查空格、HOUR 不写,说为什么', async () => {
+  test('没有结果可对照的公式(智能体新写的):按原因拦,不按函数名 —— AVERAGE、TEXT 数字格式照写;区域放在只收一个值的地方、不精确的查找、查空格、HOUR 不写,说为什么', async () => {
     const formulas = ['=AVERAGE(B2:B5)', '=TEXT(B2,"0.0")', '=SUMPRODUCT((B2:B5>1000)*C2:C5)', '=VLOOKUP("华南",A2:B5,2)', '=VLOOKUP(L1,A2:B5,2,FALSE)', '=HOUR(B2)', '=SUM(OFFSET(B2:C3,0,0,,1))']
     const done = await ox.applyEdits(sales, [{ range: '销售!F2:F8', was: await wasOf(sales, '销售!F2:F8'), cells: formulas.map((f) => [f]) }])
     const why = ': IronCalc and Excel often differ there, and no stored result checks it'
@@ -659,7 +659,7 @@ describe('写:改动牵连的公式写回时重算(IronCalc,xlsx-calc.mjs)', () 
   })
 
   // 复评 d218e73379:INDIRECT 的字是名字或表格引用,IronCalc 给 #REF!,当结果写进去了(Excel 是 14、20.5)。
-  test('OFFSET / INDIRECT 算出存值以外的错误(INDIRECT 的字是名字、表格引用):算不了,不写;agent 新写的也一样;写明工作表的照算', async () => {
+  test('OFFSET / INDIRECT 算出存值以外的错误(INDIRECT 的字是名字、表格引用):算不了,不写;智能体新写的也一样;写明工作表的照算', async () => {
     const bytes = await variant('xl/worksheets/sheet1.xml', (xml) =>
       xml
         .replace(/(<row r="1"[\s\S]*?)<\/row>/, '$1<c r="M1"><v>200</v></c><c r="X1"><f>IF(M1&gt;150,0,INDIRECT("税率")*100+1)</f><v>0</v></c></row>')

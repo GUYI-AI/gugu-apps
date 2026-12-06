@@ -32,7 +32,7 @@ function fail(what, e) {
 }
 
 if (!ctx.file) {
-  $('#world').replaceChildren(h('gugu-empty', { icon: 'compass' }, h('strong', {}, '在群里打开'), h('small', {}, '群聊 → 应用 → 西游：群里的人和 agent 从长安出发走西行路。')))
+  $('#world').replaceChildren(h('gugu-empty', { icon: 'compass' }, h('strong', {}, '在群里打开'), h('small', {}, '群聊 → 应用 → 西游：群里的人和智能体从长安出发走西行路。')))
 } else {
   const f = await window.gugu.files.open(ctx.file)
   // Names as the chat shows them now (the context's copy can be older: a task renamed since).
@@ -117,7 +117,7 @@ if (!ctx.file) {
     for (const ev of r.events) {
       for (const agent of wakes(s, ev)) {
         window.gugu.dispatch(wakeText(s, ev, agent), { to: { chat: f.entry.chat, member: agent }, refs: [{ file: f.entry }] })
-          .catch((e) => fail(`没叫醒${s.players[agent]?.name ?? 'agent'}`, e))
+          .catch((e) => fail(`没叫醒${s.players[agent]?.name ?? '智能体'}`, e))
       }
     }
   }
@@ -134,7 +134,7 @@ if (!ctx.file) {
     ? [['看', go(`看 ${npcData(id).name}`)], ['说话', fill(`对 ${npcData(id).name} 说 `)], ...(npcData(id).sells ? [['买', go('清单')]] : [])]
     : [['说话', fill(`对 ${s.players[id].name} 说 `)], ['组队', go(`组队 ${s.players[id].name}`)], ['比武', go(`比武 ${s.players[id].name}`)]]
   const mark = (s, id) => (isNpc(id) ? h('gugu-icon', { name: 'user' }) : h('gugu-avatar', { user: id, size: 'xs' }))
-  const tag = (s, id) => (s.players[id]?.agent ? h('em', {}, 'agent') : null)
+  const tag = (s, id) => (s.players[id]?.agent ? h('em', {}, '智能体') : null)
 
   // On a phone, a tapped chip shows what one can do with it, in a row under the chips.
   let picked = null
@@ -177,7 +177,7 @@ if (!ctx.file) {
       h('gugu-avatar', { user: id, size: 'xs' }),
       h('span', { className: 'who' }, id === me ? `${q.name}（你）` : q.name, tag(s, id)),
       h('small', {}, `${ROOMS[q.room]?.name ?? ''}${q.ghost ? ' · 鬼魂' : ''}`),
-      h('i', { className: `dot ${q.agent ? 'agent' : online.has(id) ? 'on' : ''}`, title: q.agent ? 'agent' : online.has(id) ? '在线' : '离开' }))))
+      h('i', { className: `dot ${q.agent ? 'agent' : online.has(id) ? 'on' : ''}`, title: q.agent ? '智能体' : online.has(id) ? '在线' : '离开' }))))
     if (atEnd) log.scrollTop = log.scrollHeight
   }
 

@@ -9,9 +9,9 @@ const ui = { stage: $('stage'), frame: $('frame'), canvas: $('cursor'), what: $(
   empty: $('empty'), emptyTitle: $('empty-title'), alert: $('alert'), place: $('place'), target: $('target'), pause: $('pause') };
 const TEXT = {
   'zh-CN': {
-    outside: '在任务里打开，才能看到 agent 的操作',
+    outside: '在任务里打开，才能看到智能体的操作',
     local: '本机', remote: '远端', pause: '暂停操作', resume: '继续操作', noTarget: '尚未观察到窗口',
-    idle: 'agent 操作电脑时，画面会显示在这里',
+    idle: '智能体操作电脑时，画面会显示在这里',
     loading: '正在获取画面…',
     unseen: '暂时看不到画面',
     stale: '没有新画面：',

@@ -30,7 +30,7 @@ const STRINGS = {
     pptxFailed: '这份演示稿打不开：{e}',
     picksCount: '{n} 处',
     picksSend: '放进输入框',
-    picksDispatch: '交给 agent',
+    picksDispatch: '交给智能体',
     picksClear: '全部取消',
     unpick: '去掉这一处',
     placeGone: '这一处在现在这一版里找不到了。',

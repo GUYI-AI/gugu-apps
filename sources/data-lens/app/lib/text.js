@@ -1,11 +1,11 @@
 // The App's own words, in the person's language (zh or en): everything else on the page is their data.
 const WORDS = {
   zh: {
-    open: '展开', ask: '问 agent', rows: (n) => `${n} 行`, firstRows: (n) => `前 ${n} 行`, cut: '（已截断）',
+    open: '展开', ask: '问智能体', rows: (n) => `${n} 行`, firstRows: (n) => `前 ${n} 行`, cut: '（已截断）',
     loading: '正在读取…', querying: '正在计算…', pick: '选一个数据文件', none: '这个群还没有 .csv / .xlsx / .sqlite 文件',
-    noneHint: '把数据文件发到群里，再让 agent 发一张数据卡片', run: '运行', table: '表', view: '视图', sql: 'SQL',
+    noneHint: '把数据文件发到群里，再让智能体发一张数据卡片', run: '运行', table: '表', view: '视图', sql: 'SQL',
     askDraft: (name, sql) => `关于 ${name}，查询：\n${sql}\n`, cardDraft: (name, data) => `用 data-lens 把这个视图发成卡片（${name}）：\n${data}`,
-    send: '让 agent 发成卡片', noRows: '没有数据', noRowsHint: '这个查询没有返回任何行', manySeries: (n) => `超过 ${n} 个系列`,
+    send: '让智能体发成卡片', noRows: '没有数据', noRowsHint: '这个查询没有返回任何行', manySeries: (n) => `超过 ${n} 个系列`,
     manySeriesHint: '分不清这么多条，换成表格看，或者在查询里只留几个', tables: '表', kind: '类型', gone: '这个文件不在了，或者你看不到它', badCard: '这张卡片的数据有问题', failed: '出错了',
   },
   en: {
