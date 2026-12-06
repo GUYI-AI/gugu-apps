@@ -14,7 +14,7 @@ const DIR = 'apps/desktop/src/session/shared/extensions';
 /** Each module, by the function publication runs from it. */
 const MODULES = { 'app-platforms.ts': 'appPlatformProblems', 'app-listing.ts': 'appListingProblems', 'manifest.ts': 'safeParseExtensionManifest' };
 /** The client's workspace packages, by import prefix; any other bare import is a package of ours (package.json pins zod as the client's lockfile does). */
-const WORKSPACE = { '@gugu/core/': 'packages/core/src/' };
+const WORKSPACE = { '@gugu/core/': 'packages/core/src/', '@gugu/session-core/': 'packages/session-core/src/' };
 const sourceUrl = (path) => `https://raw.githubusercontent.com/GUYI-AI/gugu/${CLIENT_CONTRACT_COMMIT}/${path}`;
 export const clientContractUrl = (file) => sourceUrl(`${DIR}/${file}`);
 const SPECIFIER = /(\bfrom\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\2/g;
