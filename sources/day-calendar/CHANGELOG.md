@@ -2,7 +2,7 @@
 
 ## 0.8.2
 
-- Market listing only: plainer release notes in English and Chinese, describing what the person sees instead of how entries are stored. The App's code is unchanged from 0.8.1.
+- Market listing only: plainer release notes in English and Chinese, describing what the person sees instead of how entries are stored; the Chinese description says 智能体 instead of "agent". The App's code is unchanged from 0.8.1.
 
 ## 0.8.1
 
