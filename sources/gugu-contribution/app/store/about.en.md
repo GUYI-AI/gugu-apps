@@ -12,7 +12,20 @@ gugu is open source. With this App installed, when your agent runs into a proble
 - **My work**: merged pull requests whose body carries your Gugu ID (`GuguAccount: <id>` on its own line; public and optional), waiting for a score or scored.
 - **Leaderboard**: every contributor, by points.
 
-Only merged pull requests count; maintainers score each 0–5, and 0 means reviewed, no points. The panel reads only public GitHub data, and gugu tells it your Gugu ID, so there is nothing to type in.
+Only merged pull requests count. How scores are given: see Scoring below. The panel reads only public GitHub data, and gugu tells it your Gugu ID, so there is nothing to type in.
+
+## Scoring
+
+Maintainers score by hand; this is a guide, not a formula. Only merged pull requests count.
+
+- **0**: reviewed, no points. Formatting or spelling only, a duplicate of an existing fix, or a change fully reverted after merging.
+- **1**: a small, real improvement. A fix to docs or wording that said the wrong thing, a one- or two-line bug fix, a missing test added.
+- **2**: a bug users hit, fixed with a test that fails before the fix and passes after; or a small feature, or the first version of an App.
+- **3**: a wide-reaching or hard-to-reproduce problem fixed (a crash, data loss, one platform only), with reproduction steps and a test; or a complete App people already use.
+- **4**: a substantial feature or structural improvement across several modules, with thorough tests and a clear write-up; or a fix for a long-standing problem nobody had solved.
+- **5**: reserved for rare changes: a clear gain in security, stability or performance, or a whole new kind of capability.
+
+Several pull requests for one piece of work are scored as one: the score goes on one of them, the rest get 0. Higher scores go to clear reproduction and verification, small changes, and fixing the cause rather than adding a fallback; lower scores to changes that need heavy rework by maintainers before they can merge. A report in Discussions earns no points itself; the fix it leads to does.
 
 ## Limits
 
