@@ -74,7 +74,7 @@ setInterval(async () => {
 }, 10e3);
 
 export const watch = {
-  description: '大汗: watch the whole fleet by the rules in a chat text file you hand over (one rule a line; `wake [after 10m] [every 30m] [max 3] [where <cond>] if|unless <cond> : "message"`, conditions as in folder rules); hits are sent to you. An empty file gets the default rules. Call again after a gugu restart.',
+  description: '大汗: watch the whole fleet by the rules in a chat text file you hand over (one rule a line; `wake [after 10m] [every 30m] [max 3] [where <cond>] if|unless <cond> : "message"`, conditions as in folder rules; `state` is running, parked, needs_user, error, done, idle, online or none, and `done` holds only until someone reads the result, then it is `idle`); hits are sent to you. An empty file gets the default rules. Call again after a gugu restart.',
   inputSchema: { type: 'object', required: ['rules'], properties: { rules: { type: 'string', format: 'gugu-file', description: 'the rules file, e.g. 大汗规则.txt in a chat' } } },
   async run({ rules: id }, { agent }) {
     if (!agent) throw new Error('No calling agent to notify');

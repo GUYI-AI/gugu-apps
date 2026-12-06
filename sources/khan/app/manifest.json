@@ -1,7 +1,7 @@
 {
   "id": "khan",
   "name": "大汗",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "apiVersion": 75,
   "platforms": [
     "desktop"
