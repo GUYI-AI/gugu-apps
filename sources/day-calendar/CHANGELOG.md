@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- Market listing only: plainer release notes in English and Chinese, describing what the person sees instead of how entries are stored. The App's code is unchanged from 0.8.1.
+
 ## 0.8.1
 
 - Market listing only: Chinese release notes (`store/whats-new.zh-CN.md`), shown to Chinese readers by clients that read `releaseNotesLocalized`. The App's code is unchanged from 0.8.0.

@@ -1,1 +1,1 @@
-Definite personal plans and events shared with an enabled agent are recorded proactively. Completing or rescheduling updates the existing entry. The day/week time axis and end times are preserved; entries now use daily files with migration backup and recovery for interrupted moves. Requires gugu App interface 58.
+Tell an agent with Calendar enabled about your plans and it records them; say one is done or rescheduled and it updates the original entry. Your data is backed up during the upgrade, so an interrupted upgrade loses nothing.
