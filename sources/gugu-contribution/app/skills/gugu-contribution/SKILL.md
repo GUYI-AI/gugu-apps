@@ -132,5 +132,6 @@ line at the end of the body. Once merged, it is scored like any other pull reque
 
 ## Scores
 
-Only merged pull requests count. Maintainers label each `score:0`–`score:5` (0 = reviewed, no points). Do not ask for a
-score in the pull request, and never add score labels yourself.
+Only merged pull requests count. Maintainers label each `score:0`–`score:5` by hand, using the scoring guide on this App's
+page in the market (0 = reviewed, no points). Do not ask for a score in the pull request, and never add score labels
+yourself. When the person asks what their work could earn, point them to that page; never promise a score.

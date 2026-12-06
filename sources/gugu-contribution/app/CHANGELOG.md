@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- A scoring guide: what a merged pull request scores from 0 to 5, on the App's market page; the skill points to it and never promises a score.
+
 ## 0.3.0
 
 - Only merged pull requests count: the panel searches `is:pr is:merged`, so issues and unmerged pull requests no longer appear in My work, on the leaderboard or in the maintainers' review list.
