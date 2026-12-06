@@ -179,7 +179,7 @@ test('killing players: only someone here now, never an agent; nobody away is dra
   enter('user:c', '小咕', true)
   enter('user:d', '小翠')
   for (const id of ['user:a', 'user:b', 'user:c', 'user:d']) s.players[id].room = 'x/city/beiyin4'
-  assert.match(say('user:a', '杀 小咕'), /是 agent，玩家之间不能对 agent 下杀手/)
+  assert.match(say('user:a', '杀 小咕'), /是智能体，玩家之间不能对智能体下杀手/)
   assert.match(say('user:a', '杀 大壮'), /现在不在线，不能对不在线的人下杀手/)
   assert.equal(s.players['user:b'].ghost, undefined)
   // 大壮 opens the page: now he can be killed, but 小翠 (away) and 小咕 (an agent), his teammates, stay out of it.

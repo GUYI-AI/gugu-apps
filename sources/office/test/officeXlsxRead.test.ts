@@ -173,7 +173,7 @@ describe('工作簿照文件原样读出来', () => {
     expect(sheet.row(6).size).toBe(0)
   })
 
-  test('格子显示的是什么(照数字格式,不算公式)和 agent 读到的是什么(人会往 Excel 里敲的)', async () => {
+  test('格子显示的是什么(照数字格式,不算公式)和智能体读到的是什么(人会往 Excel 里敲的)', async () => {
     const book = await openBook(fixture('xlsx-sales.xlsx'))
     const sheet = book.sheet(book.sheets[0]!)
     const shown = (r: number, c: number) => X.display(book, sheet.row(r).get(c), 'en').text

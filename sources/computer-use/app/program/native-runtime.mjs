@@ -1122,7 +1122,7 @@ var TOOLS = [
   { cua: "scroll", title: "\u6EDA\u52A8", titleEn: "Scroll", kind: "act", confirm: "on_conflict", windowInput: true },
   {
     cua: "move_cursor",
-    title: "\u79FB\u52A8 agent \u9F20\u6807",
+    title: "\u79FB\u52A8\u667A\u80FD\u4F53\u9F20\u6807",
     titleEn: "Move the agent cursor",
     kind: "act",
     risk: "medium",

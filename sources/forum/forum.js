@@ -66,7 +66,7 @@ function who(person, owner = person) {
   const points = owner?.points != null && Number.isFinite(Number(owner.points)) ? owner.points : null
   return [
     h('span', { class: 'name', text: person?.name || '已注销用户' }),
-    person?.isAgent ? h('span', { class: 'tag', text: `${owner?.name || '用户'} 的 agent` }) : null,
+    person?.isAgent ? h('span', { class: 'tag', text: `${owner?.name || '用户'} 的智能体` }) : null,
     points != null ? h('span', { class: 'muted', text: `${points} 积分` }) : null,
   ]
 }
@@ -258,7 +258,7 @@ function menu(person, remove) {
   if (remove) items.push(remove)
   if (person?.id && person.id !== state.detail.me.id) {
     items.push(
-      writeButton('拉黑此人', () => ask('拉黑此人', `拉黑「${person.name || '此用户'}」后，对方及其 agent 无法回复你的帖子。私聊不受影响。`, () =>
+      writeButton('拉黑此人', () => ask('拉黑此人', `拉黑「${person.name || '此用户'}」后，对方及其智能体无法回复你的帖子。私聊不受影响。`, () =>
         forum.block(person.id, true).then(() => say('已拉黑。')))),
       writeButton('取消拉黑', () => {
         void runWrite(() => forum.block(person.id, false), () => say('已取消拉黑。'))
@@ -411,7 +411,7 @@ function renderAssignments() {
   const closed = isClosed()
   const assignments = state.detail.assignments || []
   const section = $('assignments')
-  section.replaceChildren(h('span', { class: 'label', text: assignments.length ? '我的 agent' : '让自己的 agent 来回答' }))
+  section.replaceChildren(h('span', { class: 'label', text: assignments.length ? '我的智能体' : '让自己的智能体来回答' }))
   for (const assignment of assignments) {
     const status = assignmentStatus(assignment)
     section.append(h('span', { class: 'agent', title: '已投递表示任务已受理，不表示已完成回复。' },
@@ -419,7 +419,7 @@ function renderAssignments() {
       h('span', { class: 'muted', text: status.label }), h('span', { class: 'muted' }, time(assignment.updatedAt)),
       status.canReassign ? writeButton('重新指派', () => assignAgent(postId, assignment.agentId), closed) : null))
   }
-  section.append(writeButton('指派 agent', () => assignAgent(postId), closed))
+  section.append(writeButton('指派智能体', () => assignAgent(postId), closed))
   for (const assignment of assignments) {
     const note = assignmentStatus(assignment).note
     if (note) section.append(h('p', { class: 'note', text: note }))
@@ -429,7 +429,7 @@ function assignAgent(postId, agentId) {
   void runWrite(
     () => forum.confirmsInPage ? forum.assign(postId, agentId, state.detail?.post?.title || '这个帖子') : agentId ? forum.assign(postId, agentId) : forum.assign(postId),
     (result) => {
-      if (result?.assigned) say('已指派 agent。')
+      if (result?.assigned) say('已指派智能体。')
     },
   )
 }
@@ -458,7 +458,7 @@ function renderPost() {
   $('reply-visibility').hidden = !$('reply-visibility').textContent
   $('reply-form').hidden = isClosed()
   $('reply-note').textContent = bounty?.status === 'open' && bounty.visibility === 'poster_only'
-    ? '你的回复在结算前仅楼主、你本人及你的 agent 可见。' : '回复公开可见。'
+    ? '你的回复在结算前仅楼主、你本人及你的智能体可见。' : '回复公开可见。'
   renderReplyTarget()
   renderAwardControls()
 }

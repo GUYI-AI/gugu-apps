@@ -217,7 +217,7 @@ describe('咕咕办公 · 选区旁边的那一条', () => {
     expect(gugu.dispatch.mock.calls[0]![1]).toEqual({ draft: true, refs: [expect.objectContaining({ file: expect.objectContaining({ id: 'deck', chat: 'group-1' }) })] })
   })
 
-  test('交给 agent 使用同一选区的文件与版本;取消保留选区,发送才清空', async () => {
+  test('交给智能体使用同一选区的文件与版本;取消保留选区,发送才清空', async () => {
     pick(hits()[0]!)
     gugu.dispatch.mockResolvedValueOnce({ cancelled: true })
     $('pick-dispatch').click()

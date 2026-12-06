@@ -18,7 +18,7 @@ const now = () => new Date().toISOString()
 const rid = () => crypto.randomUUID().slice(0, 8)
 const cards = () => Object.entries(f.data.cards || {}).map(([id, c]) => ({ id, ...c }))
 const get = (id) => id && f.data.cards?.[id] && { id, ...f.data.cards[id] }
-const nameOf = (c) => members.find((m) => m.id === c.who)?.name || (c.who ? '负责 agent' : '还没人接')
+const nameOf = (c) => members.find((m) => m.id === c.who)?.name || (c.who ? '负责智能体' : '还没人接')
 const colName = (k) => ALL.find((x) => x[0] === k)?.[1] || k
 const isToday = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString()
 const vals = (m) => Object.entries(m || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => String(a.at).localeCompare(String(b.at)))
@@ -171,7 +171,7 @@ function decideView(c) {
       <div class="row">${q.opts.map((o, oi) => html`<button data-act="ans" data-id=${c.id} data-q=${qi} data-o=${oi}
         class=${[oi === q.rec ? 'rec' : '', c.ans?.[qi] === oi ? 'primary' : ''].join(' ')}>${o}${oi === q.rec ? html`<small class="tip">建议</small>` : ''}</button>`)}</div></div>`)}
     ${(c.qs || []).length > 1 ? html`<div class="row"><button data-act="allrec" data-id=${c.id}>全按建议</button></div>` : ''}
-    ${!(c.qs || []).length ? html`<small class="muted">agent 还没写选项，去聊里问它</small>` : ''}
+    ${!(c.qs || []).length ? html`<small class="muted">智能体还没写选项，去聊里问它</small>` : ''}
   </div>`
 }
 function drawDetail() {
@@ -190,15 +190,15 @@ function drawDetail() {
       <button data-act="who" data-id=${c.id}><gugu-icon name="user"></gugu-icon>${nameOf(c)}</button>
     </div>
     <input class="title" data-edit="title" data-id=${c.id} value=${c.title} aria-label="标题" data-key="title">
-    <textarea class="desc" data-edit="desc" data-id=${c.id} rows="2" placeholder="一两句背景，agent 读卡时会看到" aria-label="描述" data-key="desc">${c.desc || ''}</textarea>
+    <textarea class="desc" data-edit="desc" data-id=${c.id} rows="2" placeholder="一两句背景，智能体读卡时会看到" aria-label="描述" data-key="desc">${c.desc || ''}</textarea>
     <div class="talk" role="button" tabindex="0" aria-label=${talk} data-act="talk" data-id=${c.id} data-key="talk"><gugu-icon name="message-circle"></gugu-icon>
-      <span class="tx"><span>${talk}</span><small class="muted">${c.talk ? '跳到咕咕里，和 ' + nameOf(c) + ' 说' : '选一个人或 agent，把这张卡发过去'}</small></span><gugu-icon name="chevron-right"></gugu-icon></div>
+      <span class="tx"><span>${talk}</span><small class="muted">${c.talk ? '跳到咕咕里，和 ' + nameOf(c) + ' 说' : '选一个人或智能体，把这张卡发过去'}</small></span><gugu-icon name="chevron-right"></gugu-icon></div>
     ${c.col === 'you' ? decideView(c) : ''}
     ${c.next ? html`<div class="next" data-key="next">下一步：${c.next}${c.due ? html`<span class="muted">，承诺 ${c.due}</span>` : ''}</div>` : ''}
     ${c.origin?.text ? html`<blockquote data-key="origin">${c.origin.text}${c.origin.at ? html` <gugu-time datetime=${c.origin.at}></gugu-time>` : ''}</blockquote>` : ''}
     <section class="sec" data-key="s-tl"><h5>时间线 <span class="muted">${tl.length}</span><small class="muted r">只记里程碑</small></h5>
       ${tl.length ? html`<ol class="tl">${tl.map((t) => html`<li data-key=${t.id} class=${'k-' + (t.kind || 'x')}><gugu-time datetime=${t.at}></gugu-time> ${t.text}</li>`)}</ol>`
-        : html`<small class="muted">agent 做完一步会用 log 记到这里</small>`}</section>
+        : html`<small class="muted">智能体做完一步会用 log 记到这里</small>`}</section>
     <section class="sec" data-key="s-todo"><h5>待办 <span class="muted">${td.filter((t) => t.done).length}/${td.length}</span></h5>
       ${td.map((t) => html`<label class="todo" data-key=${t.id}>${t.done ? html`<input type="checkbox" checked data-act="todo" data-id=${c.id} data-t=${t.id}>` : html`<input type="checkbox" data-act="todo" data-id=${c.id} data-t=${t.id}>`} <span class=${t.done ? 'done' : ''}>${t.text}</span></label>`)}
       <form class="row" id="todoForm"><input id="todoText" placeholder="加一条待办"><button aria-label="加待办"><gugu-icon name="plus"></gugu-icon></button></form></section>
@@ -206,8 +206,8 @@ function drawDetail() {
       ${ds.length ? html`<ul class="decs">${ds.map((x) => html`<li data-key=${x.id}><small class="muted">${x.q} · <gugu-time datetime=${x.at}></gugu-time></small><span>你定：${x.a}</span></li>`)}</ul>`
         : html`<small class="muted">你在这张卡上拍的板会留在这里</small>`}</section>
     <section class="sec" data-key="s-cmt"><h5>评论 <span class="muted">${cs.length}</span></h5>
-      ${cs.map((m) => html`<div class="cmt" data-key=${m.id}><small class="muted"><strong>${m.by === 'owner' ? '你' : members.find((x) => x.id === m.by)?.name || 'agent'}</strong> <gugu-time datetime=${m.at}></gugu-time></small><p>${m.text}</p></div>`)}
-      <form class="stack" id="cmtForm"><textarea id="cmtText" rows="2" placeholder="写评论，会同时发给负责的 agent"></textarea><div class="row"><span class="sp"></span><button class="primary">发送</button></div></form></section>`)
+      ${cs.map((m) => html`<div class="cmt" data-key=${m.id}><small class="muted"><strong>${m.by === 'owner' ? '你' : members.find((x) => x.id === m.by)?.name || '智能体'}</strong> <gugu-time datetime=${m.at}></gugu-time></small><p>${m.text}</p></div>`)}
+      <form class="stack" id="cmtForm"><textarea id="cmtText" rows="2" placeholder="写评论，会同时发给负责的智能体"></textarea><div class="row"><span class="sp"></span><button class="primary">发送</button></div></form></section>`)
 }
 
 // —— 设置：规矩 / 记忆 / 工具 ——
@@ -218,15 +218,15 @@ function drawSettings() {
   document.querySelectorAll('#setTabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.st === ui.set)))
   const rules = Object.entries(f.data.rules || {}).sort((a, b) => String(a[1].at).localeCompare(String(b[1].at)))
   render($('#setBody'), ui.set === 'rules' ? html`<div class="stack" data-key="rules">
-      <small class="muted">每个 agent 读任何一张卡都会先读到这里，照办，不再问你。</small>
+      <small class="muted">每个智能体读任何一张卡都会先读到这里，照办，不再问你。</small>
       <ul class="rules">${rules.map(([id, r]) => html`<li data-key=${id}><span>${r.text}</span><small class="muted">${r.when || ''}</small>
         <button class="icon" aria-label="删掉这条" data-act="unrule" data-id=${id}><gugu-icon name="x"></gugu-icon></button></li>`)}</ul>
       <form id="ruleForm" class="row"><input id="ruleText" placeholder="加一条规矩"><button>加</button></form></div>`
     : ui.set === 'memory' ? html`<div class="stack" data-key="memory">
-      <small class="muted">跨任务的约定和结论；agent 发现值得长期记的事会用 memory 自己补进来。</small>
+      <small class="muted">跨任务的约定和结论；智能体发现值得长期记的事会用 memory 自己补进来。</small>
       <textarea id="memText" rows="10">${f.data.memory || ''}</textarea>
       <div class="row"><button class="primary" data-act="memsave">保存</button></div></div>`
-    : html`<div class="stack" data-key="tools"><small class="muted">看板装在群里，群里的 agent 就有这些工具，名字前缀 <code>command-board__</code>；都按卡的 ID 读写。</small>
+    : html`<div class="stack" data-key="tools"><small class="muted">看板装在群里，群里的智能体就有这些工具，名字前缀 <code>command-board__</code>；都按卡的 ID 读写。</small>
       <table><tbody>${TOOLS.map(([n, d, s]) => html`<tr data-key=${n}><td><code>${n}</code></td><td>${d}</td><td><small class="muted">${s}</small></td></tr>`)}</tbody></table></div>`)
 }
 
@@ -246,7 +246,7 @@ document.addEventListener('click', async (e) => {
     case 'close': ui.open = null; return draw()
     case 'copyid': {
       const id = ui.open
-      try { await window.gugu.clipboard.writeText(id); flash('已复制 ' + id + '：任何 agent 拿到它都能读写这张卡') } catch (er) { flash('复制不了：' + er.message, true) }
+      try { await window.gugu.clipboard.writeText(id); flash('已复制 ' + id + '：任何智能体拿到它都能读写这张卡') } catch (er) { flash('复制不了：' + er.message, true) }
       return
     }
     case 'peek': $('#peekText').textContent = taskText(get(ui.open)); return $('#peekDlg').showModal()
@@ -264,7 +264,7 @@ document.addEventListener('click', async (e) => {
     case 'status': { const k = await pick(b, ALL.map(([v, l]) => ({ id: v, label: l, checked: v === c.col }))); if (k) move(c, k); return }
     case 'who': {
       const ags = members.filter((m) => m.kind === 'agent')
-      const k = await pick(b, ags.length ? ags.map((m) => ({ id: m.id, label: m.name, checked: m.id === c.who })) : [{ id: 'none', label: '群里没有 agent', enabled: false }])
+      const k = await pick(b, ags.length ? ags.map((m) => ({ id: m.id, label: m.name, checked: m.id === c.who })) : [{ id: 'none', label: '群里没有智能体', enabled: false }])
       if (k && k !== 'none' && k !== c.who) { patch(c.id, { who: k }); tell(get(c.id), '交给你了。先用 command-board__task 读这张卡') }
       return
     }
@@ -286,7 +286,7 @@ document.addEventListener('submit', (e) => {
     const t = $('#newText').value.trim(); if (!t) return
     const nid = rid()
     f.transact(() => { f.data.cards[nid] = { title: t, col: 'todo', verb: null, who: null, tl: {}, createdAt: now(), updatedAt: now(), origin: { text: t, at: now() } } })
-    $('#newText').value = ''; ui.open = nid; ui.col = 'todo'; draw(); flash('建好了，点负责人把它交给一个 agent')
+    $('#newText').value = ''; ui.open = nid; ui.col = 'todo'; draw(); flash('建好了，点负责人把它交给一个智能体')
   }
   if (id === 'todoForm') { const t = $('#todoText').value.trim(); if (t) { add(ui.open, 'todos', { text: t, done: false }); $('#todoText').value = '' } }
   if (id === 'cmtForm') {

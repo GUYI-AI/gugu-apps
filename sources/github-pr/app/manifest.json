@@ -41,7 +41,7 @@
       "title": "PR 署名",
       "type": "boolean",
       "default": true,
-      "description": "开着时，agent 在 GitHub 上写 PR 正文时，第一行是它的头像和名字（和在咕咕里看到的一样）。"
+      "description": "开着时，智能体在 GitHub 上写 PR 正文时，第一行是它的头像和名字（和在咕咕里看到的一样）。"
     }
   ],
   "contributes": {

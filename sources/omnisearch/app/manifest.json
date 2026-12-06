@@ -2,7 +2,7 @@
   "id": "omnisearch",
   "name": "进阶搜索",
   "defaultLocale": "zh-CN",
-  "subtitle": "agent 的网页与文档搜索",
+  "subtitle": "智能体的网页与文档搜索",
   "author": "咕咕",
   "version": "0.4.1",
   "apiVersion": 25,

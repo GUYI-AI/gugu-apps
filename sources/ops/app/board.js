@@ -33,7 +33,7 @@ function draw() {
         say($('status'), '回答已记录')
         if (askedBy) {
           try { await g.dispatch(`台账 ${i.id} 的回答：${question} → ${option}。用 ops__board 读条目后继续。`, { to: { chat: ctx.chat.id, member: askedBy } }) }
-          catch (e) { say($('status'), `回答已记录，未送达负责 agent：${e.message}`) }
+          catch (e) { say($('status'), `回答已记录，未送达负责智能体：${e.message}`) }
         }
       } catch (e) { fail(e) }
     } }))))))
@@ -44,7 +44,7 @@ function draw() {
   }))
   $('log').replaceChildren(...logRows(board).slice(0, 10).map((l) => h('li', {}, h('div', {},
     h('span', { text: `${l.actor.name ?? names().get(l.actor.id) ?? l.actor.id} · ${l.what} ${l.item ?? ''}` }),
-    h('small', { class: 'muted', text: [l.actor.kind === 'agent' ? 'agent' : '人', l.actor.model, l.actor.session].filter(Boolean).join(' · ') })), h('gugu-time', { datetime: l.at }))))
+    h('small', { class: 'muted', text: [l.actor.kind === 'agent' ? '智能体' : '人', l.actor.model, l.actor.session].filter(Boolean).join(' · ') })), h('gugu-time', { datetime: l.at }))))
 }
 function itemRow(i) {
   const late = i.status === 'pending' && i.due && i.due <= new Date().toISOString()
@@ -99,7 +99,7 @@ $('ticket-form').onsubmit = async (event) => {
   const subject = new FormData(event.target).get('subject').trim()
   try {
     subjectOf(subject)
-    await g.dispatch(`请取生产发布票：ops__ticket { chat: "${ctx.chat.id}", list: "生产发布", subject: "${subject}" }。接着按返回的 widget_send 参数发卡；扫漏交给另一位 agent，实际读过再写证据。`, { offer: ['agent-in-chat', 'my-agent'] })
+    await g.dispatch(`请取生产发布票：ops__ticket { chat: "${ctx.chat.id}", list: "生产发布", subject: "${subject}" }。接着按返回的 widget_send 参数发卡；扫漏交给另一位智能体，实际读过再写证据。`, { offer: ['agent-in-chat', 'my-agent'] })
     $('ticket-dialog').close()
   } catch (e) { say($('ticket-error'), e.message) }
 }

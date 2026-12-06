@@ -152,7 +152,7 @@ test('交给…: the sheet shows the title and one line; the picked agent gets t
   const open = () => { document.querySelector('.card .head').click(); [...document.querySelectorAll('#sheet footer button')].find((x) => x.textContent === '交给…').click() }
   open()
   await new Promise((r) => setImmediate(r))
-  assert.deepEqual(asked[0], { title: '交给谁', subject: 'colour #2189', body: '它会接手这张卡，按清单做下去。', action: '交给', search: '搜索你的 agent', empty: '没有找到 agent' })
+  assert.deepEqual(asked[0], { title: '交给谁', subject: 'colour #2189', body: '它会接手这张卡，按清单做下去。', action: '交给', search: '搜索你的智能体', empty: '没有找到智能体' })
   assert.equal(sent.length, 1)
   assert.deepEqual(sent[0].opts, { to: { agent: LANE.agent } })
   assert.match(sent[0].text, new RegExp(`kanban__set \\{ chat: "chat-1", card: "${id}", hold: true \\}`))
@@ -171,7 +171,7 @@ test('交给… an agent no online computer has: the page says so in words and l
   document.querySelector('.card .head').click()
   ;[...document.querySelectorAll('#sheet footer button')].find((x) => x.textContent === '交给…').click()
   await new Promise((r) => setImmediate(r))
-  assert.match(document.querySelector('#sheet [role=alert]').textContent, /没交出去：这个 agent 现在不在你任何一台在线的电脑上/)
+  assert.match(document.querySelector('#sheet [role=alert]').textContent, /没交出去：这个智能体现在不在你任何一台在线的电脑上/)
   assert.doesNotMatch(document.body.textContent, /0000000000ff/)
   assert.equal(logOf(data.cards[id]).length, 1)
 })
@@ -184,7 +184,7 @@ test('交给… refused for another reason: the page says the host\'s reason, wi
   ;[...document.querySelectorAll('#sheet footer button')].find((x) => x.textContent === '交给…').click()
   await new Promise((r) => setImmediate(r))
   const alert = document.querySelector('#sheet [role=alert]').textContent
-  assert.equal(alert, '没交出去：这个 agent is not an agent on this computer or on your other online computers (not read: Office Mac)')
+  assert.equal(alert, '没交出去：这个智能体 is not an agent on this computer or on your other online computers (not read: Office Mac)')
   assert.doesNotMatch(alert, /现在不在你任何一台在线的电脑上/)
   assert.doesNotMatch(document.body.textContent, /0000000000ff/)
   assert.equal(logOf(data.cards[id]).length, 1)
