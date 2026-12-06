@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.5
+
+**The skill names a file and the moment it was read separately.** `download_file` answers `file` (the file's link) and
+`stamp`; saving back passes both (`message_send` or `file_put` with `file`, `stamp` and `file_path`), no longer a link
+with `?stamp=` inside. A read-only file answers no stamp; the agent's copy goes in as a new file (附件 by default, or
+`folder`). App interface 76 (where the agent file tools took one parameter style); a client before it keeps 0.6.4.
+
 ## 0.6.4
 
 **The skill saves a file back by its stamp, not as a next version.** Chat files have no versions: the skill downloads a

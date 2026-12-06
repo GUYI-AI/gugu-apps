@@ -4,8 +4,8 @@
   "defaultLocale": "zh-CN",
   "subtitle": "与智能体协作修改演示稿和表格",
   "author": "咕咕",
-  "version": "0.6.4",
-  "apiVersion": 71,
+  "version": "0.6.5",
+  "apiVersion": 76,
   "platforms": [
     "desktop",
     "phone"
