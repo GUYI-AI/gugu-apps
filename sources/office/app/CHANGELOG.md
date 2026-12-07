@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.6
+
+**A part honest about its size but far too big is turned away, not opened.** The page reads a .pptx / .xlsx / .docx by
+inflating each part itself; it already refused a part that unpacks past the size its zip claims, but a part whose zip
+*honestly* says it is enormous (a few KB of deflated zeros that unpack to 1 GB) was still inflated in full and could
+take the page's webview down. Now each part is held to an absolute ceiling whatever its zip declares — 128 MiB for one
+part, 256 MiB across a single open — refused cleanly after the first slices rather than after the whole thing. Aligned
+with the client's own Office preview (gugu DocumentPreviewContent). No interface change; a client on 0.6.5 is unaffected.
+
 ## 0.6.5
 
 **The skill names a file and the moment it was read separately.** `download_file` answers `file` (the file's link) and

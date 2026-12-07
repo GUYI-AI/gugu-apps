@@ -105,6 +105,17 @@ describe('咕咕办公 · a part whose zip lies about its size, in Chromium', ()
     expect(fed).toBeLessThanOrEqual(4 * 16384);
   });
 
+  it('1 GiB honest about its size, bigger than this page opens: refused as too large — after a few slices, not all', async () => {
+    // A part whose zip tells the truth (said == real) but is simply too big: a few KB on the wire, a renderer-killing
+    // 1 GiB inflated. The ceiling (MAX_PART_BYTES = 128 MiB = 134217728) stops it after the first slices, as a size lie is.
+    const data = await deflate({ size: 1 << 30, byte: 0x20 });
+    const zip = zipOf('big.xml', data, 1 << 30);
+    countFed();
+    await expect(lib.partTexts(zip, /^big\.xml$/)).rejects.toThrow(/^big\.xml unpacks to more than the 134217728 bytes this page opens: the file is too large$/);
+    // Stopped after feeding the slices it took to cross 128 MiB — far short of all of its deflate data.
+    expect(fed).toBeLessThan(data.length / 2);
+  });
+
   it('an honest part bigger than a slice reads whole, the same text', async () => {
     // Letters at random (xorshift32): little to compress, so its deflate data runs to several slices.
     const plain = new Uint8Array(300_000);
