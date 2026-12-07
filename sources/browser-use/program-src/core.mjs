@@ -15,7 +15,8 @@ import { createBrowserFeedbackViews } from './feedback-view.mjs';
  *
  * - **which page**: the task's page from `gugu.pages.acquire()` (a lease, never a debugging port or a browser of its own);
  * - **one Playwright per task**: its state (snapshot refs, current page) belongs to one session, never shared;
- * - **the person's page stays**: `browser_close` closes nothing; tools that reach beyond the page are withheld.
+ * - **closing**: `browser_close` closes the task's page (its tab) through the lease (App interface 77);
+ *   tools that reach beyond that page are withheld.
  */
 
 /** Playwright's tool groups (`core*` is always on). No installs, cookies/storage/network rewriting or devtools. */
@@ -41,12 +42,14 @@ export function agentVisibleTools(tools) {
 
 const refused = (text) => ({ content: [{ type: 'text', text }], isError: true });
 
-/** Answered here, never by Playwright. `browser_close` would close the whole connection and the person's page. */
+/** Answered here, never by Playwright. */
 export function answeredLocally(name) {
   if (WITHHELD.has(name)) return refused(`${name} is not available in Gugu's browser.`);
-  if (name === 'browser_close') return { content: [{ type: 'text', text: 'The tab stays open in the task so the person can see it; nothing was closed.' }] };
   return null;
 }
+
+/** Gugu App interface that lets a lease close the page it lent (`lease.close({ page: true })`). */
+export const CLOSE_PAGE_API_VERSION = 77;
 
 /** Playwright asks for the client's roots: files the agent names land in the task's working copy. */
 function toolsClient(root) {
@@ -70,7 +73,7 @@ export async function checkFileArguments(args, roots) {
   if (typeof args?.filename === 'string') await inside(args.filename);
 }
 
-class TaskBrowser {
+export class TaskBrowser {
   constructor({ playwright, pages, feedbackViews, sessionId, workspace, outputDir, log, onGone }) {
     Object.assign(this, { playwright, pages, feedbackViews, sessionId, workspace, outputDir, log, onGone });
     this.connecting = null;
@@ -129,8 +132,19 @@ class TaskBrowser {
     this.onGone();
     await this.client?.close().catch(() => undefined);
     await this.server?.close().catch(() => undefined);
-    // The person's page stays: releasing the lease hands it back, it does not close it.
+    // Releasing the lease hands the page back; it stays open for the person.
     await this.lease?.close().catch(() => undefined);
+  }
+
+  /** `browser_close`: end this connection and close the page itself. Must run inside the tool call. */
+  async closePage() {
+    const lease = this.connecting ? await this.connecting.then(() => this.lease, () => null) : null;
+    if (!lease) { await this.close(); return false; }
+    // Detach Playwright first so the page closing is not read as a crash; then close the page through the lease.
+    this.lease = null;
+    await this.close();
+    await lease.close({ page: true });
+    return true;
   }
 }
 
@@ -177,6 +191,7 @@ export function createBrowserUse({ playwright, gugu, dataDir, settings, log }) {
     if (signal?.aborted) return refused('This browser action was cancelled with the Agent turn.');
     const local = answeredLocally(params.name);
     if (local) return local;
+    if (params.name === 'browser_close') return closePage(sessionId, meta);
     const workspace = typeof meta['gugu/workspace'] === 'string' && meta['gugu/workspace'] ? meta['gugu/workspace'] : null;
     return gugu.withCall(meta, async () => {
       const browser = browserOf(sessionId, workspace);
@@ -195,6 +210,22 @@ export function createBrowserUse({ playwright, gugu, dataDir, settings, log }) {
       } catch (error) {
         log({ sessionId, tool: params.name, error: error instanceof Error ? error.message : String(error) }, 'browser tool failed');
         return refused(`The browser tool could not run: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    });
+  }
+
+  async function closePage(sessionId, meta) {
+    if (!(gugu.apiVersion >= CLOSE_PAGE_API_VERSION)) {
+      return refused('This Gugu version cannot close the page from Browser Use. Update Gugu; the person can close the tab.');
+    }
+    return gugu.withCall(meta, async () => {
+      const browser = browsers.get(sessionId);
+      try {
+        const closed = browser ? await browser.closePage() : false;
+        return { content: [{ type: 'text', text: closed ? 'Closed the page.' : 'No page is open in this task.' }] };
+      } catch (error) {
+        log({ sessionId, tool: 'browser_close', error: error instanceof Error ? error.message : String(error) }, 'browser tool failed');
+        return refused(`The page could not be closed: ${error instanceof Error ? error.message : String(error)}`);
       }
     });
   }

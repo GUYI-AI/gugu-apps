@@ -1,3 +1,1 @@
-Requires Gugu App interface 58, matching the released Beta used to verify pointer, click and operation feedback. This replaces withdrawn 0.4.1; earlier clients continue to receive the compatible 0.4.0 release.
-
-The browser tools and feedback implementation are unchanged from 0.4.1.
+`browser_close` closes the agent's page (its tab) instead of answering that nothing was closed. It needs Gugu App interface 77; an older Gugu says so and leaves the page open. Other browser tools are unchanged.

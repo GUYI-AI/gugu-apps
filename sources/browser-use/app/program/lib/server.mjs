@@ -180581,9 +180581,9 @@ function agentVisibleTools(tools2) {
 var refused = (text2) => ({ content: [{ type: "text", text: text2 }], isError: true });
 function answeredLocally(name) {
   if (WITHHELD.has(name)) return refused(`${name} is not available in Gugu's browser.`);
-  if (name === "browser_close") return { content: [{ type: "text", text: "The tab stays open in the task so the person can see it; nothing was closed." }] };
   return null;
 }
+var CLOSE_PAGE_API_VERSION = 77;
 function toolsClient(root) {
   const client = new Client({ name: "gugu-browser-use", version: "1.0.0" }, { capabilities: { roots: {} } });
   client.setRequestHandler(ListRootsRequestSchema, () => ({ roots: [{ uri: pathToFileURL(root).href, name: "task workspace" }] }));
@@ -180668,6 +180668,18 @@ var TaskBrowser = class {
     await this.server?.close().catch(() => void 0);
     await this.lease?.close().catch(() => void 0);
   }
+  /** `browser_close`: end this connection and close the page itself. Must run inside the tool call. */
+  async closePage() {
+    const lease = this.connecting ? await this.connecting.then(() => this.lease, () => null) : null;
+    if (!lease) {
+      await this.close();
+      return false;
+    }
+    this.lease = null;
+    await this.close();
+    await lease.close({ page: true });
+    return true;
+  }
 };
 function createBrowserUse({ playwright: playwright3, gugu, dataDir, settings, log: log3 }) {
   const browsers = /* @__PURE__ */ new Map();
@@ -180721,6 +180733,7 @@ function createBrowserUse({ playwright: playwright3, gugu, dataDir, settings, lo
     if (signal?.aborted) return refused("This browser action was cancelled with the Agent turn.");
     const local = answeredLocally(params2.name);
     if (local) return local;
+    if (params2.name === "browser_close") return closePage(sessionId, meta2);
     const workspace = typeof meta2["gugu/workspace"] === "string" && meta2["gugu/workspace"] ? meta2["gugu/workspace"] : null;
     return gugu.withCall(meta2, async () => {
       const browser = browserOf(sessionId, workspace);
@@ -180740,6 +180753,21 @@ function createBrowserUse({ playwright: playwright3, gugu, dataDir, settings, lo
       } catch (error2) {
         log3({ sessionId, tool: params2.name, error: error2 instanceof Error ? error2.message : String(error2) }, "browser tool failed");
         return refused(`The browser tool could not run: ${error2 instanceof Error ? error2.message : String(error2)}`);
+      }
+    });
+  }
+  async function closePage(sessionId, meta2) {
+    if (!(gugu.apiVersion >= CLOSE_PAGE_API_VERSION)) {
+      return refused("This Gugu version cannot close the page from Browser Use. Update Gugu; the person can close the tab.");
+    }
+    return gugu.withCall(meta2, async () => {
+      const browser = browsers.get(sessionId);
+      try {
+        const closed = browser ? await browser.closePage() : false;
+        return { content: [{ type: "text", text: closed ? "Closed the page." : "No page is open in this task." }] };
+      } catch (error2) {
+        log3({ sessionId, tool: "browser_close", error: error2 instanceof Error ? error2.message : String(error2) }, "browser tool failed");
+        return refused(`The page could not be closed: ${error2 instanceof Error ? error2.message : String(error2)}`);
       }
     });
   }
