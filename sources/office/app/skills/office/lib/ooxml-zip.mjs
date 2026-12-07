@@ -24,15 +24,21 @@ export function entryBytes(zip, name) {
   return entry ? inflateEntry(zip, entry, name) : null
 }
 
-/** An entry's bytes, inflated — to no more than the size its zip says (ooxml-read.js sizeLie). */
+/**
+ * An entry's bytes, inflated — to no more than the size its zip says (ooxml-read.js sizeLie) and no more than
+ * MAX_PART_BYTES whatever it honestly declares (tooBig), the same ceiling the page reader holds a part to.
+ */
 export function inflateEntry(zip, entry, name) {
   const data = zip.buf.subarray(entry.dataStart, entry.dataStart + entry.compressedSize)
-  if (entry.method === 0) return Buffer.from(data)
+  if (entry.method === 0) {
+    if (data.length > read.MAX_PART_BYTES) throw read.tooBig(name, read.MAX_PART_BYTES)
+    return Buffer.from(data)
+  }
   if (entry.method !== 8) throw new OoxmlError(`${name} uses a compression this script does not read (method ${entry.method})`)
   try {
-    return inflateRawSync(data, { maxOutputLength: Math.max(1, entry.size) })
+    return inflateRawSync(data, { maxOutputLength: Math.min(Math.max(1, entry.size), read.MAX_PART_BYTES) })
   } catch (error) {
-    if (error?.code === 'ERR_BUFFER_TOO_LARGE') throw read.sizeLie(name, entry.size)
+    if (error?.code === 'ERR_BUFFER_TOO_LARGE') throw entry.size > read.MAX_PART_BYTES ? read.tooBig(name, read.MAX_PART_BYTES) : read.sizeLie(name, entry.size)
     throw error
   }
 }

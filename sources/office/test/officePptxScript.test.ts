@@ -446,6 +446,16 @@ describe('pptx-ooxml', () => {
     expect(ooxml.entryText(ooxml.readZip(forged(Buffer.byteLength(text, 'utf8'))), 'ppt/slides/slide1.xml')).toBe(text)
   })
 
+  // A part honest about its size but larger than the page opens is refused as too large, not as a lie: the absolute
+  // ceiling (128 MiB per part = 134217728, aligned with gugu DocumentPreviewContent XLSX_ZIP_LIMITS) bounds inflation
+  // even when the zip's number is truthful. Zeros deflate ~1000:1, so a 128 MiB+ part is a few KB on disk here.
+  test('S7 an entry honestly larger than the page opens: refused as too large, not forged', () => {
+    const huge = Buffer.alloc(134217728 + 1)
+    const bomb = ooxml.rewriteZip(ooxml.readZip(fixture), new Map([['ppt/slides/slide1.xml', huge]]))
+    const tooBig = /^ppt\/slides\/slide1\.xml unpacks to more than the 134217728 bytes this page opens: the file is too large$/
+    expect(() => ooxml.entryText(ooxml.readZip(bomb), 'ppt/slides/slide1.xml')).toThrow(tooBig)
+  })
+
   test('S2 a streamed package (every entry with a data descriptor): records not changed are copied whole, descriptor and all', () => {
     expect(ooxml.readZip(streamed).entries.every((e) => (e.flags & 8) === 8)).toBe(true) // the fixture is what it says
     const { xml } = ooxml.locate(ooxml.readZip(streamed), { slide: 1, shape: '3' })

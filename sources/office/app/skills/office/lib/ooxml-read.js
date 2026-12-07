@@ -86,6 +86,18 @@ function readZipOrThrow(buf) {
 export const sizeLie = (name, size) => new OoxmlError(`${name} unpacks to more than the ${size} bytes its zip says: the file is damaged or forged`)
 
 /**
+ * Absolute ceilings on what a chat file is let unpack here, whatever its zip honestly declares: a part made of, say, an
+ * honest 1 GiB of deflate (a few KB on the wire) would otherwise inflate in full and take the App page's webview down.
+ * Aligned with gugu's own preview, apps/desktop/src/components/chat/DocumentPreviewContent.tsx (XLSX_ZIP_LIMITS:
+ * 128 MiB per part, 256 MiB across one file) — the numbers live in two repos and share no constant, so keep them in step.
+ */
+export const MAX_PART_BYTES = 128 * 1024 * 1024
+export const MAX_OPEN_BYTES = 256 * 1024 * 1024
+
+/** A part honest about its size but larger than this page opens (not a lie — just too big): refused, said as such. */
+export const tooBig = (name, size) => new OoxmlError(`${name} unpacks to more than the ${size} bytes this page opens: the file is too large`)
+
+/**
  * A zip entry's name as the part's name, the one relationships use: an entry written with backslashes
  * (xl\workbook.xml, ppt\slides\slide1.xml — Excel and PowerPoint open those) answers to its forward-slash name. One
  * rule for the page (openParts) and the scripts (ooxml-zip.mjs, xlsx-ooxml.mjs); written back, an entry keeps the
@@ -114,13 +126,21 @@ export function openParts(bytes) {
   const zip = readZip(bytes)
   const byName = new Map(zip.entries.map((e) => [partName(e.name), e]))
   const inflated = new Map()
+  // Real bytes unpacked across this one open, held under MAX_OPEN_BYTES: a part is inflated once (cached), so each
+  // counts once; a workbook inflates its sheets as they are shown, and the running total holds across them.
+  const budget = { used: 0 }
   const bytesOf = (name) => {
     const e = byName.get(name)
     if (!e) return Promise.resolve(null)
     if (!inflated.has(name)) {
       const data = zip.buf.subarray(e.dataStart, e.dataStart + e.compressedSize)
-      if (e.method === 0) inflated.set(name, Promise.resolve(data))
-      else if (e.method === 8) inflated.set(name, inflateRaw(data, e.size, name))
+      if (e.method === 0) {
+        if (data.length > MAX_PART_BYTES) return Promise.reject(tooBig(name, MAX_PART_BYTES))
+        budget.used += data.length
+        if (budget.used > MAX_OPEN_BYTES) return Promise.reject(tooBig(name, MAX_OPEN_BYTES))
+        inflated.set(name, Promise.resolve(data))
+      }
+      else if (e.method === 8) inflated.set(name, inflateRaw(data, Math.min(e.size, MAX_PART_BYTES), e.size, name, budget))
       else return Promise.reject(new OoxmlError(`${name} uses a compression this page does not read (method ${e.method})`))
     }
     return inflated.get(name)
@@ -143,8 +163,13 @@ export function openParts(bytes) {
  */
 const INFLATE_SLICE = 16384
 
-/** Raw deflate data inflated through DecompressionStream, fed as it is read (INFLATE_SLICE) — `limit` bytes at most. */
-async function inflateRaw(data, limit, name) {
+/**
+ * Raw deflate data inflated through DecompressionStream, fed as it is read (INFLATE_SLICE). Stopped at `limit` bytes —
+ * min(the zip's declared size, MAX_PART_BYTES) — with `budget` holding the running total across the whole open. `declared`
+ * is the zip's own number, so a part that unpacks past it (a size lie) is told apart from an honest part that is simply
+ * larger than this page opens, and each is refused as what it is.
+ */
+async function inflateRaw(data, limit, declared, name, budget) {
   let fed = 0
   const reader = new ReadableStream(
     {
@@ -163,9 +188,14 @@ async function inflateRaw(data, limit, name) {
   for (let read = await reader.read(); !read.done; read = await reader.read()) {
     chunks.push(read.value)
     size += read.value.length
+    budget.used += read.value.length
     if (size > limit) {
       reader.cancel()
-      throw sizeLie(name, limit)
+      throw size > declared ? sizeLie(name, declared) : tooBig(name, MAX_PART_BYTES)
+    }
+    if (budget.used > MAX_OPEN_BYTES) {
+      reader.cancel()
+      throw tooBig(name, MAX_OPEN_BYTES)
     }
   }
   const out = new Uint8Array(size)
