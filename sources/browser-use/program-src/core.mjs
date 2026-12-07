@@ -15,7 +15,7 @@ import { createBrowserFeedbackViews } from './feedback-view.mjs';
  *
  * - **which page**: the task's page from `gugu.pages.acquire()` (a lease, never a debugging port or a browser of its own);
  * - **one Playwright per task**: its state (snapshot refs, current page) belongs to one session, never shared;
- * - **closing**: `browser_close` closes the task's page (its tab) through the lease (App interface 77);
+ * - **closing**: `browser_close` closes the task's page (its tab) through the lease (App interface 78);
  *   tools that reach beyond that page are withheld.
  */
 
@@ -49,7 +49,7 @@ export function answeredLocally(name) {
 }
 
 /** Gugu App interface that lets a lease close the page it lent (`lease.close({ page: true })`). */
-export const CLOSE_PAGE_API_VERSION = 77;
+export const CLOSE_PAGE_API_VERSION = 78;
 
 /** Playwright asks for the client's roots: files the agent names land in the task's working copy. */
 function toolsClient(root) {

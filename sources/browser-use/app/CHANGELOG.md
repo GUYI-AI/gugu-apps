@@ -2,7 +2,7 @@
 
 ## 0.4.3
 
-- `browser_close` closes the task's page (its tab) through `lease.close({ page: true })` (App interface 77). On an older Gugu it is refused with a reason instead of reporting success.
+- `browser_close` closes the task's page (its tab) through `lease.close({ page: true })` (App interface 78). On an older Gugu it is refused with a reason instead of reporting success.
 
 ## 0.4.0 (unreleased)
 

@@ -10,7 +10,7 @@ const text = result => result.content.map(block => block.text).join('');
 
 test('browser_close closes the task page through its lease, inside the tool call', async () => {
   const calls = [], order = [];
-  const use = browserUse(77, calls);
+  const use = browserUse(78, calls);
   const lease = { close: async options => { order.push(options?.page ? 'close-page' : 'release'); } };
   const browser = new TaskBrowser({ pages: {}, feedbackViews: {}, sessionId: 'owned-session', log() {},
     onGone: () => { order.push('gone'); use.browsers.delete('owned-session'); } });
@@ -29,14 +29,14 @@ test('browser_close closes the task page through its lease, inside the tool call
 
 test('browser_close with no page says so and closes nothing', async () => {
   const calls = [];
-  const result = await browserUse(77, calls).callTool({ name: 'browser_close', arguments: {}, _meta: meta });
+  const result = await browserUse(78, calls).callTool({ name: 'browser_close', arguments: {}, _meta: meta });
   assert.equal(text(result), 'No page is open in this task.');
   assert.deepEqual(calls, ['call']);
 });
 
-test('browser_close on a host older than App interface 77 is refused instead of pretending', async () => {
+test('browser_close on a host older than App interface 78 is refused instead of pretending', async () => {
   const calls = [];
-  const result = await browserUse(76, calls).callTool({ name: 'browser_close', arguments: {}, _meta: meta });
+  const result = await browserUse(77, calls).callTool({ name: 'browser_close', arguments: {}, _meta: meta });
   assert.equal(result.isError, true);
   assert.match(text(result), /Update Gugu/);
   assert.deepEqual(calls, []);

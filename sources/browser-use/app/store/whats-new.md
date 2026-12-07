@@ -1,1 +1,1 @@
-`browser_close` closes the agent's page (its tab) instead of answering that nothing was closed. It needs Gugu App interface 77; an older Gugu says so and leaves the page open. Other browser tools are unchanged.
+`browser_close` closes the agent's page (its tab) instead of answering that nothing was closed. It needs Gugu App interface 78; an older Gugu says so and leaves the page open. Other browser tools are unchanged.

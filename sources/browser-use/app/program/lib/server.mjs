@@ -180583,7 +180583,7 @@ function answeredLocally(name) {
   if (WITHHELD.has(name)) return refused(`${name} is not available in Gugu's browser.`);
   return null;
 }
-var CLOSE_PAGE_API_VERSION = 77;
+var CLOSE_PAGE_API_VERSION = 78;
 function toolsClient(root) {
   const client = new Client({ name: "gugu-browser-use", version: "1.0.0" }, { capabilities: { roots: {} } });
   client.setRequestHandler(ListRootsRequestSchema, () => ({ roots: [{ uri: pathToFileURL(root).href, name: "task workspace" }] }));
