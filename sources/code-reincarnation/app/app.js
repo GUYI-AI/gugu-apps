@@ -13,6 +13,9 @@ import { f, me, myName, $, html, render } from '/_gugu/1/glue.js'
 // Data (maps keyed by id): { categories: {key: {name, order, skill: {folder, name}, hidden}}, cards: {id: card},
 // people: {id: {name}} }. A card: { id, title, category, signal, status, owner, createdBy, location: [{file, line,
 // symbol}], sections: [{label, md}], evidence, introducedBy, decisions: {userId: {choice, name, at}}, closed }.
+// Closed cards (已超度) may sit in a second chat file, named by `archive: {folder, name}` with the same `cards` shape, so
+// the data file stays small enough to open. It is read when 已超度 is first opened, the way a category's 说明 is read
+// (the folder listed afresh, then gugu.files.open); until then that tab shows no count.
 
 const SKILLS = '代码问题/skills'
 const STATUS = { new: '未处理', proposed: '未处理', stale: '失效', doing: '在做', closed: '已超度', wontfix: '不做' }
@@ -26,7 +29,9 @@ const FILTERS = [
 const CHOICE = { do: '做', skip: '不做' }
 const SIGNAL = { knip: '工具信号 · knip', depcruise: '工具信号 · 依赖环', agent: '语义扫描', report: '报告' }
 
-const cards = () => Object.values(f.data.cards ?? {})
+let archive = null      // { handle, cards } once 已超度 was opened and data.archive names a file
+const cards = () => [...Object.values(f.data.cards ?? {}), ...Object.values(archive?.cards ?? {})]
+const cardOf = (id) => f.data.cards?.[id] ?? archive?.cards?.[id]
 const categoryList = () => Object.entries(f.data.categories ?? {}).map(([key, c]) => ({ key, ...c })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 const visible = () => categoryList().filter((c) => !c.hidden)
 const inFilter = (c, key) => FILTERS.find(([k]) => k === key)[2](c)
@@ -88,7 +93,7 @@ function cardList() {
   const list = pool.filter((c) => inFilter(c, filter)).sort((a, b) => a.id.localeCompare(b.id))
   return html`<header class="list-head"><h2>${f.data.categories?.[category]?.name ?? ''}</h2>
     <div role="tablist" aria-label="状态">${FILTERS.map(([key, label]) =>
-      html`<button role="tab" data-filter=${key} aria-selected=${String(filter === key)}>${label} <small>${pool.filter((c) => inFilter(c, key)).length}</small></button>`)}</div></header>
+      html`<button role="tab" data-filter=${key} aria-selected=${String(filter === key)}>${label} <small>${key === 'closed' && f.data.archive && !archive?.handle ? '' : pool.filter((c) => inFilter(c, key)).length}</small></button>`)}</div></header>
   ${list.length ? html`<ul class="rows">${list.map((c) => {
     const who = c.owner ?? c.createdBy
     return html`<li data-key=${c.id}><button class="row" data-card=${c.id} aria-current=${String(chosen === c.id)}>
@@ -100,7 +105,7 @@ function cardList() {
 // ── right: the chosen card ──
 const sectionText = new Map()   // "<card>#<n>" -> markdown, drawn after render by gugu.markdown()
 function detail() {
-  const c = chosen && f.data.cards[chosen]
+  const c = chosen && cardOf(chosen)
   if (!c) return html`<gugu-empty icon="mouse-pointer-click"><strong>选一张卡看详情</strong></gugu-empty>`
   const mine = c.decisions?.[me]?.choice
   return html`${wide ? '' : html`<button class="back" data-back><gugu-icon name="chevron-left"></gugu-icon> 返回列表</button>`}
@@ -131,14 +136,28 @@ function drawText() {
 // hiding; also where a new category is made. Plain DOM this page owns: an editor in it must survive re-renders. ──
 // The skills folder is listed afresh each time a description is looked up (a dozen small entries): what the loop or
 // another computer put there since is always seen. No cache, so nothing to go stale.
-async function skillEntry(name) {
+async function folderEntry(folder, name) {
   try {
-    const entries = await window.gugu.files.list({ ...place, folder: SKILLS })
+    const entries = await window.gugu.files.list({ ...place, folder })
     return entries.find((e) => e.name === name) ?? null
   } catch (error) {
-    if (error.code !== 'not-found') window.gugu.reportError(`读不到 ${SKILLS}：${error.message ?? error}`)
+    if (error.code !== 'not-found') window.gugu.reportError(`读不到 ${folder}：${error.message ?? error}`)
     return null
   }
+}
+const skillEntry = (name) => folderEntry(SKILLS, name)
+// 已超度 opened: the archive the data file names, once; it follows its own changes like a 说明 does.
+async function openArchive() {
+  const where = f.data.archive
+  if (!where || archive) return
+  archive = { handle: null, cards: {} }
+  const entry = await folderEntry(where.folder, where.name)
+  if (!entry) { window.gugu.reportError(`找不到已超度卡的归档 ${where.folder}/${where.name}`); return }
+  try {
+    archive.handle = await window.gugu.files.open(entry)
+    const read = () => { archive.cards = archive.handle.data.cards ?? {}; draw() }
+    read(); archive.handle.onChange(read)
+  } catch (error) { window.gugu.reportError(`打不开已超度卡的归档：${error.message ?? error}`) }
 }
 let panel = null            // the configuration shown in the right column: { key, handle, view }
 function closeConfig() {
@@ -262,7 +281,7 @@ new ResizeObserver(() => {
 }).observe(app)
 function draw() {
   if (!category || !f.data.categories?.[category] || f.data.categories[category].hidden) category = visible()[0]?.key ?? null
-  if (chosen && (!f.data.cards[chosen] || f.data.cards[chosen].category !== category)) chosen = null
+  if (chosen && cardOf(chosen)?.category !== category) chosen = null
   if (!chosen && wide) chosen = cards().filter((c) => c.category === category && inFilter(c, filter)).sort((a, b) => a.id.localeCompare(b.id))[0]?.id ?? null
   app.dataset.layout = wide ? 'three' : chosen || config ? 'detail' : 'list'
   app.dataset.pane = config ? 'config' : 'card'   // ❌ not data-config: that attribute marks the gear buttons
@@ -283,7 +302,7 @@ $('#shared').addEventListener('click', (e) => {
   const un = t.closest('[data-unhide]')
   if (un) { f.data.categories[un.dataset.unhide].hidden = false; return }
   const fl = t.closest('[data-filter]')
-  if (fl) { filter = fl.dataset.filter; chosen = null; return draw() }
+  if (fl) { filter = fl.dataset.filter; chosen = null; if (filter === 'closed') openArchive(); return draw() }
   const row = t.closest('[data-card]')
   if (row) { chosen = row.dataset.card; if (config) return closeConfig(); draw(); if (!wide) window.scrollTo(0, 0); return }
   if (t.closest('[data-back]')) { chosen = null; return draw() }
