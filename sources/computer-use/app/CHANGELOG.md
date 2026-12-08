@@ -2,7 +2,7 @@
 
 ## 0.5.4
 
-- A window picture watched from another computer, or in the small window while this App's page is off screen, keeps updating while someone looks at it, so clicks and typing on it are accepted. Before, it stopped changing after the agent's last action, and input on a picture older than 15 seconds was refused as stale. A capture asked for within the capture interval now runs when the interval ends instead of being dropped.
+- A window picture watched from another computer, or in the small window while this App's page is off screen, keeps updating while someone looks at it, so typing on it is accepted. Clicks from another computer are still refused by the native driver; a driver fix follows. Before, it stopped changing after the agent's last action, and input on a picture older than 15 seconds was refused as stale. A capture asked for within the capture interval now runs when the interval ends instead of being dropped.
 - Needs a Gugu that asks for the next picture after each one is shown. With an older Gugu the picture behaves as before.
 - Chinese text says 智能体 instead of "agent".
 
