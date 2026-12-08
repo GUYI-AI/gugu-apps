@@ -95,10 +95,10 @@ test('maintenance is recognised by method and shape, never by an App-supplied sc
   assert.equal(isMaintenance('Emulation.setEmulatedMedia', { media: 'print', features: [] }), false);
 });
 
-test('tool policy: run-code and tabs withheld, close answered locally, files stay in the task folder', async () => {
+test('tool policy: run-code and tabs withheld, close goes to the page, files stay in the task folder', async () => {
   assert.deepEqual(agentVisibleTools([{ name: 'browser_click' }, { name: 'browser_tabs' }, { name: 'browser_run_code_unsafe' }]).map((t) => t.name), ['browser_click']);
   assert.equal(answeredLocally('browser_run_code_unsafe').isError, true);
-  assert.match(answeredLocally('browser_close').content[0].text, /nothing was closed/);
+  assert.equal(answeredLocally('browser_close'), null);
   assert.equal(answeredLocally('browser_click'), null);
   await checkFileArguments({ filename: 'shot.png', paths: ['a/b.txt'] }, ['/work', '/out']);
   await assert.rejects(checkFileArguments({ paths: ['/etc/passwd'] }, ['/work', '/out']), /outside this task's working folder/);
