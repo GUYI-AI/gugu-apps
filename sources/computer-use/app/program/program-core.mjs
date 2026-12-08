@@ -19429,6 +19429,8 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
     detached(() => attempt(() => state.source.present(value)));
   };
   const retire = (state) => {
+    clearTimeout(state.later);
+    state.later = null;
     clearPresentation(state);
     state.abort.abort();
     state.input?.close();
@@ -19567,7 +19569,14 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
   async function capture(state) {
     if (!valid(state) || !state.source || !state.target) return;
     if (state.capture) return state.capture;
-    if (now() - state.lastAt < Math.max(500, state.took)) return;
+    const wait = Math.max(500, state.took) - (now() - state.lastAt);
+    if (wait > 0) {
+      state.later ??= setTimeout(() => {
+        state.later = null;
+        detached(() => capture(state)).catch(report);
+      }, wait);
+      return;
+    }
     const target = { ...state.target }, epoch = state.epoch, caller = state.caller, owner = state.owner;
     const stopped = control?.stoppedFor(target.pid);
     if (stopped) {

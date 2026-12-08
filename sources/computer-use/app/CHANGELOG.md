@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.4
+
+- A window picture watched from another computer, or in the small window while this App's page is off screen, keeps updating while someone looks at it, so clicks and typing on it are accepted. Before, it stopped changing after the agent's last action, and input on a picture older than 15 seconds was refused as stale. A capture asked for within the capture interval now runs when the interval ends instead of being dropped.
+- Needs a Gugu that asks for the next picture after each one is shown. With an older Gugu the picture behaves as before.
+- Chinese text says 智能体 instead of "agent".
+
 ## 0.5.3
 
 - The agent's name on the 「正在操作」 bar over an operated window is clickable (hand cursor, underline on hover; the bar looks the same): it brings Gugu forward and opens the session the agent works in, or its private chat when that session is not on this computer. The rest of the window stays usable as before.
