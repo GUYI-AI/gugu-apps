@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4
+- Closed cards can live in a second chat file named by `archive: { folder, name }` in the data file. It is read
+  when 已超度 is first opened (the folder listed afresh, then `gugu.files.open`, as a category's description is read),
+  and followed for changes; until then the 已超度 tab shows no count.
+
 ## 0.3.3
 - A category's configuration takes the right column in place of the card (no overlay); closing it or picking a card
   brings the card back. Its header no longer repeats the category name.
