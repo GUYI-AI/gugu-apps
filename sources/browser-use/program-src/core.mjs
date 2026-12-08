@@ -36,8 +36,20 @@ const WITHHELD = new Set(['browser_run_code_unsafe', 'browser_tabs']);
 
 const TOOL_TIMEOUT_MS = 120_000;
 
+/** Gugu App interface that lends a named browser tab of the task (`gugu.pages.acquire({ tab })`). */
+export const TAB_API_VERSION = 79;
+
+/**
+ * Every tool may name the task's browser tab to act on: a `tab_id` from Gugu's own `session_list_tabs`.
+ * Browser Use keeps no tab list and no switching of its own; the host lends that tab of this task, or refuses.
+ */
+const TAB_ID = Object.freeze({ type: 'string', description: "A browser tab of this task to act on, as session_list_tabs gives its tab_id (a page a site opened in a new tab is one). Omit it to stay on the page you are on." });
+
 export function agentVisibleTools(tools) {
-  return tools.filter((tool) => !WITHHELD.has(tool.name));
+  return tools.filter((tool) => !WITHHELD.has(tool.name)).map((tool) => ({
+    ...tool,
+    inputSchema: { ...tool.inputSchema, properties: { ...(tool.inputSchema?.properties ?? {}), tab_id: TAB_ID } },
+  }));
 }
 
 const refused = (text) => ({ content: [{ type: 'text', text }], isError: true });
@@ -74,8 +86,8 @@ export async function checkFileArguments(args, roots) {
 }
 
 export class TaskBrowser {
-  constructor({ playwright, pages, feedbackViews, sessionId, workspace, outputDir, log, onGone }) {
-    Object.assign(this, { playwright, pages, feedbackViews, sessionId, workspace, outputDir, log, onGone });
+  constructor({ playwright, pages, feedbackViews, sessionId, workspace, outputDir, log, onGone, tab }) {
+    Object.assign(this, { playwright, pages, feedbackViews, sessionId, workspace, outputDir, log, onGone, tab });
     this.connecting = null;
     this.lease = null;
     this.server = null;
@@ -92,7 +104,8 @@ export class TaskBrowser {
 
   async open(initialUrl) {
     await mkdir(this.outputDir, { recursive: true });
-    const lease = await this.pages.acquire(initialUrl ? { url: initialUrl } : {});
+    // A named tab is lent as it is; the tool itself then navigates it if it was asked to.
+    const lease = await this.pages.acquire(this.tab ? { tab: this.tab } : initialUrl ? { url: initialUrl } : {});
     this.lease = lease;
     this.feedback = this.feedbackViews.attach(lease);
     const observedLease = { ...lease, send: (method, params = {}, sessionId) => {
@@ -172,10 +185,15 @@ export function createBrowserUse({ playwright, gugu, dataDir, settings, log }) {
     return schemas;
   }
 
-  function browserOf(sessionId, workspace) {
+  /** The task's connection; naming another tab hands the current page back (it stays open) and borrows that one. */
+  async function browserOf(sessionId, workspace, tab) {
     let browser = browsers.get(sessionId);
+    if (browser && tab !== undefined && browser.tab !== tab) {
+      await browser.close();
+      browser = undefined;
+    }
     if (!browser) {
-      const created = new TaskBrowser({ playwright, pages: gugu.pages, feedbackViews, sessionId, workspace, log,
+      const created = new TaskBrowser({ playwright, pages: gugu.pages, feedbackViews, sessionId, workspace, log, tab,
         outputDir: path.join(dataDir, 'sessions', sessionId.replace(/[^\w.-]/g, '_')),
         onGone: () => { if (browsers.get(sessionId) === created) browsers.delete(sessionId); } });
       browsers.set(sessionId, created);
@@ -191,21 +209,26 @@ export function createBrowserUse({ playwright, gugu, dataDir, settings, log }) {
     if (signal?.aborted) return refused('This browser action was cancelled with the Agent turn.');
     const local = answeredLocally(params.name);
     if (local) return local;
-    if (params.name === 'browser_close') return closePage(sessionId, meta);
+    const { tab_id: tab, ...args } = params.arguments ?? {};
+    if (tab !== undefined && (typeof tab !== 'string' || !tab)) return refused('tab_id must be a tab_id from session_list_tabs.');
+    if (tab !== undefined && !(gugu.apiVersion >= TAB_API_VERSION)) {
+      return refused('This Gugu version cannot lend a named tab to Browser Use. Update Gugu; without tab_id the tools act on the page you are on.');
+    }
+    if (params.name === 'browser_close') return closePage(sessionId, meta, tab);
     const workspace = typeof meta['gugu/workspace'] === 'string' && meta['gugu/workspace'] ? meta['gugu/workspace'] : null;
     return gugu.withCall(meta, async () => {
-      const browser = browserOf(sessionId, workspace);
+      const browser = await browserOf(sessionId, workspace, tab);
       try {
-        await checkFileArguments(params.arguments, [workspace ?? browser.outputDir, browser.outputDir]);
+        await checkFileArguments(args, [workspace ?? browser.outputDir, browser.outputDir]);
         // The App's default startUrl is about:blank, not an instruction to navigate on reconnect.
-        const navigate = params.name === 'browser_navigate' && typeof params.arguments?.url === 'string' ? params.arguments.url : undefined;
+        const navigate = params.name === 'browser_navigate' && typeof args.url === 'string' ? args.url : undefined;
         const start = typeof settings.startUrl === 'string' && settings.startUrl !== 'about:blank' ? settings.startUrl : undefined;
         const client = await browser.connect(navigate ?? start);
         signal?.throwIfAborted();
         const activity = Symbol(params.name);
         browser.feedback?.activity('正在操作网页', 'running', activity);
         try {
-          return await client.callTool({ name: params.name, arguments: params.arguments }, undefined, { signal, timeout: TOOL_TIMEOUT_MS });
+          return await client.callTool({ name: params.name, arguments: args }, undefined, { signal, timeout: TOOL_TIMEOUT_MS });
         } finally { browser.feedback?.activity(null, undefined, activity); }
       } catch (error) {
         log({ sessionId, tool: params.name, error: error instanceof Error ? error.message : String(error) }, 'browser tool failed');
@@ -214,13 +237,15 @@ export function createBrowserUse({ playwright, gugu, dataDir, settings, log }) {
     });
   }
 
-  async function closePage(sessionId, meta) {
+  async function closePage(sessionId, meta, tab) {
     if (!(gugu.apiVersion >= CLOSE_PAGE_API_VERSION)) {
       return refused('This Gugu version cannot close the page from Browser Use. Update Gugu; the person can close the tab.');
     }
     return gugu.withCall(meta, async () => {
-      const browser = browsers.get(sessionId);
       try {
+        // A named tab is borrowed first, so that tab is the one closed.
+        if (tab !== undefined) await (await browserOf(sessionId, null, tab)).connect();
+        const browser = browsers.get(sessionId);
         const closed = browser ? await browser.closePage() : false;
         return { content: [{ type: 'text', text: closed ? 'Closed the page.' : 'No page is open in this task.' }] };
       } catch (error) {

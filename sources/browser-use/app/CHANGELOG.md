@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4
+
+- Every tool takes an optional `tab_id`: a browser tab of this task as `session_list_tabs` lists it. Browser Use hands its current page back (it stays open) and borrows that tab through `gugu.pages.acquire({ tab })` (App interface 79). This is how an agent follows a page a site opened in a new tab. On an older Gugu a `tab_id` is refused with a reason; without one nothing changes.
+
 ## 0.4.3
 
 - `browser_close` closes the task's page (its tab) through `lease.close({ page: true })` (App interface 78). On an older Gugu it is refused with a reason instead of reporting success.
