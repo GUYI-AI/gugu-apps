@@ -3,7 +3,7 @@
   "name": "Browser Use",
   "defaultLocale": "en",
   "subtitle": "Web browsing for agents",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "icon": "icon.png",
   "apiVersion": 58,
   "platforms": [
@@ -34,7 +34,7 @@
       }
     ],
     "toolsListed": true,
-    "instructions": "browser_* tools browse, click, fill and screenshot in this task's own Gugu browser page, signed in with its browser profile."
+    "instructions": "browser_* tools browse, click, fill and screenshot in this task's own Gugu browser page, signed in with its browser profile. A page a site opens in a new tab (a link, a sign-in popup) is another tab of this task: find its tab_id with session_list_tabs and pass it as tab_id to act there."
   },
   "settings": [
     {

@@ -180575,8 +180575,13 @@ var PLAYWRIGHT_CONFIG = Object.freeze({
 });
 var WITHHELD = /* @__PURE__ */ new Set(["browser_run_code_unsafe", "browser_tabs"]);
 var TOOL_TIMEOUT_MS = 12e4;
+var TAB_API_VERSION = 79;
+var TAB_ID = Object.freeze({ type: "string", description: "A browser tab of this task to act on, as session_list_tabs gives its tab_id (a page a site opened in a new tab is one). Omit it to stay on the page you are on." });
 function agentVisibleTools(tools2) {
-  return tools2.filter((tool) => !WITHHELD.has(tool.name));
+  return tools2.filter((tool) => !WITHHELD.has(tool.name)).map((tool) => ({
+    ...tool,
+    inputSchema: { ...tool.inputSchema, properties: { ...tool.inputSchema?.properties ?? {}, tab_id: TAB_ID } }
+  }));
 }
 var refused = (text2) => ({ content: [{ type: "text", text: text2 }], isError: true });
 function answeredLocally(name) {
@@ -180603,8 +180608,8 @@ async function checkFileArguments(args, roots) {
   if (typeof args?.filename === "string") await inside(args.filename);
 }
 var TaskBrowser = class {
-  constructor({ playwright: playwright3, pages, feedbackViews, sessionId, workspace, outputDir: outputDir2, log: log3, onGone }) {
-    Object.assign(this, { playwright: playwright3, pages, feedbackViews, sessionId, workspace, outputDir: outputDir2, log: log3, onGone });
+  constructor({ playwright: playwright3, pages, feedbackViews, sessionId, workspace, outputDir: outputDir2, log: log3, onGone, tab: tab2 }) {
+    Object.assign(this, { playwright: playwright3, pages, feedbackViews, sessionId, workspace, outputDir: outputDir2, log: log3, onGone, tab: tab2 });
     this.connecting = null;
     this.lease = null;
     this.server = null;
@@ -180622,7 +180627,7 @@ var TaskBrowser = class {
   }
   async open(initialUrl) {
     await mkdir(this.outputDir, { recursive: true });
-    const lease = await this.pages.acquire(initialUrl ? { url: initialUrl } : {});
+    const lease = await this.pages.acquire(this.tab ? { tab: this.tab } : initialUrl ? { url: initialUrl } : {});
     this.lease = lease;
     this.feedback = this.feedbackViews.attach(lease);
     const observedLease = { ...lease, send: (method, params2 = {}, sessionId) => {
@@ -180706,8 +180711,12 @@ function createBrowserUse({ playwright: playwright3, gugu, dataDir, settings, lo
     });
     return schemas2;
   }
-  function browserOf(sessionId, workspace) {
+  async function browserOf(sessionId, workspace, tab2) {
     let browser = browsers.get(sessionId);
+    if (browser && tab2 !== void 0 && browser.tab !== tab2) {
+      await browser.close();
+      browser = void 0;
+    }
     if (!browser) {
       const created = new TaskBrowser({
         playwright: playwright3,
@@ -180716,6 +180725,7 @@ function createBrowserUse({ playwright: playwright3, gugu, dataDir, settings, lo
         sessionId,
         workspace,
         log: log3,
+        tab: tab2,
         outputDir: path.join(dataDir, "sessions", sessionId.replace(/[^\w.-]/g, "_")),
         onGone: () => {
           if (browsers.get(sessionId) === created) browsers.delete(sessionId);
@@ -180733,20 +180743,25 @@ function createBrowserUse({ playwright: playwright3, gugu, dataDir, settings, lo
     if (signal?.aborted) return refused("This browser action was cancelled with the Agent turn.");
     const local = answeredLocally(params2.name);
     if (local) return local;
-    if (params2.name === "browser_close") return closePage(sessionId, meta2);
+    const { tab_id: tab2, ...args } = params2.arguments ?? {};
+    if (tab2 !== void 0 && (typeof tab2 !== "string" || !tab2)) return refused("tab_id must be a tab_id from session_list_tabs.");
+    if (tab2 !== void 0 && !(gugu.apiVersion >= TAB_API_VERSION)) {
+      return refused("This Gugu version cannot lend a named tab to Browser Use. Update Gugu; without tab_id the tools act on the page you are on.");
+    }
+    if (params2.name === "browser_close") return closePage(sessionId, meta2, tab2);
     const workspace = typeof meta2["gugu/workspace"] === "string" && meta2["gugu/workspace"] ? meta2["gugu/workspace"] : null;
     return gugu.withCall(meta2, async () => {
-      const browser = browserOf(sessionId, workspace);
+      const browser = await browserOf(sessionId, workspace, tab2);
       try {
-        await checkFileArguments(params2.arguments, [workspace ?? browser.outputDir, browser.outputDir]);
-        const navigate2 = params2.name === "browser_navigate" && typeof params2.arguments?.url === "string" ? params2.arguments.url : void 0;
+        await checkFileArguments(args, [workspace ?? browser.outputDir, browser.outputDir]);
+        const navigate2 = params2.name === "browser_navigate" && typeof args.url === "string" ? args.url : void 0;
         const start3 = typeof settings.startUrl === "string" && settings.startUrl !== "about:blank" ? settings.startUrl : void 0;
         const client = await browser.connect(navigate2 ?? start3);
         signal?.throwIfAborted();
         const activity = Symbol(params2.name);
         browser.feedback?.activity("\u6B63\u5728\u64CD\u4F5C\u7F51\u9875", "running", activity);
         try {
-          return await client.callTool({ name: params2.name, arguments: params2.arguments }, void 0, { signal, timeout: TOOL_TIMEOUT_MS });
+          return await client.callTool({ name: params2.name, arguments: args }, void 0, { signal, timeout: TOOL_TIMEOUT_MS });
         } finally {
           browser.feedback?.activity(null, void 0, activity);
         }
@@ -180756,13 +180771,14 @@ function createBrowserUse({ playwright: playwright3, gugu, dataDir, settings, lo
       }
     });
   }
-  async function closePage(sessionId, meta2) {
+  async function closePage(sessionId, meta2, tab2) {
     if (!(gugu.apiVersion >= CLOSE_PAGE_API_VERSION)) {
       return refused("This Gugu version cannot close the page from Browser Use. Update Gugu; the person can close the tab.");
     }
     return gugu.withCall(meta2, async () => {
-      const browser = browsers.get(sessionId);
       try {
+        if (tab2 !== void 0) await (await browserOf(sessionId, null, tab2)).connect();
+        const browser = browsers.get(sessionId);
         const closed = browser ? await browser.closePage() : false;
         return { content: [{ type: "text", text: closed ? "Closed the page." : "No page is open in this task." }] };
       } catch (error2) {
