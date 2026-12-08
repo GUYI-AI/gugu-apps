@@ -60,6 +60,7 @@ export function createComputerPreview({ projection, native, tools, control, show
     detached(() => attempt(() => state.source.present(value)));
   };
   const retire = state => {
+    clearTimeout(state.later); state.later = null;
     clearPresentation(state);
     state.abort.abort();
     state.input?.close();
@@ -149,7 +150,13 @@ export function createComputerPreview({ projection, native, tools, control, show
   async function capture(state) {
     if (!valid(state) || !state.source || !state.target) return;
     if (state.capture) return state.capture;
-    if (now() - state.lastAt < Math.max(500, state.took)) return;
+    // A capture asked for too soon is not dropped: a viewer that showed the last picture waits for this one (gugu asks
+    // after each shown picture), so it runs once the interval has passed. Requests in between are one capture.
+    const wait = Math.max(500, state.took) - (now() - state.lastAt);
+    if (wait > 0) {
+      state.later ??= setTimeout(() => { state.later = null; detached(() => capture(state)).catch(report); }, wait);
+      return;
+    }
     const target = { ...state.target }, epoch = state.epoch, caller = state.caller, owner = state.owner;
     const stopped = control?.stoppedFor(target.pid);
     if (stopped) { state.problem = line(stopped); clearPresentation(state); return; }

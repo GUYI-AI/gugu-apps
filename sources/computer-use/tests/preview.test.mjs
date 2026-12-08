@@ -75,6 +75,19 @@ test('live capture uses its own native lane, exact target and actual cursor samp
   assert.equal(f.calls.length, count);
 });
 
+test('a refresh asked for too soon runs once the capture interval has passed, and requests in between are one capture', async t => {
+  const f = fixture(); t.after(() => f.preview.dispose());
+  f.preview.begin(caller(a), 'get_window_state', {})(shot()); f.observe(); await tick();
+  await f.preview.read(a, { live: true });
+  const captures = () => f.calls.filter(value => value.name === 'get_window_state').length, before = captures();
+  // A viewer that showed the last picture asks again at once (gugu does so after each shown picture).
+  f.sources[0].driver.refresh(); f.sources[0].driver.refresh(); await tick();
+  assert.equal(captures(), before, 'not before the interval');
+  f.time(1600);
+  await new Promise(resolve => setTimeout(resolve, 600)); for (let i = 0; i < 4; i++) await tick();
+  assert.equal(captures(), before + 1, 'one deferred capture, not dropped');
+});
+
 test('live capture scale changes advance the picture coordinate revision without changing the target epoch', async t => {
   let windowWidth = 80;
   const f = fixture({ tools: { async call() {
