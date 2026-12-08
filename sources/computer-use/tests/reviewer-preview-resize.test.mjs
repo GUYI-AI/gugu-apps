@@ -11,9 +11,10 @@ test('a new picture coordinate system cannot convert an old pointer-down into a 
   const agent = 'user:33333333-3333-4333-8333-333333333333';
   let width = 800, time = 1000, driver;
   const published = [], calls = [];
-  const shot = () => ({ content: [{ type: 'image', mimeType: 'image/png',
+  // Like the real driver: a display_only read changes no snapshot and returns no capture_id.
+  const shot = (args = {}) => ({ content: [{ type: 'image', mimeType: 'image/png',
     data: PNG.sync.write(new PNG({ width, height: 400 })).toString('base64') }],
-    structuredContent: { pid: 44, window_id: 77, screenshot_width: width, screenshot_height: 400, capture_id: 'current-lane-capture' } });
+    structuredContent: { pid: 44, window_id: 77, screenshot_width: width, screenshot_height: 400, ...(args.display_only ? {} : { capture_id: 'current-lane-capture' }) } });
   const control = createComputerControl({ view: { show() {}, hide() {} } });
   const program = createComputerProgram({ specs, platform: 'darwin', control,
     protectedHost: () => ({ pids: new Set([999]), names: new Set(['gugu']) }),
@@ -21,7 +22,7 @@ test('a new picture coordinate system cannot convert an old pointer-down into a 
       async publish(frame) { published.push(frame); return published.length; }, async close() {} }; } },
     native: { dispose() {}, async callTool(name, args) { calls.push({ name, args });
       return name === 'check_permissions' ? { structuredContent: { accessibility: true, screen_recording: true } }
-        : name === 'get_window_state' ? shot() : { content: [] }; } }, log: { warn() {} } });
+        : name === 'get_window_state' ? shot(args) : { content: [] }; } }, log: { warn() {} } });
   t.after(() => program.dispose());
   const read = async live => structuredClone((await program.call({ name: 'preview_state', arguments: { live },
     _meta: { 'gugu/caller': 'app', 'gugu/sessionId': task } })).structuredContent);

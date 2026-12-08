@@ -19284,7 +19284,6 @@ function createPreviewInput({ state: readState, valid, tools, control, refresh, 
             window_id: target.window_id,
             include_screenshot: true,
             include_accessibility_tree: false,
-            display_only: true,
             max_dimension: 1280
           }, who);
           const raw = fresh?.structuredContent, actual = raw?.target ?? raw;

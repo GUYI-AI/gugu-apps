@@ -1,8 +1,13 @@
 # Changelog
 
+## 0.5.5
+
+- A click on the window picture, from another computer or in the small window, reaches the window. Before, the driver refused it ("The current screenshot of window … belongs to another session"): the read taken just before the click was a display-only read, which returns no capture to click with, so the click fell back to the screenshot the agent had taken. That read is now an ordinary screenshot read on the person's own lane, without the accessibility tree, so the agent's rows and tokens stay valid.
+- After a person's click, an agent that clicks by pixels is asked by the driver to read the window again first.
+
 ## 0.5.4
 
-- A window picture watched from another computer, or in the small window while this App's page is off screen, keeps updating while someone looks at it, so typing on it is accepted. Clicks from another computer are still refused by the native driver; a driver fix follows. Before, it stopped changing after the agent's last action, and input on a picture older than 15 seconds was refused as stale. A capture asked for within the capture interval now runs when the interval ends instead of being dropped.
+- A window picture watched from another computer, or in the small window while this App's page is off screen, keeps updating while someone looks at it, so typing on it is accepted. Clicks from another computer were still refused (fixed in 0.5.5). Before, it stopped changing after the agent's last action, and input on a picture older than 15 seconds was refused as stale. A capture asked for within the capture interval now runs when the interval ends instead of being dropped.
 - Needs a Gugu that asks for the next picture after each one is shown. With an older Gugu the picture behaves as before.
 - Chinese text says 智能体 instead of "agent".
 
