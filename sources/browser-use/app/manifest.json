@@ -34,7 +34,7 @@
       }
     ],
     "toolsListed": true,
-    "instructions": "browser_* tools browse, click, fill and screenshot in this task's own Gugu browser page, signed in with its browser profile. A page a site opens in a new tab (a link, a sign-in popup) is another tab of this task: find its tab_id with session_list_tabs and pass it as tab_id to act there."
+    "instructions": "browser_* tools browse, click, fill and screenshot this task's Gugu browser tabs, signed in with its profile; tab_id from session_list_tabs picks the tab."
   },
   "settings": [
     {
