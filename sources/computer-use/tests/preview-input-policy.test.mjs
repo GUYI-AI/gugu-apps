@@ -12,8 +12,9 @@ function setup({ permission = true, protectedPid = 999, width = 800 } = {}) {
     cua: { async callTool(name, args, options) {
       native.push({ name, args, options });
       if (name === 'check_permissions') return { structuredContent: { accessibility: permission, screen_recording: permission } };
+      // Like the real driver: a display_only read changes no snapshot and returns no capture_id.
       if (name === 'get_window_state') return { structuredContent: { pid: 44, window_id: 77, screenshot_width: width,
-        screenshot_height: 400, capture_id: options.lane + '-capture' } };
+        screenshot_height: 400, ...(args.display_only ? {} : { capture_id: options.lane + '-capture' }) } };
       return { content: [] };
     } } });
   const state = { caller, abort: new AbortController(), epoch: 1, target: { pid: 44, window_id: 77 }, frames: [{ sequence: 1,

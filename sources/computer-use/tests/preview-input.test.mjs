@@ -11,7 +11,9 @@ function fixture(platform = 'darwin') {
   let stopped = null, result = { content: [] };
   const handler = createPreviewInput({ state: () => state, valid: () => !lifetime.signal.aborted,
     tools: { async call(name, args, who) { calls.push({ name, args, who });
-      if (name === 'get_window_state') return { structuredContent: { pid: 44, window_id: 77, screenshot_width: 800, screenshot_height: 400, capture_id: 'viewer-capture' } };
+      // Like the real driver: a display_only read changes no snapshot and returns no capture_id.
+      if (name === 'get_window_state') return { structuredContent: { pid: 44, window_id: 77, screenshot_width: 800, screenshot_height: 400,
+        ...(args.display_only ? {} : { capture_id: 'viewer-capture' }) } };
       return typeof result === 'function' ? result(who) : result; } },
     control: { stoppedFor: () => stopped }, refresh: () => refreshed.push(true), now: () => 1000, platform });
   const context = (viewer = 'viewer-a', sequence = 1) => ({ viewer, frame: { sequence, width: 800, height: 400 }, signal: new AbortController().signal });

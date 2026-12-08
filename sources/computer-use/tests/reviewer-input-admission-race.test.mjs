@@ -16,10 +16,11 @@ for (const [name, input, holdAt] of [
   let width = 800, driver, humanChecks = 0;
   const entered = Promise.withResolvers(), release = Promise.withResolvers();
   const calls = [];
-  const shot = () => ({ content: [{ type: 'image', mimeType: 'image/png',
+  // Like the real driver: a display_only read changes no snapshot and returns no capture_id.
+  const shot = (args = {}) => ({ content: [{ type: 'image', mimeType: 'image/png',
     data: PNG.sync.write(new PNG({ width, height: 400 })).toString('base64') }], structuredContent: {
       pid: 44, window_id: 77, screenshot_width: width, screenshot_height: 400,
-      window_bounds: { x: 10, y: 20, width, height: 400 }, capture_id: 'this-viewer-capture' } });
+      window_bounds: { x: 10, y: 20, width, height: 400 }, ...(args.display_only ? {} : { capture_id: 'this-viewer-capture' }) } });
   const control = createComputerControl({ view: { show() {}, hide() {} } });
   const program = createComputerProgram({ specs, platform: 'darwin', control,
     protectedHost: () => ({ pids: new Set([999]), names: new Set(['gugu']) }),
@@ -33,7 +34,7 @@ for (const [name, input, holdAt] of [
         }
         return { structuredContent: { accessibility: true, screen_recording: true } };
       }
-      return tool === 'get_window_state' ? shot() : { content: [] };
+      return tool === 'get_window_state' ? shot(args) : { content: [] };
     } }, log: { warn() {} } });
   t.after(() => program.dispose());
   const read = async live => structuredClone((await program.call({ name: 'preview_state', arguments: { live },

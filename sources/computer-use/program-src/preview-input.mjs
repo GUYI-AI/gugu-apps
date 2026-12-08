@@ -119,8 +119,11 @@ export function createPreviewInput({ state: readState, valid, tools, control, re
           // viewer lane and obtain its own capture token; never borrow another session's token.
           // Keys and text too: a driver addresses only windows this lane has read itself (Linux refuses an unread
           // window as stale), and the window must still be the one in the picture.
+          // Not display_only: that read changes no snapshot and returns no capture_id, so the click would fall back to
+          // the window's current screenshot, which another lane (the agent's) owns, and the driver refuses it. Without
+          // the tree this read keeps the agent's rows and tokens; its pixel frame becomes this lane's.
           const fresh = await tools.call('get_window_state', { pid: target.pid, window_id: target.window_id, include_screenshot: true, include_accessibility_tree: false,
-            display_only: true, max_dimension: 1280 }, who);
+            max_dimension: 1280 }, who);
           const raw = fresh?.structuredContent, actual = raw?.target ?? raw;
           // A refusal before anything is sent (missing permission, revoked access) is said as itself.
           if (fresh?.isError && preflightFailures.has(raw?.code)) {
