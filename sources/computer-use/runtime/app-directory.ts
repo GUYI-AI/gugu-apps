@@ -11,6 +11,7 @@ export function createAppDirectory() {
   const fileNames = new Map<number, string>()
   const listed = new Map<number, string>()
   const snapshots = new Map<string, { pid: number; windowId?: number }>()
+  const current = new Map<string, { pid: number; windowId: number }>()
   const appPids = new Map<string, number>()
   const askedWindows = new Set<number>()
   const askedDescription = new Set<number>()
@@ -42,6 +43,14 @@ export function createAppDirectory() {
       const known = snapshots.get(`${session}|${snapshot}`)
       return known && (targetPid(args) === undefined || targetPid(args) === known.pid) ? known.windowId : undefined
     },
+    currentWindowOf(owner: string, pid: unknown): number | undefined {
+      const window = current.get(owner)
+      return window && window.pid === pid ? window.windowId : undefined
+    },
+    rememberCurrentWindow(owner: string, pid: number, windowId: number) {
+      if (Number.isSafeInteger(pid) && pid > 0 && Number.isSafeInteger(windowId) && windowId > 0) current.set(owner, { pid, windowId })
+    },
+    clearCurrentWindows: () => current.clear(),
     nameOf: (pid: number) => described.get(pid) ?? windowNames.get(pid) ?? titles.get(pid) ?? fileNames.get(pid) ?? listed.get(pid),
     /** 还没从窗口上读到过系统语言的名字、也还没问过:该问 cua 一次它的窗口(顺带拿到窗口标题)。 */
     shouldAskWindows: (pid: number) => !described.has(pid) && !windowNames.has(pid) && once(askedWindows, pid),

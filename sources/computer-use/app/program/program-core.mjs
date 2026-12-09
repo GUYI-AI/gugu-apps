@@ -19856,6 +19856,7 @@ function createComputerProgram({ specs, native, platform = process.platform, pro
       disposed = true;
       lifetime.abort();
       preview?.dispose();
+      tools.dispose();
       control?.dispose();
       native.dispose();
     }

@@ -67,7 +67,7 @@ test('Stop on a participating App cancels an already executing mixed App batch',
 for (const lookup of ['offline', 'replaced']) {
   test(`app-name targeting preserves a Stop on lookup ${lookup} without addressing a stale pid`, async t => {
     const f = setup((name, args) => {
-      if (name === 'get_window_state') return { content: [], structuredContent: { pid: 44, app_name: 'Calculator' } };
+      if (name === 'get_window_state') return { content: [], structuredContent: { pid: 44, window_id: 3, app_name: 'Calculator' } };
       if (name === 'list_windows') {
         if (lookup === 'offline') throw new Error('Lookup unavailable');
         return { structuredContent: { windows: [{ pid: 77, window_id: 8, app_name: 'Calculator', is_on_screen: true, bounds: { x: 0, y: 0, width: 400, height: 300 } }] } };
@@ -77,7 +77,7 @@ for (const lookup of ['offline', 'replaced']) {
       return { content: [], structuredContent: { ok: true } };
     });
     t.after(() => f.control.dispose());
-    await f.tools.call('get_window_state', { pid: 44 }, caller);
+    await f.tools.call('get_window_state', { pid: 44, window_id: 3 }, caller);
     f.control.begin({ pid: 44 }); f.control.stop();
     const result = await f.tools.call('click', { app: 'Calculator' }, caller);
     if (lookup === 'offline') {
