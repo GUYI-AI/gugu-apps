@@ -86,7 +86,7 @@ test('screen-only denial blocks screenshot tools, while an accessibility-only wi
     assert.doesNotMatch(value.content[0].text, /Accessibility permission is missing/);
   }
   assert.equal(calls.length, 0);
-  await tools.call('get_window_state', { pid: 44, include_screenshot: false }, caller);
+  await tools.call('get_window_state', { pid: 44, window_id: 3, include_screenshot: false }, caller);
   await tools.call('run_steps', { steps: [{ click: { pid: 44 } }], observe: {} }, caller);
   assert.equal(calls.length, 2);
 });

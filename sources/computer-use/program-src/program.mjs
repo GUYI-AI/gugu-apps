@@ -103,6 +103,7 @@ export function createComputerProgram({ specs, native, platform = process.platfo
       disposed = true;
       lifetime.abort();
       preview?.dispose();
+      tools.dispose();
       control?.dispose();
       native.dispose();
     },

@@ -1077,7 +1077,7 @@ var TOOLS = [
   // 看
   { cua: "list_apps", title: "\u5217\u51FA App", titleEn: "List apps", kind: "look" },
   { cua: "list_windows", title: "\u5217\u51FA\u7A97\u53E3", titleEn: "List windows", kind: "look", note: "Menus and popovers can be separate windows. Filter by pid to include their window layers before concluding that a menu did not open." },
-  { cua: "get_window_state", title: "\u770B\u7A97\u53E3", titleEn: "Read a window", kind: "look", note: "Without Screen Recording permission pass include_screenshot: false to get the accessibility tree alone. On macOS, a post-input screenshot includes observation_stability from bounded pixel/geometry sampling; timeout is inconclusive, so read again before acting." },
+  { cua: "get_window_state", title: "\u770B\u7A97\u53E3", titleEn: "Read a window", kind: "look", note: "Omit window_id only to read this task\u2019s current window for the supplied pid; otherwise pass the window ID explicitly. A screenshot written to disk always requires an explicit window. Without Screen Recording permission pass include_screenshot: false to get the accessibility tree alone. On macOS, a post-input screenshot includes observation_stability from bounded pixel/geometry sampling; timeout is inconclusive, so read again before acting." },
   { cua: "get_accessibility_tree", title: "\u770B\u684C\u9762\u6982\u51B5", titleEn: "Desktop overview", kind: "look" },
   { cua: "get_desktop_state", title: "\u622A\u6574\u4E2A\u5C4F\u5E55", titleEn: "Capture the screen", kind: "look" },
   { cua: "zoom", title: "\u653E\u5927\u770B\u4E00\u5757", titleEn: "Zoom into a window", kind: "look" },
@@ -1730,6 +1730,7 @@ function createAppDirectory() {
   const fileNames = /* @__PURE__ */ new Map();
   const listed = /* @__PURE__ */ new Map();
   const snapshots = /* @__PURE__ */ new Map();
+  const current = /* @__PURE__ */ new Map();
   const appPids = /* @__PURE__ */ new Map();
   const askedWindows = /* @__PURE__ */ new Set();
   const askedDescription = /* @__PURE__ */ new Set();
@@ -1761,6 +1762,14 @@ function createAppDirectory() {
       const known = snapshots.get(`${session}|${snapshot}`);
       return known && (targetPid2(args) === void 0 || targetPid2(args) === known.pid) ? known.windowId : void 0;
     },
+    currentWindowOf(owner, pid) {
+      const window = current.get(owner);
+      return window && window.pid === pid ? window.windowId : void 0;
+    },
+    rememberCurrentWindow(owner, pid, windowId) {
+      if (Number.isSafeInteger(pid) && pid > 0 && Number.isSafeInteger(windowId) && windowId > 0) current.set(owner, { pid, windowId });
+    },
+    clearCurrentWindows: () => current.clear(),
     nameOf: (pid) => described.get(pid) ?? windowNames.get(pid) ?? titles.get(pid) ?? fileNames.get(pid) ?? listed.get(pid),
     /** 还没从窗口上读到过系统语言的名字、也还没问过:该问 cua 一次它的窗口(顺带拿到窗口标题)。 */
     shouldAskWindows: (pid) => !described.has(pid) && !windowNames.has(pid) && once(askedWindows, pid),
@@ -1913,12 +1922,13 @@ function createComputerTools(input) {
     const properties = { ...schema.properties };
     delete properties.session;
     if (tool.confirm) properties.confirmed = { type: "boolean", description: "Set true only after the person explicitly approved this foreground or destructive action through the agent\u2019s existing conversation. This flag is not approval by the App." };
-    const required = Array.isArray(schema.required) ? schema.required.filter((key) => key !== "session") : [];
+    const required = Array.isArray(schema.required) ? schema.required.filter((key) => key !== "session" && (tool.cua !== "get_window_state" || key !== "window_id")) : [];
     return [tool.cua, { tool, native, schema, public: { name: tool.cua, description: descriptionOf(tool, native), inputSchema: { ...schema, properties, required }, annotations: { readOnlyHint: tool.kind === "look", destructiveHint: tool.cua === "kill_app" } } }];
   }));
   const apps = createAppDirectory();
   return {
     list: () => [...definitions.values()].map((value) => value.public),
+    dispose: apps.clearCurrentWindows,
     async call(name, args, caller) {
       const definition = definitions.get(name);
       if (!definition) return failure("not_found", "This App does not expose that native tool.");
@@ -1974,10 +1984,25 @@ function createComputerTools(input) {
         }
         if (handle?.signal.aborted) return failure("revoked", String(handle.signal.reason));
         if (signal?.aborted) return failure("cancelled", "This operation was cancelled before it was sent.");
+        const reuseWindow = name === "get_window_state" && forwardArgs.window_id === void 0;
+        let observedWindowId = windowId;
+        if (reuseWindow) {
+          if (fileCapture(forwardArgs)) return failure("invalid_args", "Pass window_id explicitly when writing a screenshot to disk.");
+          const currentWindowId = !caller.preview && !caller.humanViewer && pid === forwardArgs.pid ? apps.currentWindowOf(owner, pid) : void 0;
+          if (currentWindowId === void 0) return failure("invalid_args", "No current window for this process in this task. Use list_windows and pass window_id explicitly.");
+          forwardArgs.window_id = observedWindowId = currentWindowId;
+        }
         const forward = object2(definition.schema.properties) && "session" in definition.schema.properties ? { ...forwardArgs, session: lane } : forwardArgs;
         const result = await input.cua.callTool(name, forward, { signal, lane, ...caller.remainingMs ? { remainingMs: caller.remainingMs } : {}, timeoutMs: caller.preview ? 1e4 : tool.timeoutMs?.(args) ?? 6e4 });
         if (handle?.signal.aborted) return failure("revoked", String(handle.signal.reason));
         if (result.isError !== true) {
+          if (!reuseWindow && !caller.preview && !caller.humanViewer && pid !== void 0 && windowId !== void 0) {
+            const data = object2(result.structuredContent) ? result.structuredContent : {};
+            const addressed = object2(data.target) ? data.target : data;
+            const seen = name === "get_window_state" && addressed.pid === pid && addressed.window_id === windowId;
+            const acted = tool.kind === "act" && name !== "run_steps" && !launching && apps.pidOf(owner, forwardArgs) === pid && apps.windowOf(owner, forwardArgs) === windowId && (addressed.pid === void 0 || addressed.pid === pid) && (addressed.window_id === void 0 || addressed.window_id === windowId);
+            if (seen || acted) apps.rememberCurrentWindow(owner, pid, windowId);
+          }
           apps.learn(owner, result.structuredContent, launching ? { ...forwardArgs, app: forwardArgs.name ?? forwardArgs.bundle_id ?? forwardArgs.app } : forwardArgs);
           if (launching && input.control && object2(result.structuredContent)) {
             const launchedPid = apps.pidOf(owner, result.structuredContent);
@@ -1992,7 +2017,7 @@ function createComputerTools(input) {
         }
         if (!caller.preview) {
           try {
-            input.observed?.({ caller, owner, name, args: forwardArgs, pid, windowId, result });
+            input.observed?.({ caller, owner, name, args: forwardArgs, pid, windowId: observedWindowId, result });
           } catch {
           }
         }

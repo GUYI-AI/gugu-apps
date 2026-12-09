@@ -61,12 +61,13 @@ export function createComputerTools(input: {
     const properties = { ...schema.properties }
     delete properties.session
     if (tool.confirm) properties.confirmed = { type: 'boolean', description: 'Set true only after the person explicitly approved this foreground or destructive action through the agent’s existing conversation. This flag is not approval by the App.' }
-    const required = Array.isArray(schema.required) ? schema.required.filter(key => key !== 'session') : []
+    const required = Array.isArray(schema.required) ? schema.required.filter(key => key !== 'session' && (tool.cua !== 'get_window_state' || key !== 'window_id')) : []
     return [tool.cua, { tool, native, schema, public: { name: tool.cua, description: descriptionOf(tool, native), inputSchema: { ...schema, properties, required }, annotations: { readOnlyHint: tool.kind === 'look', destructiveHint: tool.cua === 'kill_app' } } }] as const
   }))
   const apps = createAppDirectory()
   return {
     list: () => [...definitions.values()].map(value => value.public),
+    dispose: apps.clearCurrentWindows,
     async call(name: string, args: Args, caller: ToolCaller): Promise<CuaToolResult> {
       const definition = definitions.get(name)
       if (!definition) return failure('not_found', 'This App does not expose that native tool.')
@@ -119,10 +120,31 @@ export function createComputerTools(input: {
         }
         if (handle?.signal.aborted) return failure('revoked', String(handle.signal.reason))
         if (signal?.aborted) return failure('cancelled', 'This operation was cancelled before it was sent.')
+        // Only a pure read may reuse this owner's exact window for the explicitly supplied process.
+        const reuseWindow = name === 'get_window_state' && forwardArgs.window_id === undefined
+        let observedWindowId = windowId
+        if (reuseWindow) {
+          if (fileCapture(forwardArgs)) return failure('invalid_args', 'Pass window_id explicitly when writing a screenshot to disk.')
+          const currentWindowId = !caller.preview && !caller.humanViewer && pid === forwardArgs.pid
+            ? apps.currentWindowOf(owner, pid)
+            : undefined
+          if (currentWindowId === undefined) return failure('invalid_args', 'No current window for this process in this task. Use list_windows and pass window_id explicitly.')
+          forwardArgs.window_id = observedWindowId = currentWindowId
+        }
         const forward = object(definition.schema.properties) && 'session' in definition.schema.properties ? { ...forwardArgs, session: lane } : forwardArgs
         const result = await input.cua.callTool(name, forward, { signal, lane, ...(caller.remainingMs ? { remainingMs: caller.remainingMs } : {}), timeoutMs: caller.preview ? 10_000 : tool.timeoutMs?.(args) ?? 60_000 })
         if (handle?.signal.aborted) return failure('revoked', String(handle.signal.reason))
         if (result.isError !== true) {
+          // A reused read, display sampling, or listing cannot establish a new current window.
+          if (!reuseWindow && !caller.preview && !caller.humanViewer && pid !== undefined && windowId !== undefined) {
+            const data = object(result.structuredContent) ? result.structuredContent : {}
+            const addressed = object(data.target) ? data.target : data
+            const seen = name === 'get_window_state' && addressed.pid === pid && addressed.window_id === windowId
+            const acted = tool.kind === 'act' && name !== 'run_steps' && !launching
+              && apps.pidOf(owner, forwardArgs) === pid && apps.windowOf(owner, forwardArgs) === windowId
+              && (addressed.pid === undefined || addressed.pid === pid) && (addressed.window_id === undefined || addressed.window_id === windowId)
+            if (seen || acted) apps.rememberCurrentWindow(owner, pid, windowId)
+          }
           apps.learn(owner, result.structuredContent, launching ? { ...forwardArgs, app: forwardArgs.name ?? forwardArgs.bundle_id ?? forwardArgs.app } : forwardArgs)
           if (launching && input.control && object(result.structuredContent)) {
             const launchedPid = apps.pidOf(owner, result.structuredContent)
@@ -137,7 +159,7 @@ export function createComputerTools(input: {
         }
         // Observation is presentation only; it never changes an operation's result.
         if (!caller.preview) {
-          try { input.observed?.({ caller, owner, name, args: forwardArgs, pid, windowId, result }) } catch { /* The preview may be unavailable. */ }
+          try { input.observed?.({ caller, owner, name, args: forwardArgs, pid, windowId: observedWindowId, result }) } catch { /* The preview may be unavailable. */ }
         }
         return result
       } catch (error) {

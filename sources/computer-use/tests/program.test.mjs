@@ -34,7 +34,7 @@ test('a real driver download failure reaches the caller as one concrete reason w
     client: () => { throw new Error('An unverified driver must not execute'); },
   });
   const { program } = fixture({ native }); t.after(() => program.dispose());
-  const result = await program.call({ name: 'get_window_state', arguments: { pid: 44 }, _meta: meta(taskA) });
+  const result = await program.call({ name: 'get_window_state', arguments: { pid: 44, window_id: 3 }, _meta: meta(taskA) });
   assert.equal(result.structuredContent.code, 'unavailable');
   assert.deepEqual(result.content, [{ type: 'text', text: 'Driver download from 127.0.0.1 returned HTTP 404.' }]);
   assert.doesNotMatch(result.content[0].text, /retry|reinstall/i);
@@ -70,8 +70,8 @@ test('only gateway metadata selects a native owner; arguments cannot forge the c
   const { program, calls } = fixture();
   const forged = await program.call({ name: 'click', arguments: { pid: 44, agent, session: taskA } });
   assert.equal(forged.structuredContent.code, 'not_granted'); assert.equal(calls.length, 0);
-  const image = await program.call({ name: 'get_window_state', arguments: { pid: 44 }, _meta: meta(taskA) });
-  await program.call({ name: 'get_window_state', arguments: { pid: 44 }, _meta: meta(taskB) });
+  const image = await program.call({ name: 'get_window_state', arguments: { pid: 44, window_id: 3 }, _meta: meta(taskA) });
+  await program.call({ name: 'get_window_state', arguments: { pid: 44, window_id: 3 }, _meta: meta(taskB) });
   assert.equal(image.content[0].type, 'image', 'native pictures must not become JSON text');
   assert.notEqual(calls[1].args.session, calls[3].args.session);
   assert(program.list().filter(tool => tool._meta.ui.visibility.includes('model')).every(tool => !tool.inputSchema.properties.session));

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.6
+
+- A read that supplies a process ID can omit the window ID once the task has successfully used that exact window. If the task has no current window or that window has closed, Computer Use reports it instead of choosing a different window. Explicit window IDs, input actions, and screenshots saved to disk are unchanged.
+
 ## 0.5.5
 
 - A click on the window picture, from another computer or in the small window, reaches the window. Before, the driver refused it ("The current screenshot of window … belongs to another session"): the read taken just before the click was a display-only read, which returns no capture to click with, so the click fell back to the screenshot the agent had taken. That read is now an ordinary screenshot read on the person's own lane, without the accessibility tree, so the agent's rows and tokens stay valid.

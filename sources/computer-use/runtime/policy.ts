@@ -39,7 +39,7 @@ export const TOOLS: readonly CuaTool[] = [
   // 看
   { cua: 'list_apps', title: '列出 App', titleEn: 'List apps', kind: 'look' },
   { cua: 'list_windows', title: '列出窗口', titleEn: 'List windows', kind: 'look', note: 'Menus and popovers can be separate windows. Filter by pid to include their window layers before concluding that a menu did not open.' },
-  { cua: 'get_window_state', title: '看窗口', titleEn: 'Read a window', kind: 'look', note: 'Without Screen Recording permission pass include_screenshot: false to get the accessibility tree alone. On macOS, a post-input screenshot includes observation_stability from bounded pixel/geometry sampling; timeout is inconclusive, so read again before acting.' },
+  { cua: 'get_window_state', title: '看窗口', titleEn: 'Read a window', kind: 'look', note: 'Omit window_id only to read this task’s current window for the supplied pid; otherwise pass the window ID explicitly. A screenshot written to disk always requires an explicit window. Without Screen Recording permission pass include_screenshot: false to get the accessibility tree alone. On macOS, a post-input screenshot includes observation_stability from bounded pixel/geometry sampling; timeout is inconclusive, so read again before acting.' },
   { cua: 'get_accessibility_tree', title: '看桌面概况', titleEn: 'Desktop overview', kind: 'look' },
   { cua: 'get_desktop_state', title: '截整个屏幕', titleEn: 'Capture the screen', kind: 'look' },
   { cua: 'zoom', title: '放大看一块', titleEn: 'Zoom into a window', kind: 'look' },
