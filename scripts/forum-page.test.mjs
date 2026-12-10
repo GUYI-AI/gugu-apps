@@ -105,6 +105,16 @@ function page(overrides = {}, hash = '', host = null) {
   }
 }
 
+test('the compose page says how many points there are, and where they come from at zero', async () => {
+  for (const [points, text] of [[0, /还没有积分.*表情.*采纳/], [40, /你有 40 积分/]]) {
+    const p = page({ list: () => Promise.resolve({ me: { id: 'me', points }, posts: [] }) })
+    await flush()
+    p.fire(p.$('compose'))
+    await flush()
+    assert.match(p.$('bounty-balance').textContent, text)
+  }
+})
+
 test('feed tabs, compact metadata and empty states retain the list query contract', async () => {
   const p = page({ list: () => Promise.resolve({ me, posts: [{ id: 'p', title: 'Topic', excerpt: 'Summary', author, createdAt: iso(now), replyCount: 0, bounty }] }) })
   await flush()

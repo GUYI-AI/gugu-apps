@@ -172,6 +172,14 @@ async function runWrite(invoke, after = () => {}) {
   }
 }
 
+/** What the writer can put up, and where points come from for someone who has none yet. */
+function renderBountyBalance() {
+  const points = state.me?.points
+  if (points == null) return
+  $('bounty-balance').textContent = points > 0
+    ? `采纳的回答分得赏金 · 你有 ${points} 积分`
+    : '你还没有积分。帖子和回答收到别人的表情、回答被采纳，都会得积分。'
+}
 function renderFeed() {
   $('balance').hidden = state.me?.points == null
   $('balance').lastElementChild.textContent = state.me?.points != null ? `${state.me.points} 积分` : ''
@@ -520,7 +528,10 @@ function route() {
     })
     void loadPost(postId)
   } else if (state.mode === 'feed') void loadFeed()
-  else $('draft-title').focus()
+  else {
+    renderBountyBalance()
+    $('draft-title').focus()
+  }
 }
 
 $('compose').addEventListener('click', () => go('new'))

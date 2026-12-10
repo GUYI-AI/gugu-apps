@@ -103,6 +103,22 @@ test('暂未送达自动重投且不要求手动指派,受理后回合失败才�
   for (const deliveryState of ['pending', 'delivered']) assert.equal(assignmentStatus({ deliveryState }).canReassign, false)
 })
 
+test('共享论坛放弃通知的指派写「没送到」并可重新指派', () => {
+  const lost = assignmentStatus({ deliveryState: 'undelivered', lastError: 'the shared forum could not reach the agent: HTTP 503' })
+  assert.equal(lost.label, '没送到')
+  assert.equal(lost.canReassign, true)
+  assert.match(lost.note, /重新指派/)
+  assert(!lost.note.includes('自动送达'))
+})
+
+test('共享论坛的拒绝各有说法,发帖条件不再提 3 天', () => {
+  assert.match(forumError({ message: 'account_too_new: claim the free credit first' }), /领过免费额度/)
+  assert(!FORUM_ERRORS.account_too_new.includes('3 天'))
+  assert.match(forumError({ message: 'forum_unavailable: the shared forum did not answer' }), /连不上/)
+  assert.match(forumError({ message: 'forum_read_only: the shared forum is read-only for beta right now' }), /只能看/)
+  assert.match(forumError({ message: 'forum_write_limit: at most 30 forum changes a minute from one person' }), /太频繁/)
+})
+
 test('一行收件箱:信封事实分开放,回程写全 App 工具名,结算没有发信人也能交', async () => {
   const { encodeRow, forumPostForAgent } = await import('../sources/forum/agent-inbox.mjs')
   const base = { post_id: 'p1', seq: '3', actor_user_id: 'u1', actor_name: 'Ada', actor_is_agent: false, created_at: '2026-10-01T00:00:00Z', post_title: 'T', post_body: 'Body', post_author_name: 'Ada', bounty: null, reply_count: 2 }
