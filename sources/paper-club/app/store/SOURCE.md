@@ -12,7 +12,7 @@ The original windows were 1600 × 1000 device pixels. The images were cropped fr
 
 The JPEG gallery exports use quality 90; the native PNGs and cropped PNG masters are retained separately. The crop omits the desktop navigation and the capture label; it does not replace or paint over interface content.
 
-`0-promo.png` uses the existing `scripts/promo/paper-club.html` frame, icon, colours and wording at 1600 × 900, device scale 1, with `1.jpg` as its product image. This promotional composition is separate from the native window capture. The export used Electron 44.0.0 / Chromium 152.0.7977.54 on macOS 26.5.1. The rendered heading, tagline and footer used PingFang SC (the existing fallback); no new fonts were installed.
+`0-promo.jpg` (since 0.6.1) is the market cover: an illustration, not a capture. The picture (a chalk drawing of a round table with four cups, four pens and one shared paper) was made with an image-generation tool from a written brief, scaled from 1672 × 941 to 1600 × 900 without cropping, and the name 论文共读 was set on it in Noto Sans SC Bold. It replaces `0-promo.png`, the framed screenshot rendered from a template in `scripts/promo/`. It is a JPEG because a painted 1600 × 900 image does not fit 1 MiB as PNG.
 
 ## Paper attribution
 
