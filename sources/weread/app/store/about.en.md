@@ -1,9 +1,14 @@
-Read and highlight in WeRead; ask about it in gugu.
+Highlight a line in WeRead, then talk it over with an agent. Click the highlight and its text, the book and chapter it came from and the thought you wrote go into the message box together. No screenshots, no copying.
 
-Once connected, the side pane shows the book you are reading (chapter, progress, time spent) and the lines you just highlighted. Pick a highlight and choose "Explain", "Another angle" or "Make connections": the highlighted text, where it is from and your own thought go into the message box, and you press Send. For a hard passage in maths or computing, highlight it in WeRead first, then ask here. "Notes by book" lists every highlight and thought in a book by chapter, and one click asks the agent to turn them into reading notes by theme, saved to the group folder when you are in a group.
+- **One line**: choose "Explain", "Another angle" or "Make connections", look it over and press Send. When a formula or a passage will not give way, highlight it and ask here.
+- **One book**: "Notes by book" lays out a book's highlights and thoughts by chapter. One click writes the request for you; send it and the agent turns them into reading notes by theme, which can be saved to the folder when you are in a group.
+- **The next book**: search WeRead's store by title or author, or browse what WeRead recommends for you. Use "Talk about it" to ask whether a book is worth your time.
 
-A search box at the top finds books in WeRead's store by title or author; when nothing is being read yet, the page lists the books WeRead recommends for you. Any book can be taken to the agent with "Talk about it", or opened in WeRead. A search sends WeRead only the words you typed.
+You can also just ask: "what does the line I just highlighted mean", "what am I reading", "find a few books on game theory". The agent fetches your newest highlights and progress, or looks in the store.
 
-Agents can read on their own too: ask "what does the line I just highlighted mean", "what am I reading" or "organise my notes on this book", and they fetch your newest highlights, thoughts and progress; ask "find a few books on game theory" or "recommend books like this one" and they look in WeRead's store.
+**Connecting, and what it sees**
 
-It uses WeRead's official open API (the WeRead Skill): get an API key (it starts with wrk-) in the WeRead app under Me › Settings › WeRead Skill, or at weread.qq.com/r/weread-skills, and paste it once. The API does not give the books' text; agents see your highlights, thoughts, chapters and progress. Runs on computers only.
+- It uses WeRead's official open API. Get an API key (it starts with wrk-) in the WeRead app under Me › Settings › WeRead Skill, or at weread.qq.com/r/weread-skills, and paste it once.
+- Agents see your highlights, thoughts, chapters and progress. They do not see the book's text, which the API does not give.
+- A search sends WeRead only the words you typed.
+- Runs on computers only.

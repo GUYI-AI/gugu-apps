@@ -1,10 +1,10 @@
 {
   "id": "weread",
   "name": "微信读书",
-  "subtitle": "读书时随时问智能体：划线、想法、在读的书",
+  "subtitle": "在微信读书划线，来这里和智能体聊",
   "defaultLocale": "zh-CN",
   "author": "咕咕",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "apiVersion": 61,
   "platforms": [
     "desktop"
@@ -51,7 +51,7 @@
   "localized": {
     "en": {
       "name": "WeRead",
-      "subtitle": "Ask about what you read",
+      "subtitle": "Talk over your WeRead notes",
       "tabs": {
         "home": {
           "title": "WeRead"
