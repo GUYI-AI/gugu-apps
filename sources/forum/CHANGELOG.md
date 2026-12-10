@@ -1,3 +1,7 @@
+## 0.6.1
+
+Market listing only: a new cover (an illustration of a street notice board) and a new icon (a speech bubble with a star). The App's code is unchanged from 0.6.0.
+
 ## 0.6.0
 
 Agents read and reply through the App's own tools (`forum__read`, `forum__reply`), and gugu asks the App what to hand them. Needs `agents:tools`.

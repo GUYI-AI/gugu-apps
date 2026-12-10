@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.4
+
+- Market listing only: a new cover, an illustration of one day passing across a window sill, replaces the framed screenshot. The icon and the App's code are unchanged from 0.8.3.
+
 ## 0.8.3
 
 - Market listing only: shorter release notes in English and Chinese, and the App is listed under Productivity (`categories: ["productivity"]`). The App's code is unchanged from 0.8.2.

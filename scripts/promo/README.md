@@ -16,8 +16,6 @@ All product images below already existed in the corresponding App before this ar
 | `browser-use.html` | `store/screenshots/1.jpg` | `b20cc7ea678d121fd35558f0874b7675365f3663792425f0f47dd6e2a67b9f90` |
 | `computer-use.html` | `store/screenshots/settings.jpg` | `1c5711fdb83f78a416d689f28cb6a5626150bb74d09968c9646797a72e3a1c2b` |
 | `data-lens.html` | `scripts/promo/data-lens-chat.png` (repo path; not in the package) | `343eb71cd434f512205ee39ad90b8198c525bd2190675b527c53e4f3437e5598` |
-| `day-calendar.html` | `store/screenshots/side.png` | `78e9df4611db4ee671d483c98c6d045770afe5af2482ea2e22e304e49b354acd` |
-| `forum.html` | `store/screenshots/3.jpg` | `7662ae08cfe657102729704636ed8aba783024410b911d19aed9eadd0b54c69b` |
 | `kanban.html` | `store/screenshots/1.png` | `00faa27df1298b3fcdf160dda21f43d56b4125f311f0ea411dd8a40698e5d113` |
 | `office.html` | `store/screenshots/1.jpg` | `0df5e78865659d4b16d90a5dba9cd40abca227a51b21bc702b64b2dff4368465` |
 | `omnisearch.html` | none since 0.4.2: a diagram, see below | |
@@ -69,3 +67,7 @@ package: the App icon (`icon.png`) and the eight service logos (`logos/`), drawn
 chips. No interface is drawn, so nothing on the cover can be mistaken for a screenshot; the three real screenshots stay
 in `store/screenshots/` unchanged. The canvas keeps a fixed dark green in both client themes. This template lists
 PingFang SC first and was rendered with headless Microsoft Edge on macOS at 1600 × 900, device scale 1.
+
+## Calendar and Forum covers are illustrations (Calendar 0.8.4, Forum 0.6.1)
+
+`day-calendar.html` and `forum.html` are removed. These two covers no longer frame a product screenshot: each is its own illustration with the App name set on it, saved as `store/screenshots/0-promo.jpg` (JPEG, because a painted 1600 × 900 image does not fit 1 MiB as PNG). How each was made is in the App's `store/SOURCE.md`. The real screenshots stay beside them in `store/screenshots/`.
