@@ -4,7 +4,7 @@
   "subtitle": "读书时随时问智能体：划线、想法、在读的书",
   "defaultLocale": "zh-CN",
   "author": "咕咕",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "apiVersion": 61,
   "platforms": [
     "desktop"
