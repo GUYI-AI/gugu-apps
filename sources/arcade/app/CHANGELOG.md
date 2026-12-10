@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+Market listing only: a cover (paper hands around one board), a new icon (a clay joystick), and a rewritten subtitle and description. The App's code is unchanged from 0.1.2.
+
 ## 0.1.2
 
 English: the arcade's tabs, buttons and score lines follow the client's language, Chinese for a Chinese client and English for any other.
