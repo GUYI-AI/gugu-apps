@@ -1,9 +1,9 @@
 {
   "id": "dataflow",
   "name": "DataFlow",
-  "subtitle": "可视化数据合成流水线",
+  "subtitle": "把数据连成流水线，每一步都能打开看",
   "author": "DataFlow",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "apiVersion": 71,
   "defaultLocale": "zh-CN",
   "platforms": [
@@ -46,7 +46,7 @@
   "localized": {
     "en": {
       "name": "DataFlow",
-      "subtitle": "Visual data pipelines"
+      "subtitle": "Data pipelines, step by step"
     }
   },
   "icon": "icon.png"
