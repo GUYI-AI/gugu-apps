@@ -42,6 +42,17 @@ test('the card shows its title, state, holder, checklist and next step, and foll
   assert.ok(!text().includes('gpu-box'), 'the holder shows its name, not its machine')
 })
 
+test('a card with no next step draws nothing in its place', async () => {
+  const b = emptyBoard()
+  const id = make(b, { type: 'create', title: '只有标题' }).card
+  const { document } = await openCard(b, { board: 'f1', card: id })
+  const el = document.getElementById('card')
+  assert.ok(el.textContent.includes('只有标题'), el.textContent)
+  // An empty part passed to the DOM becomes a text node saying "null".
+  assert.ok(!el.textContent.includes('null'), el.textContent)
+  assert.deepEqual([...el.childNodes].filter((node) => node.nodeType !== 1).map((node) => node.textContent), [])
+})
+
 test('a click opens the board file at that card', async () => {
   const b = emptyBoard()
   const id = make(b, { type: 'create', title: 'x' }).card

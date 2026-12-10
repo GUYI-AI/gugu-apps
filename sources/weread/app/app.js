@@ -140,10 +140,11 @@ function drawHome() {
     current ? nowReading(current) : h('p', { class: 'muted', text: '书架上没有在读的书。' }),
     h('h5', { text: '刚划的线' }),
     home.recent.length ? h('ul', { class: 'list hls' }, ...home.recent.map((item) => noteRow(item))) : h('small', { class: 'none', text: '还没有划线。在微信读书里划一句，这里就会出现。' }),
-    others.length ? h('h5', { text: '也在读' }) : null,
-    others.length ? h('ul', { class: 'list' }, ...others.map((b) => h('li', { tabindex: '0', role: 'button', onclick: () => show({ name: 'book', bookId: b.bookId, title: b.title }) },
-      cover(b), h('div', {}, h('strong', { text: `《${b.title}》` }), h('span', { text: [b.author, b.chapter?.title].filter(Boolean).join(' · ') })),
-      h('small', { text: b.progress != null ? `${b.progress}%` : '' })))) : null)
+    // Only what there is: replaceChildren draws a null it is handed as the word "null" (h() leaves one out, the DOM does not).
+    ...(others.length ? [h('h5', { text: '也在读' }),
+      h('ul', { class: 'list' }, ...others.map((b) => h('li', { tabindex: '0', role: 'button', onclick: () => show({ name: 'book', bookId: b.bookId, title: b.title }) },
+        cover(b), h('div', {}, h('strong', { text: `《${b.title}》` }), h('span', { text: [b.author, b.chapter?.title].filter(Boolean).join(' · ') })),
+        h('small', { text: b.progress != null ? `${b.progress}%` : '' }))))] : []))
 }
 
 function drawBook(notes) {
