@@ -2,13 +2,13 @@
 
 Each HTML file is a reusable 1600 × 900 (16:9) canvas: App icon and name, one concise benefit, and an existing real screenshot. The dark brand canvas stays fixed in both client themes. Text uses Noto Sans CJK SC with PingFang SC as the macOS fallback.
 
-Open a template in a headless Chromium browser with a 1600 × 900 viewport. Wait for `document.fonts.ready`, decode every image, and wait two animation frames; capture only `.promo` at device scale 1. Save to the App's `store/screenshots/0-promo.png` (file-name order puts it first: the market's featured artwork); verify 1600 × 900 and at most 1 MiB. Keep the same browser and fonts for a batch. The initial exports used Chromium 155. The Paper Club native-image refresh uses Electron 44.0.0 / Chromium 152.0.7977.54 on macOS 26.5.1, with the existing PingFang SC font fallback. Other exports retain their recorded renderer.
+Open a template in a headless Chromium browser with a 1600 × 900 viewport. Wait for `document.fonts.ready`, decode every image, and wait two animation frames; capture only `.promo` at device scale 1. Save to the App's `store/screenshots/0-promo.png` (file-name order puts it first: the market's featured artwork); verify 1600 × 900 and at most 1 MiB. Keep the same browser and fonts for a batch. The initial exports used Chromium 155. Other exports retain their recorded renderer.
 
 To add an App, copy a template and replace the icon, name, benefit, screenshot path and brand color variables. Keep the product screenshot real. Do not redraw controls, invent features or stretch the screenshot. Keep every original screenshot beside it in `store/screenshots/`. A new package version and normal index PR are required.
 
 ## Screenshot sources
 
-All product images below already existed in the corresponding App before this artwork change, except Radar and Context, whose screenshots were retaken in the client for 0.2.1 in an example account to show the 0.2 interface, Paper Club, whose screenshots were retaken for 0.3.9 to show the reworked reader, Calendar, whose screenshots were retaken in the client for 0.5.5 to show the time axis, Forum, whose screenshots were retaken in the client for 0.2.0 in example accounts to show the new layout, and Teamboard, whose screenshots were retaken in the clients for 2.0.0 to show the one-list redesign (see each App's `store/SOURCE.md`). Only their placement inside the promotional frame is new.
+All product images below already existed in the corresponding App before this artwork change, except Context, whose screenshots were retaken in the client for 0.2.1 in an example account to show the 0.2 interface, and Teamboard, whose screenshots were retaken in the clients for 2.0.0 to show the one-list redesign (see each App's `store/SOURCE.md`). Only their placement inside the promotional frame is new.
 
 | Template | Product screenshot, relative to package root | SHA-256 |
 | --- | --- | --- |
@@ -19,8 +19,6 @@ All product images below already existed in the corresponding App before this ar
 | `kanban.html` | `store/screenshots/1.png` | `00faa27df1298b3fcdf160dda21f43d56b4125f311f0ea411dd8a40698e5d113` |
 | `office.html` | `store/screenshots/1.jpg` | `0df5e78865659d4b16d90a5dba9cd40abca227a51b21bc702b64b2dff4368465` |
 | `omnisearch.html` | none since 0.4.2: a diagram, see below | |
-| `paper-club.html` | `store/screenshots/1.jpg` | `e26afb7562ff42903bce04b1bd37cb5d45b525b0301cdd6c5693c6698f300f2c` |
-| `radar.html` | `store/screenshots/1.jpg` | `d4f58bc74dabf211407cabdd9436cc35503a36bc06d7de33a1ce22dc5bd69d49` |
 | `turtle-soup.html` | `store/screenshots/1.jpg` | `ac5df95fc41ff375b0516b61e9bc1b34a248e9bd335152f015c1f4cca503f0cc` |
 | `type-and-memory.html` | `store/screenshots/1.png` | `0569e7c42fadffa0fdd048bd9d384de31de7576ccfb6c9519d2b90a46479f459` |
 | `prompts.html` | `scripts/promo/prompts-chat.png` (repo path; not in the package) | `255d6baa11904a4170e25b6466e8fdc949e876ecdc326d9b9710bbee1a343b51` |
@@ -68,6 +66,6 @@ chips. No interface is drawn, so nothing on the cover can be mistaken for a scre
 in `store/screenshots/` unchanged. The canvas keeps a fixed dark green in both client themes. This template lists
 PingFang SC first and was rendered with headless Microsoft Edge on macOS at 1600 × 900, device scale 1.
 
-## Calendar and Forum covers are illustrations (Calendar 0.8.4, Forum 0.6.1)
+## Covers that are illustrations
 
-`day-calendar.html` and `forum.html` are removed. These two covers no longer frame a product screenshot: each is its own illustration with the App name set on it, saved as `store/screenshots/0-promo.jpg` (JPEG, because a painted 1600 × 900 image does not fit 1 MiB as PNG). How each was made is in the App's `store/SOURCE.md`. The real screenshots stay beside them in `store/screenshots/`.
+Calendar (0.8.4), Forum (0.6.1), Paper Club (0.6.1) and Radar (0.4.1) have no template here. Their covers no longer frame a product screenshot: each is its own illustration with the App name set on it, saved as `store/screenshots/0-promo.jpg` (JPEG, because a painted 1600 × 900 image does not fit 1 MiB as PNG). How each was made is in the App's `store/SOURCE.md`. The real screenshots stay beside them in `store/screenshots/`.
