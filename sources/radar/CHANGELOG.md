@@ -1,3 +1,7 @@
+## 0.4.1
+
+Market listing: a new cover, a linocut of a sheepdog watching the one sheep that wandered off, replaces the framed screenshot. The Chinese text says 智能体 instead of "agent". Nothing else changed from 0.4.0.
+
 ## 0.4.0
 
 App interface 25: the agent it centres on is `ctx.workspace.agentId` (was `ctx.session.agentId`).
