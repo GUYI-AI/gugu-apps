@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- 商店页换了新封面。
+
 ## 0.3.1
 
 - A scoring guide: what a merged pull request scores from 0 to 5, on the App's market page; the skill points to it and never promises a score.
