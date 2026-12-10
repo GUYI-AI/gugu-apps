@@ -1,10 +1,10 @@
 {
   "id": "github-pr",
   "name": "GitHub PR",
-  "subtitle": "群里看 PR、看改动、点合并",
+  "subtitle": "智能体把 PR 递到群里，你来点合并",
   "defaultLocale": "zh-CN",
   "author": "咕咕",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "apiVersion": 64,
   "platforms": [
     "desktop",
@@ -70,7 +70,7 @@
   "localized": {
     "en": {
       "name": "GitHub PR",
-      "subtitle": "See and merge PRs in a chat",
+      "subtitle": "Agents post PRs, you merge",
       "tabs": {
         "pr": {
           "title": "PR card"
