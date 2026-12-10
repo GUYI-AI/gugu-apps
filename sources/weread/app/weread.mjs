@@ -195,6 +195,18 @@ export async function reading(settings, { count = 4 } = {}) {
     .catch(() => ({ ...b, progress: null, chapter: null, readingSeconds: times.get(b.bookId) ?? null }))));
 }
 
+/**
+ * WeRead's `newRating` as the percent of raters who recommend the book. Its docs give two scales: search.md and
+ * discover.md say 0–100, while /book/info answers in thousandths (873 for 87.3%). Above 100 it can only be thousandths;
+ * up to 100 it is read as the percent the docs name. Anything that still is not a percent is unknown, never shown.
+ */
+export function percentRecommended(newRating) {
+  const n = Number(newRating);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const percent = n > 100 ? n / 10 : n;
+  return percent <= 100 ? Math.round(percent * 10) / 10 : null;
+}
+
 const clip = (text, n) => { const t = String(text ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n)}…` : t; };
 
 /**
@@ -221,7 +233,7 @@ export async function bookContext(settings, bookId) {
       category: info?.category ?? null,
       publisher: info?.publisher ?? null,
       intro: clip(info?.intro, 600) || null,
-      rating: info?.newRating != null ? info.newRating / 10 : null,
+      rating: percentRecommended(info?.newRating),
     },
     progress: where?.book ? { percent: where.book.progress ?? 0, chapter: chapterTitle.get(current) ?? null } : null,
     contents: (toc?.chapters ?? []).filter((c) => (c.level ?? 1) <= 2).slice(0, 120)
@@ -246,8 +258,7 @@ function storeBook(raw = {}) {
     deepLink: info.deepLink ?? raw.deepLink ?? null,
     category: info.category ?? null,
     intro: clip(info.intro, 160) || null,
-    // Like /book/info's: newRating is in thousandths (873 → 87.3% of raters recommend it).
-    rating: rated > 0 ? rated / 10 : null,
+    rating: percentRecommended(rated),
     ratingLabel: (raw.newRatingDetail ?? info.newRatingDetail)?.title ?? null,
     readers: raw.readingCount ?? info.readingCount ?? null,
     reason: raw.reason ?? info.reason ?? null,

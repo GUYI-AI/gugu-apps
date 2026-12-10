@@ -122,3 +122,9 @@ test('a search that finds nothing says so, with the keyword', async () => {
   await root.search('zzz')
   assert.ok(root.textContent.includes('没有找到和「zzz」有关的书'), root.textContent)
 })
+
+test('an empty shelf WeRead recommends nothing for: the page says so and points at the search', async () => {
+  const root = await openPage({ connected: true, reading: [], recent: [] })
+  assert.ok(root.textContent.includes('微信读书现在没有给出推荐'), root.textContent)
+  assert.ok(root.querySelector('.find input'), 'the search box')
+})

@@ -148,7 +148,12 @@ async function loadRecs(more = false) {
 /** 「为你推荐」: `count` of the batch on the page, and another batch on request. Nothing while it has not answered. */
 function recommended(count) {
   if (!recs) { loadRecs(); return [] }
-  if (!recs.books?.length) return recs.error ? [h('h5', { text: '为你推荐' }), h('small', { class: 'none', role: 'alert', text: `没取到推荐：${recs.error}` })] : []
+  if (!recs.books?.length) {
+    if (recs.loading) return []
+    // Said rather than left blank: an empty shelf's page is these recommendations, and WeRead may have none for it.
+    return [h('h5', { text: '为你推荐' }), h('small', { class: 'none', ...(recs.error ? { role: 'alert' } : {}),
+      text: recs.error ? `没取到推荐：${recs.error}` : '微信读书现在没有给出推荐。先搜一本想读的，读起来之后这里就会有。' })]
+  }
   return [h('h5', { text: '为你推荐' }), h('ul', { class: 'list books' }, ...recs.books.slice(0, count).map(storeRow)),
     h('div', { class: 'more' }, h('button', { ...(recs.loading ? { disabled: '' } : {}), onclick: () => loadRecs(true) }, icon('refresh'), h('span', { text: recs.loading ? '正在换…' : '换一批' }))),
     ...(recs.error ? [h('small', { class: 'none', role: 'alert', text: `没取到推荐：${recs.error}` })] : [])]

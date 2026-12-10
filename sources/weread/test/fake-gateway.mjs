@@ -5,6 +5,8 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
 export const KEY = 'wrk-fixture';
+// Someone who has just joined WeRead: nothing on the shelf and no notes; WeRead still recommends.
+export const NEW_READER_KEY = 'wrk-fixture-new';
 const now = () => Math.floor(Date.now() / 1000);
 const min = 60;
 
@@ -62,12 +64,17 @@ const STORE = [
   { idx: 2, bookId: '4400002', title: '三体 2：黑暗森林', author: '刘慈欣', category: '科幻', readers: 87000, rating: 941 },
   { idx: 3, bookId: '4400003', title: '读懂三体', author: '示例作者', category: '文学评论', readers: 4200, rating: 812, soldout: 1 },
   { idx: 4, bookId: '4400004', title: '万历十五年', author: '黄仁宇', category: '历史', readers: 32000, rating: 905 },
-  { idx: 5, bookId: '4400005', title: '乡土中国', author: '费孝通', category: '社会', readers: 15000, rating: 921 },
+  { idx: 5, bookId: '4400005', title: '乡土中国', author: '费孝通', category: '社会', readers: 15000, rating: 92 },
 ];
 const storeInfo = (b) => ({ bookId: b.bookId, title: b.title, author: b.author, cover: '', category: b.category, intro: `（示例简介）${b.title}。`, publisher: '示例出版社',
   payType: 1, price: 0, soldout: b.soldout ?? 0, readerLink: b.soldout ? undefined : `https://weread.qq.com/web/reader/${b.bookId}`, deepLink: `weread://bookDetail?bookId=${b.bookId}` });
 
-function answer(api, body) {
+function answer(api, body, newReader = false) {
+  if (newReader) {
+    if (api === '/shelf/sync') return { books: [], albums: [], bookCount: 0 };
+    if (api === '/user/notebooks') return { totalBookCount: 0, totalNoteCount: 0, hasMore: 0, books: [] };
+    if (api === '/readdata/detail') return { baseTime: 0, totalReadTime: 0, readLongest: [] };
+  }
   const book = BOOKS.find((b) => b.bookId === String(body.bookId ?? body.bookid ?? ''));
   switch (api) {
     case '/shelf/sync':
@@ -154,11 +161,11 @@ export function startFakeGateway(port = 0) {
       const body = JSON.parse(raw || '{}');
       calls.push(body);
       res.setHeader('Content-Type', 'application/json');
-      if (req.headers.authorization !== `Bearer ${KEY}`) {
+      if (![`Bearer ${KEY}`, `Bearer ${NEW_READER_KEY}`].includes(req.headers.authorization)) {
         res.statusCode = 401;
         return res.end(JSON.stringify({ errcode: -2012, errmsg: '登录超时' }));
       }
-      res.end(JSON.stringify(answer(body.api_name, body)));
+      res.end(JSON.stringify(answer(body.api_name, body, req.headers.authorization === `Bearer ${NEW_READER_KEY}`)));
     });
   });
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({

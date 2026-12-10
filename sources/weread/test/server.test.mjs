@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import readline from 'node:readline';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { KEY, startFakeGateway } from './fake-gateway.mjs';
+import { KEY, NEW_READER_KEY, startFakeGateway } from './fake-gateway.mjs';
+import { percentRecommended } from '../app/weread.mjs';
 
 const SERVER = fileURLToPath(new URL('../app/server.mjs', import.meta.url));
 let gateway;
@@ -186,4 +187,19 @@ test('recommend: WeRead\'s picks for the person with its reasons, and books like
   const sent = gateway.calls.filter((c) => ['/book/recommend', '/book/similar'].includes(c.api_name));
   assert.deepEqual(sent.map((c) => c.context), ['为你推荐', '为你推荐', '相似书推荐']);
   assert.deepEqual([sent[2].count, sent[2].maxIdx, sent[2].bookId], [12, 0, '3300003']);
+});
+
+test('a rating is a percent on either scale WeRead documents, and never a number that is not one', async () => {
+  assert.deepEqual([873, 92, 100, 1000, 0, -3, 8900, undefined, 'x'].map(percentRecommended), [87.3, 92, 100, 100, null, null, null, null, null]);
+  const { books } = (await tool('weread_recommend')).structuredContent;
+  assert.deepEqual(books.map((b) => b.rating), [93.4, 94.1, 81.2, 90.5, 92]);
+});
+
+test('someone new to WeRead: an empty shelf and no notes are empty answers, not errors, and recommendations still come', async () => {
+  setKey({ key: NEW_READER_KEY, gateway_url: gateway.url });
+  const home = await tool('page_home');
+  assert.equal(home.isError, undefined, home.content[0].text);
+  assert.deepEqual(home.structuredContent, { connected: true, reading: [], recent: [] });
+  assert.equal((await tool('weread_recommend')).structuredContent.books.length, 5);
+  setKey({ key: KEY, gateway_url: gateway.url });
 });
