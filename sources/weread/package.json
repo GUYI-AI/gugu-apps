@@ -2,9 +2,12 @@
   "name": "gugu-app-weread",
   "private": true,
   "type": "module",
-  "description": "微信读书 (WeRead). app/ is the App, what the market packs; test/ runs its program against a fake of WeRead's official Agent API gateway.",
+  "description": "微信读书 (WeRead). app/ is the App, what the market packs; test/ runs its program against a fake of WeRead's official Agent API gateway, and its page on a DOM.",
   "engines": { "node": ">=24" },
   "scripts": {
     "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "linkedom": "0.18.12"
   }
 }

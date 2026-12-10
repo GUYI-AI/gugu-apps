@@ -4,7 +4,7 @@
   "defaultLocale": "zh-CN",
   "subtitle": "人和智能体共用的看板",
   "author": "咕咕",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "apiVersion": 26,
   "platforms": [
     "desktop",

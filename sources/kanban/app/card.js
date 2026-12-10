@@ -71,7 +71,8 @@ function draw(board) {
     h('span', { class: 'title', text: card.title }),
     h('span', { class: 'spacer' }),
     h('span', { class: 'row' }, holder(card), progress(card)),
-    line ? h('span', { class: 'cap muted ell', text: line }) : null)
+    // Only when there is one: replaceChildren draws a null it is handed as the word "null".
+    ...(line ? [h('span', { class: 'cap muted ell', text: line })] : []))
 }
 
 async function open() {

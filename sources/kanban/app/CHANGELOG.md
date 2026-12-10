@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.2
+
+The card in a message no longer shows the word "null" under a card that has no next step, question or wait: the empty
+line was handed to the DOM, which draws a null as text.
+
 ## 2.1.1
 
 The product page no longer says a chat file's version history keeps a 1.x board's old content: chat files have no
