@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+Store page only; the App is unchanged. A new cover shows what the App does: an agent reaches the eight services through
+it, each task's service chosen by the person. The description now opens by saying the services and keys are the
+person's own; the second paragraph, which repeated that, is gone.
+
 ## 0.4.1
 
 The Chinese name is now 进阶搜索 (was 全能搜索), so people can tell it is an optional App rather than gugu's built-in search; the English name stays Omnisearch. English messages that named the App in Chinese now say Omnisearch.
