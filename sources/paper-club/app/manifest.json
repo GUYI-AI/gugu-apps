@@ -4,7 +4,7 @@
   "defaultLocale": "zh-CN",
   "subtitle": "论文共读、划线讨论与学习卡",
   "author": "咕咕",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "apiVersion": 72,
   "platforms": [
     "desktop",
