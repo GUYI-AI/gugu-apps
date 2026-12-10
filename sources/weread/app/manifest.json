@@ -4,7 +4,7 @@
   "subtitle": "读书时随时问智能体：划线、想法、在读的书",
   "defaultLocale": "zh-CN",
   "author": "咕咕",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "apiVersion": 61,
   "platforms": [
     "desktop"
@@ -41,11 +41,12 @@
         ]
       }
     ],
-    "instructions": "The person's WeRead (微信读书) books, highlights and thoughts: weread_recent_notes for the line they just marked, weread_book_notes to organise a book."
+    "instructions": "The person's WeRead (微信读书): weread_recent_notes for the line they just marked, weread_book_notes to organise a book, weread_search to find a book in its store."
   },
   "examples": [
     "我刚在微信读书划的那句是什么意思？",
-    "把《思考，快与慢》的划线和想法整理成读书笔记"
+    "把《思考，快与慢》的划线和想法整理成读书笔记",
+    "在微信读书里找几本讲博弈论的入门书"
   ],
   "localized": {
     "en": {
@@ -58,7 +59,8 @@
       },
       "examples": [
         "What does the line I just highlighted in WeRead mean?",
-        "Turn my highlights and thoughts in this book into reading notes"
+        "Turn my highlights and thoughts in this book into reading notes",
+        "Find a few introductory books on game theory in WeRead"
       ]
     }
   }

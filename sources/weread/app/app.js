@@ -1,4 +1,5 @@
-// The 微信读书 page: what you are reading, the lines you just marked, a book's notes by chapter. Every highlight can be
+// The 微信读书 page: what you are reading, the lines you just marked, a book's notes by chapter; a search of WeRead's store
+// and its recommendations (all of the page when nothing is being read yet). Every highlight can be
 // taken into the conversation in one click (解释 / 换个角度 / 展开联想), drafted, never sent. Data comes from this App's
 // program (server.mjs) through its page-only tools; the key is written to settings.json in the App's data folder.
 import { h } from './dom.js'
@@ -20,6 +21,10 @@ let view = { name: 'loading' }
 let home = null
 let openId = null
 let lastError = ''
+// What is typed in the search box (kept across redraws), and WeRead's recommendations: asked for once the home page is
+// up, so a slow or refused answer never holds the reading and the notes back.
+let query = ''
+let recs = null
 
 async function program(name, args = {}) {
   const result = await g.callProgram(name, args)
@@ -102,6 +107,84 @@ function top(extra = []) {
     h('button', { 'aria-label': '刷新', title: '刷新', onclick: () => load(true) }, icon('refresh')))
 }
 
+/** The search box, on the home page and over the results: Enter or the button searches WeRead's store. */
+function find() {
+  const input = h('input', { type: 'search', placeholder: '搜书名、作者', 'aria-label': '搜书', value: query })
+  input.addEventListener('input', () => { query = input.value })
+  return h('form', { class: 'find', onsubmit: (e) => { e.preventDefault(); if (query.trim()) show({ name: 'search', keyword: query.trim() }) } },
+    input, h('button', {}, icon('search'), '搜索'))
+}
+
+const readers = (n) => (n >= 10000 ? `${(n / 10000).toFixed(1).replace(/\.0$/, '')} 万人在读` : `${n} 人在读`)
+
+/** A book from WeRead's store (a search hit, a recommendation): talk about it with the agent, or open it in WeRead. */
+function storeRow(book) {
+  const link = book.readerLink ?? book.deepLink
+  const facts = [book.rating != null ? `推荐值 ${book.rating}%` : null, book.readers > 0 ? readers(book.readers) : null, book.soldout ? '已下架' : null].filter(Boolean).join(' · ')
+  const about = book.reason || facts
+  return h('li', {}, cover(book),
+    h('div', {}, h('strong', { text: `《${book.title}》` }), h('span', { text: [book.author, book.category].filter(Boolean).join(' · ') }),
+      about ? h('span', { class: 'why', text: about }) : null),
+    h('span', { class: 'acts' },
+      h('button', { onclick: (e) => draft(`${context(book)}我想了解《${book.title}》${book.author ? `（${book.author}）` : ''}：它讲什么，适合谁读，值不值得读？`, e.currentTarget) }, icon('message-circle'), h('span', { text: '聊聊这本' })),
+      link ? h('button', { 'aria-label': '在微信读书打开', title: '在微信读书打开', onclick: () => openLink(link) }, icon('external-link')) : null))
+}
+
+async function loadRecs(more = false) {
+  const shown = recs?.books ? recs : null
+  recs = { ...(shown ?? {}), loading: true }
+  if (more) render()
+  try {
+    let next = await program('weread_recommend', more && shown?.next ? { after: shown.next.after } : {})
+    // The last batch has been seen: start over rather than show an empty list.
+    if (more && next.books.length === 0) next = await program('weread_recommend', {})
+    recs = next
+  } catch (error) {
+    recs = { ...(shown ?? {}), error: error.message }
+  }
+  if (view.name === 'home' && home) render()
+}
+
+/** 「为你推荐」: `count` of the batch on the page, and another batch on request. Nothing while it has not answered. */
+function recommended(count) {
+  if (!recs) { loadRecs(); return [] }
+  if (!recs.books?.length) return recs.error ? [h('h5', { text: '为你推荐' }), h('small', { class: 'none', role: 'alert', text: `没取到推荐：${recs.error}` })] : []
+  return [h('h5', { text: '为你推荐' }), h('ul', { class: 'list books' }, ...recs.books.slice(0, count).map(storeRow)),
+    h('div', { class: 'more' }, h('button', { ...(recs.loading ? { disabled: '' } : {}), onclick: () => loadRecs(true) }, icon('refresh'), h('span', { text: recs.loading ? '正在换…' : '换一批' }))),
+    ...(recs.error ? [h('small', { class: 'none', role: 'alert', text: `没取到推荐：${recs.error}` })] : [])]
+}
+
+function drawSearch() {
+  const books = view.groups.flatMap((group) => group.books)
+  root.replaceChildren(top(), find(),
+    h('div', { class: 'row' }, h('button', { onclick: () => { query = ''; show({ name: 'home' }) } }, icon('arrow-left'), '返回'),
+      books.length ? h('small', { text: `为你找到这些和「${view.keyword}」有关的书` }) : null),
+    ...(books.length
+      ? view.groups.flatMap((group) => [...(view.groups.length > 1 ? [h('h5', { text: group.title })] : []), h('ul', { class: 'list books' }, ...group.books.map(storeRow))])
+      : [h('gugu-empty', { icon: 'search' }, h('strong', { text: `没有找到和「${view.keyword}」有关的书` }), h('small', { text: '换个关键词，检查错别字，或者用更短的词试试。' }))]),
+    ...(view.next != null ? [h('div', { class: 'more' }, h('button', { ...(view.loading ? { disabled: '' } : {}), onclick: moreFound }, h('span', { text: view.loading ? '正在找…' : '再看一些' })))] : []),
+    ...(view.error ? [h('p', { role: 'alert', text: view.error })] : []))
+}
+
+async function moreFound() {
+  const asked = view
+  asked.loading = true
+  asked.error = ''
+  drawSearch()
+  try {
+    const next = await program('weread_search', { keyword: asked.keyword, after: asked.next })
+    for (const group of next.groups) {
+      const same = asked.groups.find((g) => g.title === group.title)
+      if (same) same.books.push(...group.books); else asked.groups.push(group)
+    }
+    asked.next = next.next
+  } catch (error) {
+    asked.error = error.message
+  }
+  asked.loading = false
+  if (view === asked) drawSearch()
+}
+
 function minutes(seconds) {
   const m = Math.round((seconds ?? 0) / 60)
   return m >= 60 ? `${Math.floor(m / 60)} 小时 ${m % 60} 分钟` : `${m} 分钟`
@@ -136,15 +219,19 @@ function noteRow(item, { withBook = true } = {}) {
 function drawHome() {
   const [current, ...others] = home.reading
   if (openId === null && home.recent[0]) openId = `${home.recent[0].book.bookId}:${home.recent[0].id}`
-  root.replaceChildren(top(),
-    current ? nowReading(current) : h('p', { class: 'muted', text: '书架上没有在读的书。' }),
-    h('h5', { text: '刚划的线' }),
-    home.recent.length ? h('ul', { class: 'list hls' }, ...home.recent.map((item) => noteRow(item))) : h('small', { class: 'none', text: '还没有划线。在微信读书里划一句，这里就会出现。' }),
+  // Nothing being read and nothing marked: the page is for finding a book, so the recommendations come first and in full.
+  const blank = !current && home.recent.length === 0
+  root.replaceChildren(top(), find(),
+    current ? nowReading(current) : h('gugu-empty', { icon: 'book-open', class: 'blank' }, h('strong', { text: '书架上还没有在读的书' }),
+      h('small', { text: '搜一本想读的，或者从下面的推荐里挑一本。在微信读书里开始读，它就会出现在这里。' })),
+    ...(blank ? recommended(6) : [h('h5', { text: '刚划的线' }),
+      home.recent.length ? h('ul', { class: 'list hls' }, ...home.recent.map((item) => noteRow(item))) : h('small', { class: 'none', text: '还没有划线。在微信读书里划一句，这里就会出现。' })]),
     // Only what there is: replaceChildren draws a null it is handed as the word "null" (h() leaves one out, the DOM does not).
     ...(others.length ? [h('h5', { text: '也在读' }),
       h('ul', { class: 'list' }, ...others.map((b) => h('li', { tabindex: '0', role: 'button', onclick: () => show({ name: 'book', bookId: b.bookId, title: b.title }) },
         cover(b), h('div', {}, h('strong', { text: `《${b.title}》` }), h('span', { text: [b.author, b.chapter?.title].filter(Boolean).join(' · ') })),
-        h('small', { text: b.progress != null ? `${b.progress}%` : '' }))))] : []))
+        h('small', { text: b.progress != null ? `${b.progress}%` : '' }))))] : []),
+    ...(blank ? [] : recommended(2)))
 }
 
 function drawBook(notes) {
@@ -208,8 +295,14 @@ async function load(force = false) {
     if (view.name === 'book') {
       if (!view.notes || force) view.notes = await program('page_book', { bookId: view.bookId, title: view.title })
       drawBook(view.notes)
+    } else if (view.name === 'search') {
+      const asked = view
+      if (!asked.groups || force) Object.assign(asked, await program('weread_search', { keyword: asked.keyword }), { loading: false, error: '' })
+      if (view === asked) drawSearch()
     } else {
       if (!home || force) home = { ...(await program('page_home')), at: new Date().toISOString() }
+      // Recommendations that were refused are asked for again with the page; ones that answered stay as they are.
+      if (force && recs?.error && !recs.books?.length) recs = null
       drawHome()
     }
   } catch (error) {
@@ -221,6 +314,7 @@ async function load(force = false) {
 function render() {
   if (view.name === 'home' && home) drawHome()
   else if (view.name === 'book' && view.notes) drawBook(view.notes)
+  else if (view.name === 'search' && view.groups) drawSearch()
   else if (view.name === 'setup') readSettings().then(drawSetup)
   else load()
 }
@@ -228,11 +322,14 @@ function render() {
 function show(next) {
   view = next
   if (next.name === 'loading') root.replaceChildren(h('small', { class: 'muted', text: '正在读取微信读书…' }))
+  if (next.name === 'search') root.replaceChildren(top(), find(), h('small', { class: 'muted', text: `正在微信读书里找「${next.keyword}」…` }))
   render()
 }
 
-setInterval(() => { if (!document.hidden && view.name === 'home') load(true) }, REFRESH_MS)
-document.addEventListener('visibilitychange', () => { if (!document.hidden && view.name === 'home' && home && Date.now() - Date.parse(home.at) > REFRESH_MS) load(true) })
+// The timed refresh redraws the page: not under someone typing in the search box.
+const typing = () => document.activeElement?.matches?.('.find input') === true
+setInterval(() => { if (!document.hidden && view.name === 'home' && !typing()) load(true) }, REFRESH_MS)
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view.name === 'home' && home && !typing() && Date.now() - Date.parse(home.at) > REFRESH_MS) load(true) })
 root.replaceChildren(h('small', { class: 'muted', text: '正在读取微信读书…' }))
 view = { name: 'home' }
 load(true)

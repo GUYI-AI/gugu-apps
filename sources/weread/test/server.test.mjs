@@ -46,7 +46,7 @@ after(async () => {
 test('agents get the reading tools; the page tools are marked for the page only', async () => {
   const { tools } = (await rpc('tools/list', {})).result;
   const names = tools.map((t) => t.name);
-  for (const name of ['weread_reading', 'weread_recent_notes', 'weread_notebooks', 'weread_book_notes', 'weread_book_context', 'weread_progress', 'weread_shelf', 'weread_api']) {
+  for (const name of ['weread_reading', 'weread_recent_notes', 'weread_notebooks', 'weread_book_notes', 'weread_book_context', 'weread_progress', 'weread_shelf', 'weread_search', 'weread_recommend', 'weread_api']) {
     assert.ok(names.includes(name), name);
   }
   for (const name of ['page_home', 'page_book', 'page_status']) {
@@ -142,4 +142,48 @@ test('every gateway call carries skill_version with its parameters flat, as the 
     assert.equal(body.params, undefined);
   }
   assert.ok(gateway.calls.some((b) => b.api_name === '/review/list/mine' && b.bookid));
+});
+
+test('search: one page of the store, the next page from `next`, and only the keyword sent to WeRead', async () => {
+  setKey({ key: KEY, gateway_url: gateway.url });
+  gateway.calls.length = 0;
+  const first = (await tool('weread_search', { keyword: '三体' })).structuredContent;
+  assert.deepEqual(first.groups.map((g) => g.title), ['电子书']);
+  assert.deepEqual(first.groups[0].books.map((b) => b.title), ['三体全集', '三体 2：黑暗森林']);
+  assert.deepEqual({ ...first.groups[0].books[0], intro: undefined }, { bookId: '4400001', title: '三体全集', author: '刘慈欣', cover: '',
+    readerLink: 'https://weread.qq.com/web/reader/4400001', deepLink: 'weread://bookDetail?bookId=4400001', category: '科幻', intro: undefined,
+    rating: 93.4, ratingLabel: '好评如潮', readers: 124000, reason: null });
+  assert.equal(first.next, 2);
+  const second = (await tool('weread_search', { keyword: '三体', after: first.next })).structuredContent;
+  assert.deepEqual(second.groups[0].books.map((b) => [b.title, b.soldout ?? false, b.readerLink]), [['读懂三体', true, null]]);
+  assert.equal(second.next, null);
+  // The docs ask for the person's own sentence as `context`; the keyword is all that is sent.
+  assert.deepEqual(gateway.calls.map(({ api_name, keyword, context, scope, maxIdx }) => ({ api_name, keyword, context, scope, maxIdx })), [
+    { api_name: '/store/search', keyword: '三体', context: '三体', scope: 10, maxIdx: 0 },
+    { api_name: '/store/search', keyword: '三体', context: '三体', scope: 10, maxIdx: 2 }]);
+});
+
+test('search: nothing found is an empty answer; no keyword and an unknown scope are refused', async () => {
+  const none = (await tool('weread_search', { keyword: '没有这本书' })).structuredContent;
+  assert.deepEqual(none, { keyword: '没有这本书', groups: [], next: null });
+  assert.equal((await tool('weread_search', { keyword: '  ' })).isError, true);
+  const scope = await tool('weread_search', { keyword: '三体', scope: 'everything' });
+  assert.equal(scope.isError, true);
+  assert.match(scope.content[0].text, /scope/);
+});
+
+test('recommend: WeRead\'s picks for the person with its reasons, and books like one by its title on the shelf', async () => {
+  gateway.calls.length = 0;
+  const mine = (await tool('weread_recommend')).structuredContent;
+  assert.equal(mine.books.length, 5);
+  assert.deepEqual([mine.books[0].title, mine.books[0].reason, mine.books[0].ratingLabel], ['三体全集', '（示例理由）因为你读过思考，快与慢', '力荐']);
+  assert.deepEqual(mine.next, { after: 5 });
+  assert.deepEqual((await tool('weread_recommend', { after: 5 })).structuredContent, { books: [], next: null });
+  const like = (await tool('weread_recommend', { title: '置身事内' })).structuredContent;
+  assert.equal(like.like, '3300003');
+  assert.equal(like.books[0].bookId, '4400001');
+  assert.deepEqual(like.next, { after: 5, session: 'sim-1' });
+  const sent = gateway.calls.filter((c) => ['/book/recommend', '/book/similar'].includes(c.api_name));
+  assert.deepEqual(sent.map((c) => c.context), ['为你推荐', '为你推荐', '相似书推荐']);
+  assert.deepEqual([sent[2].count, sent[2].maxIdx, sent[2].bookId], [12, 0, '3300003']);
 });

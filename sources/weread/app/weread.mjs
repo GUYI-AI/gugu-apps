@@ -237,6 +237,69 @@ export async function bookContext(settings, bookId) {
   };
 }
 
+/** A book WeRead's store answers with (search.md, discover.md): what a list row shows, and what opens it. */
+function storeBook(raw = {}) {
+  const info = raw.bookInfo ?? raw.book?.bookInfo ?? raw;
+  const rated = raw.newRating ?? info.newRating;
+  return {
+    ...bookOf(info),
+    deepLink: info.deepLink ?? raw.deepLink ?? null,
+    category: info.category ?? null,
+    intro: clip(info.intro, 160) || null,
+    // Like /book/info's: newRating is in thousandths (873 → 87.3% of raters recommend it).
+    rating: rated > 0 ? rated / 10 : null,
+    ratingLabel: (raw.newRatingDetail ?? info.newRatingDetail)?.title ?? null,
+    readers: raw.readingCount ?? info.readingCount ?? null,
+    reason: raw.reason ?? info.reason ?? null,
+    ...((info.soldout ?? raw.soldout) === 1 ? { soldout: true } : {}),
+  };
+}
+
+/** What `scope` means in /store/search (search.md). An answer's groups carry scopes of their own, never filtered on. */
+export const SEARCH_SCOPES = { all: 0, ebook: 10, web_novel: 16, audio: 14, author: 6, full_text: 12, book_list: 13 };
+
+/**
+ * WeRead's store searched for a keyword. Only the keyword goes to WeRead: the `context` its docs ask an agent for (the
+ * person's own sentence) is filled with the keyword again, so nothing else they said leaves this computer.
+ * `next` is what to pass back as `after` for the following page; null when there is none.
+ */
+export async function search(settings, { keyword, scope = 'ebook', after = 0, count } = {}) {
+  const word = String(keyword ?? '').trim();
+  if (!word) throw new WereadError('要给搜索词（keyword）', 'args');
+  if (!(scope in SEARCH_SCOPES)) throw new WereadError(`scope 只能是 ${Object.keys(SEARCH_SCOPES).join(' / ')}`, 'args');
+  const answer = await call(settings, '/store/search', { keyword: word, context: word, scope: SEARCH_SCOPES[scope], maxIdx: after, ...(count ? { count } : {}) });
+  const groups = (answer.results ?? []).filter((group) => (group.books ?? []).length)
+    .map((group) => ({ title: group.title ?? '', books: group.books.map(storeBook), last: group.books.at(-1).searchIdx ?? null }));
+  const last = groups.at(-1)?.last ?? null;
+  return {
+    keyword: word,
+    groups: groups.map(({ title, books }) => ({ title, books })),
+    next: answer.hasMore === 1 && last != null ? last : null,
+  };
+}
+
+// What WeRead is told a recommendation is for, instead of the person's own words.
+const RECOMMEND_CONTEXT = '为你推荐';
+const SIMILAR_CONTEXT = '相似书推荐';
+
+/**
+ * Books WeRead recommends: for the person (its 「为你推荐」), or — with a bookId — books like that one. `next` goes back as
+ * `after` for more ({ after, session } for similar books, whose paging is a session of its own); null when there is none.
+ */
+export async function recommend(settings, { bookId, after = 0, session, count = 12 } = {}) {
+  if (bookId) {
+    // count and maxIdx are required here (discover.md): the call fails without them.
+    const answer = await call(settings, '/book/similar', { bookId: String(bookId), context: SIMILAR_CONTEXT, count, maxIdx: after, ...(session ? { sessionId: session } : {}) });
+    const rows = answer.booksimilar?.books ?? [];
+    const last = rows.at(-1)?.idx ?? null;
+    return { like: String(bookId), books: rows.map(storeBook), next: rows.length && last != null ? { after: last, session: answer.booksimilar?.sessionId ?? null } : null };
+  }
+  const answer = await call(settings, '/book/recommend', { context: RECOMMEND_CONTEXT, count, maxIdx: after });
+  const rows = answer.books ?? [];
+  const last = rows.at(-1)?.searchIdx ?? null;
+  return { books: rows.map(storeBook), next: rows.length && last != null ? { after: last } : null };
+}
+
 /** A book named by id or by (part of) its title, looked up among books with notes, then the shelf. */
 export async function resolveBook(settings, { bookId, title } = {}) {
   if (bookId) return String(bookId);
