@@ -68,4 +68,4 @@ PingFang SC first and was rendered with headless Microsoft Edge on macOS at 1600
 
 ## Covers that are illustrations
 
-Calendar (0.8.4), Forum (0.6.1), Paper Club (0.6.1) and Radar (0.4.1) have no template here. Their covers no longer frame a product screenshot: each is its own illustration with the App name set on it, saved as `store/screenshots/0-promo.jpg` (JPEG, because a painted 1600 × 900 image does not fit 1 MiB as PNG). How each was made is in the App's `store/SOURCE.md`. The real screenshots stay beside them in `store/screenshots/`.
+Calendar (0.8.4), Forum (0.6.1), Paper Club (0.6.1), Radar (0.4.1), Arcade (0.1.3), GitHub PR (0.4.1), DataFlow (0.2.2), Journey West (0.7.1) and WeRead (0.2.4) have no template here. Their covers no longer frame a product screenshot: each is its own illustration with the App name set on it, saved as `store/screenshots/0-promo.jpg` (JPEG, because a painted 1600 × 900 image does not fit 1 MiB as PNG). How each was made is in the App's `store/SOURCE.md`. The real screenshots stay beside them in `store/screenshots/`.

@@ -2,9 +2,9 @@
   "id": "radar",
   "name": "雷达",
   "defaultLocale": "zh-CN",
-  "subtitle": "关注智能体的运行状态",
+  "subtitle": "让一个智能体替你盯着另一个",
   "author": "咕咕",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "apiVersion": 25,
   "platforms": [
     "desktop"
@@ -45,7 +45,7 @@
   "localized": {
     "en": {
       "name": "Radar",
-      "subtitle": "Watch agents and get alerts",
+      "subtitle": "Let one agent watch another",
       "tabs": {
         "radar": {
           "title": "Radar"
