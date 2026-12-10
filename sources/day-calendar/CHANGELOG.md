@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.5
+
+- A new icon: a soft, slightly tilted calendar page in the warm colours of the cover. The App's code is unchanged from 0.8.4.
+
 ## 0.8.4
 
 - Market listing only: a new cover, an illustration of one day passing across a window sill, replaces the framed screenshot. The icon and the App's code are unchanged from 0.8.3.
