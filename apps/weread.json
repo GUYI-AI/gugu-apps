@@ -20,6 +20,15 @@
       "sha256": "c5fd52e228f59d536416475e770af1c67dc3245c645b4e7ea7a363ef294b4aa4",
       "bytes": 20142,
       "yanked": null
+    },
+    {
+      "version": "0.1.2",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/weread/app",
+      "commit": "2cdc73b624e9289886a79a56b0e96b7b57c671e0",
+      "sha256": "6786cfd47282b565a461ee0ed7e0d7194f3548c4d2c320718da9f5faa1d35c84",
+      "bytes": 20215,
+      "yanked": null
     }
   ]
 }
