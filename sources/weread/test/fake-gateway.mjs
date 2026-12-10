@@ -5,6 +5,8 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
 export const KEY = 'wrk-fixture';
+// A 1 × 1 PNG.
+export const COVER_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 // Someone who has just joined WeRead: nothing on the shelf and no notes; WeRead still recommends.
 export const NEW_READER_KEY = 'wrk-fixture-new';
 const now = () => Math.floor(Date.now() / 1000);
@@ -155,6 +157,12 @@ function answer(api, body, newReader = false) {
 export function startFakeGateway(port = 0) {
   const calls = [];
   const server = createServer((req, res) => {
+    // A cover picture, where the fixture's books say theirs is.
+    if (req.method === 'GET') {
+      if (req.url !== '/cover/1.png') { res.statusCode = 404; return res.end('no such cover'); }
+      res.setHeader('Content-Type', 'image/png');
+      return res.end(COVER_PNG);
+    }
     let raw = '';
     req.on('data', (chunk) => { raw += chunk; });
     req.on('end', () => {

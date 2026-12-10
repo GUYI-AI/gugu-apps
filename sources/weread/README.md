@@ -11,7 +11,8 @@ parameters flat beside `api_name` and `skill_version`. Field meanings follow tha
 - Agent tools: `weread_reading`, `weread_recent_notes`, `weread_notebooks`, `weread_book_notes` (by bookId or title),
   `weread_progress`, `weread_shelf`, `weread_search` (the store; only the keyword is sent as the docs' `context`),
   `weread_recommend` (WeRead's picks, or books like one), `weread_api` (any other official call; `/_list` lists them). Page-only tools
-  (`_meta.ui.visibility: ["app"]`): `page_home`, `page_book`, `page_status`.
+  (`_meta.ui.visibility: ["app"]`): `page_home`, `page_book`, `page_status`, `page_cover` (a cover as a data: URL — the
+  page may only load pictures from hosts the manifest declares, and WeRead's cover hosts are not documented).
 - `app/weread.mjs` reads and reshapes: a thought written on a highlight hangs under it (same `range`, or its `abstract` is the
   highlight's text); chapters in reading order; `/user/notebooks` paged by `lastSort`, `/review/list/mine` by `synckey`.
 - The page (`app/app.js`) draws 正在读 / 刚划的线 / 也在读 and one book's notes by chapter, a search of the store (the box at

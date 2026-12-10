@@ -74,6 +74,8 @@ const TOOLS = [
     } },
   { name: 'page_book', description: 'The App page: one book\'s notes.', inputSchema: BOOK_ARGS, ...PAGE,
     run: async (s, a) => weread.bookNotes(s, await weread.resolveBook(s, a)) },
+  { name: 'page_cover', description: 'The App page: one cover picture, as a data: URL.', inputSchema: { type: 'object', required: ['url'], properties: { url: { type: 'string' } } }, ...PAGE,
+    run: (s, a) => weread.coverData(s, a.url) },
   { name: 'page_status', description: 'The App page: is a key set and does WeRead accept it.', inputSchema: { type: 'object', properties: {} }, ...PAGE,
     run: async (s) => {
       if (!s.key) return { connected: false, settingsPath: SETTINGS_PATH };

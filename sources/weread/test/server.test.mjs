@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import readline from 'node:readline';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { KEY, NEW_READER_KEY, startFakeGateway } from './fake-gateway.mjs';
+import { COVER_PNG, KEY, NEW_READER_KEY, startFakeGateway } from './fake-gateway.mjs';
 import { percentRecommended } from '../app/weread.mjs';
 
 const SERVER = fileURLToPath(new URL('../app/server.mjs', import.meta.url));
@@ -50,7 +50,7 @@ test('agents get the reading tools; the page tools are marked for the page only'
   for (const name of ['weread_reading', 'weread_recent_notes', 'weread_notebooks', 'weread_book_notes', 'weread_book_context', 'weread_progress', 'weread_shelf', 'weread_search', 'weread_recommend', 'weread_api']) {
     assert.ok(names.includes(name), name);
   }
-  for (const name of ['page_home', 'page_book', 'page_status']) {
+  for (const name of ['page_home', 'page_book', 'page_cover', 'page_status']) {
     assert.deepEqual(tools.find((t) => t.name === name)._meta.ui.visibility, ['app']);
   }
   assert.ok(tools.every((t) => t.annotations.readOnlyHint));
@@ -202,4 +202,17 @@ test('someone new to WeRead: an empty shelf and no notes are empty answers, not 
   assert.deepEqual(home.structuredContent, { connected: true, reading: [], recent: [] });
   assert.equal((await tool('weread_recommend')).structuredContent.books.length, 5);
   setKey({ key: KEY, gateway_url: gateway.url });
+});
+
+test('a cover is fetched for the page as a data: URL; what is not a picture, or not https, is refused', async () => {
+  setKey({ key: KEY, gateway_url: gateway.url });
+  const origin = new URL(gateway.url).origin;
+  const cover = (await tool('page_cover', { url: `${origin}/cover/1.png` })).structuredContent;
+  assert.equal(cover.data, `data:image/png;base64,${COVER_PNG.toString('base64')}`);
+  const missing = await tool('page_cover', { url: `${origin}/cover/none.png` });
+  assert.equal(missing.isError, true);
+  assert.match(missing.content[0].text, /没取到封面（HTTP 404/);
+  const plain = await tool('page_cover', { url: 'http://example.com/cover.png' });
+  assert.equal(plain.isError, true);
+  assert.match(plain.content[0].text, /不是 https/);
 });

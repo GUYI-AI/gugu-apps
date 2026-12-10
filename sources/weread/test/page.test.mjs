@@ -128,3 +128,19 @@ test('an empty shelf WeRead recommends nothing for: the page says so and points 
   assert.ok(root.textContent.includes('微信读书现在没有给出推荐'), root.textContent)
   assert.ok(root.querySelector('.find input'), 'the search box')
 })
+
+test('a book with a cover shows it once the program has fetched it; one that cannot be fetched stays the titled tile', async () => {
+  const withCover = (bookId, title, cover) => ({ ...book(bookId, title), cover })
+  const warned = []
+  const warn = console.warn
+  console.warn = (line) => warned.push(line)
+  const root = await openPage({ connected: true, reading: [withCover('b1', '置身事内', 'https://covers.example/1.jpg'), withCover('b2', '万历十五年', 'https://covers.example/gone.jpg')], recent: [] }, {
+    page_cover: ({ url }) => { if (url.endsWith('gone.jpg')) throw new Error('没取到封面（HTTP 404）'); return { data: 'data:image/png;base64,AAAA' } },
+  })
+  console.warn = warn
+  const tiles = [...root.querySelectorAll('.cover')]
+  assert.deepEqual(tiles.map((tile) => tile.querySelector('img')?.getAttribute('src') ?? null), ['data:image/png;base64,AAAA', null])
+  assert.deepEqual(tiles.map((tile) => tile.textContent), ['置身事内', '万历十五'])
+  assert.equal(warned.length, 1)
+  assert.match(warned[0], /gone\.jpg: 没取到封面/)
+})

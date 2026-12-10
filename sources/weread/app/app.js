@@ -89,12 +89,23 @@ const ASKS = [
   ['展开联想', 'sparkles', '它让你联想到哪些别的书、现实案例或我书架上的书？'],
 ]
 
+// Cover pictures by their address, as data: URLs. The program fetches them (page_cover): the page itself may only load
+// pictures from hosts the manifest declares, and WeRead's cover hosts are not documented. One that cannot be fetched
+// stays the coloured tile with the title on it; why goes to the console once.
+const covers = new Map()
+const asked = new Map()
+function coverOf(url) {
+  if (!asked.has(url)) asked.set(url, program('page_cover', { url }).then((answer) => answer.data, (error) => { console.warn(`weread cover ${url}: ${error.message}`); return null })
+    .then((data) => { covers.set(url, data); return data }))
+  return asked.get(url)
+}
+
 function cover(book, size = '') {
   const tile = h('span', { class: `cover ${size}`, style: `background:${tint(book.title)}` }, h('span', { text: String(book.title).slice(0, 4) }))
   if (book.cover) {
-    const img = h('img', { src: book.cover, alt: '', referrerpolicy: 'no-referrer' })
-    img.addEventListener('error', () => img.remove())
-    tile.append(img)
+    const draw = (data) => { if (data) tile.append(h('img', { src: data, alt: '' })) }
+    if (covers.has(book.cover)) draw(covers.get(book.cover))
+    else coverOf(book.cover).then(draw)
   }
   return tile
 }

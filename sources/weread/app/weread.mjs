@@ -249,6 +249,25 @@ export async function bookContext(settings, bookId) {
   };
 }
 
+const COVER_MAX_BYTES = 400_000;
+
+/**
+ * A cover's picture as a data: URL. The page cannot load it itself: an App page only loads pictures from hosts its
+ * manifest declares, and WeRead does not document which hosts serve its covers. The program fetches it instead — https
+ * only (or the gateway's own origin, for the fake one), a picture, of a cover's size.
+ */
+export async function coverData(settings, url) {
+  let target;
+  try { target = new URL(String(url)); } catch { throw new WereadError('封面地址不是一个网址', 'args'); }
+  if (target.protocol !== 'https:' && target.origin !== new URL(settings.gateway_url || GATEWAY).origin) throw new WereadError('封面地址不是 https', 'args');
+  const response = await fetch(target, { signal: AbortSignal.timeout(10_000) });
+  const type = (response.headers.get('content-type') ?? '').split(';')[0].trim();
+  if (!response.ok || !type.startsWith('image/')) throw new WereadError(`没取到封面（HTTP ${response.status}${type ? `，${type}` : ''}）`, 'cover');
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.byteLength > COVER_MAX_BYTES) throw new WereadError(`封面太大（${bytes.byteLength} 字节）`, 'cover');
+  return { data: `data:${type};base64,${bytes.toString('base64')}` };
+}
+
 /** A book WeRead's store answers with (search.md, discover.md): what a list row shows, and what opens it. */
 function storeBook(raw = {}) {
   const info = raw.bookInfo ?? raw.book?.bookInfo ?? raw;
