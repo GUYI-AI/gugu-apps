@@ -164,6 +164,15 @@
       "sha256": "aeeaf290cd754945d19b5ec8fa0d7e3c571942df475bdad43e8ebc7c6a7d0c3f",
       "bytes": 58454,
       "yanked": null
+    },
+    {
+      "version": "0.8.4",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/day-calendar",
+      "commit": "8c54d9d9674a41ef1435712ae4e8f413b715c9d9",
+      "sha256": "bbaf122a57594be8427741125040a7ff3161b292826819d45d3bc475b378d063",
+      "bytes": 58525,
+      "yanked": null
     }
   ]
 }
