@@ -183,6 +183,15 @@
       "sha256": "4a1ef317a950c3d14268f869aafceca55efff3425e13cb4ba6cf7ea013305e90",
       "bytes": 2275415,
       "yanked": null
+    },
+    {
+      "version": "0.6.2",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/paper-club/app",
+      "commit": "748c2d556a45d68f267c08641bbd65ecd4220c8d",
+      "sha256": "ef973e66ffe28a7d33e9140515f38aba5f999f5761e5cded90c7bf3dfed31893",
+      "bytes": 2275490,
+      "yanked": null
     }
   ]
 }

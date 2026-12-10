@@ -29,6 +29,15 @@
       "sha256": "40b7d68f15eb7b0e1efb9953284f8e558393796dfbe9cc266e877d4b6c310f18",
       "bytes": 40009,
       "yanked": null
+    },
+    {
+      "version": "0.1.3",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/arcade/app",
+      "commit": "748c2d556a45d68f267c08641bbd65ecd4220c8d",
+      "sha256": "6116e60aaf359d93f16a6d10bfdc3774f4cfd323580413b0140cbb16130611a5",
+      "bytes": 54725,
+      "yanked": null
     }
   ]
 }

@@ -147,6 +147,15 @@
       "sha256": "f76df91142548e2f43bc5cf9195bd174279db7d4f134263ee49d561f43c63e5f",
       "bytes": 68589,
       "yanked": null
+    },
+    {
+      "version": "0.4.2",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/radar",
+      "commit": "748c2d556a45d68f267c08641bbd65ecd4220c8d",
+      "sha256": "b21f280389e93149013addb512a757c738fa58bcb56571c3b3c79fa09ce93547",
+      "bytes": 68708,
+      "yanked": null
     }
   ]
 }
