@@ -5,4 +5,4 @@
 - `side.png` / `side-dark.png`: a task where the person asks an agent to put a viewing on tomorrow's calendar and the agent records it with `record`; the calendar is open in the task's side panel on today.
 - `week.png` / `week-dark.png`: the calendar as a full tab in the week view, opening at 07:30. The entries were recorded for the example by the person and by an agent.
 
-`promo.png` is `scripts/promo/day-calendar.html` rendered at 1600 × 900, device scale 1, with `side.png` as its product image. `icon.png` is unchanged.
+`0-promo.jpg` (since 0.8.4) is the market cover: an illustration, not a capture. The picture (a window sill with one day passing from dawn to night behind it) was made with an image-generation tool from a written brief, scaled from 1672 × 941 to 1600 × 900 without cropping, and the name 日历 was set on it in Noto Serif SC Black. It replaces `0-promo.png`, the framed screenshot rendered from a template in `scripts/promo/`. `icon.png` is unchanged.
