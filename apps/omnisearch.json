@@ -92,6 +92,15 @@
       "sha256": "06225b899e48def212d1052fd6575ec522a12fb08975a16cc236467332038647",
       "bytes": 211340,
       "yanked": null
+    },
+    {
+      "version": "0.4.2",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/omnisearch/app",
+      "commit": "2a34fb713a60e4b6395c9b6518c97e3c7bb5860d",
+      "sha256": "ca0df74b7a0b75fbb887c7f04bdce20aa9ebc73f25dbba200e895f10cc0a1874",
+      "bytes": 211521,
+      "yanked": null
     }
   ]
 }
