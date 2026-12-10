@@ -1,1 +1,1 @@
-A new cover on the market page. The App itself is unchanged.
+A new icon. The App itself is unchanged.
