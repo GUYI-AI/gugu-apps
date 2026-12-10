@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+Market listing: a cover (three travellers on a mountain path, as shadow puppets) and a rewritten subtitle and
+description. The game says 智能体 instead of "agent". Nothing else changed from 0.7.0.
+
 ## 0.7.0
 
 The road west goes on to its fourth, fifth and sixth obstacles, as XYJ tells them, and stops at 通天河. 乌鸡国: the
