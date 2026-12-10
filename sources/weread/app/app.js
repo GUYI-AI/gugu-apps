@@ -239,7 +239,7 @@ function drawHome() {
   const blank = !current && home.recent.length === 0
   root.replaceChildren(top(), find(),
     current ? nowReading(current) : h('gugu-empty', { icon: 'book-open', class: 'blank' }, h('strong', { text: '书架上还没有在读的书' }),
-      h('small', { text: '搜一本想读的，或者从下面的推荐里挑一本。在微信读书里开始读，它就会出现在这里。' })),
+      h('small', { text: '搜一本想读的，或者从下面的推荐里挑一本。在微信读书里把它加入书架，或者读上几分钟，再点右上角的刷新，它就会出现在这里。' })),
     ...(blank ? recommended(6) : [h('h5', { text: '刚划的线' }),
       home.recent.length ? h('ul', { class: 'list hls' }, ...home.recent.map((item) => noteRow(item))) : h('small', { class: 'none', text: '还没有划线。在微信读书里划一句，这里就会出现。' })]),
     // Only what there is: replaceChildren draws a null it is handed as the word "null" (h() leaves one out, the DOM does not).

@@ -186,10 +186,28 @@ export async function readingTimes(settings) {
   }
 }
 
-/** What is being read: unfinished books, most recently read first, each with its chapter and progress. */
+/**
+ * Books read this week that are not on the shelf: someone who opens a book and reads without adding it has nothing in
+ * /shelf/sync. /readdata/detail's weekly readLongest names them once they have 5 minutes in a book (its own cut-off);
+ * WeRead's API has nothing for less. A refused or failed read gives none.
+ */
+async function readThisWeek(settings) {
+  try {
+    const answer = await call(settings, '/readdata/detail', { mode: 'weekly' });
+    return (answer.readLongest ?? []).filter((r) => r.book?.bookId).map((r) => ({ ...bookOf(r.book), category: r.book.category ?? null, lastRead: null, finished: false }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * What is being read: unfinished books on the shelf, most recently read first, each with its chapter and progress; with
+ * none there, the books read this week without being on the shelf.
+ */
 export async function reading(settings, { count = 4 } = {}) {
   const [all, times] = await Promise.all([shelf(settings), readingTimes(settings)])
-  const books = all.filter((b) => !b.finished).slice(0, count);
+  const unfinished = all.filter((b) => !b.finished);
+  const books = (unfinished.length ? unfinished : (await readThisWeek(settings)).filter((b) => !all.some((on) => on.bookId === b.bookId))).slice(0, count);
   return Promise.all(books.map((b) => progress(settings, b.bookId)
     .then((p) => ({ ...b, ...p, lastRead: p.lastRead ?? b.lastRead, readingSeconds: times.get(b.bookId) ?? p.readingSeconds }))
     .catch(() => ({ ...b, progress: null, chapter: null, readingSeconds: times.get(b.bookId) ?? null }))));

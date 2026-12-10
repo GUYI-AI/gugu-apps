@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import readline from 'node:readline';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { COVER_PNG, KEY, NEW_READER_KEY, startFakeGateway } from './fake-gateway.mjs';
+import { COVER_PNG, KEY, NEW_READER_KEY, OFF_SHELF_KEY, startFakeGateway } from './fake-gateway.mjs';
 import { percentRecommended } from '../app/weread.mjs';
 
 const SERVER = fileURLToPath(new URL('../app/server.mjs', import.meta.url));
@@ -215,4 +215,13 @@ test('a cover is fetched for the page as a data: URL; what is not a picture, or 
   const plain = await tool('page_cover', { url: 'http://example.com/cover.png' });
   assert.equal(plain.isError, true);
   assert.match(plain.content[0].text, /不是 https/);
+});
+
+test('a book read this week without being on the shelf is what is being read, when the shelf has none', async () => {
+  setKey({ key: OFF_SHELF_KEY, gateway_url: gateway.url });
+  const { reading } = (await tool('page_home')).structuredContent;
+  assert.deepEqual(reading.map((b) => [b.title, b.author, b.progress]), [['万历十五年', '黄仁宇', 3]]);
+  setKey({ key: KEY, gateway_url: gateway.url });
+  const onShelf = (await tool('weread_reading')).structuredContent.items;
+  assert.ok(!onShelf.some((b) => b.title === '万历十五年'), 'a shelf with unfinished books is not added to');
 });

@@ -9,6 +9,8 @@ export const KEY = 'wrk-fixture';
 export const COVER_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 // Someone who has just joined WeRead: nothing on the shelf and no notes; WeRead still recommends.
 export const NEW_READER_KEY = 'wrk-fixture-new';
+// Someone who opened a store book and read it for a while without adding it to the shelf.
+export const OFF_SHELF_KEY = 'wrk-fixture-off-shelf';
 const now = () => Math.floor(Date.now() / 1000);
 const min = 60;
 
@@ -75,7 +77,8 @@ function answer(api, body, newReader = false) {
   if (newReader) {
     if (api === '/shelf/sync') return { books: [], albums: [], bookCount: 0 };
     if (api === '/user/notebooks') return { totalBookCount: 0, totalNoteCount: 0, hasMore: 0, books: [] };
-    if (api === '/readdata/detail') return { baseTime: 0, totalReadTime: 0, readLongest: [] };
+    if (api === '/readdata/detail') return { baseTime: 0, totalReadTime: 0, readLongest: newReader === 'off-shelf' && body.mode === 'weekly' ? [{ book: storeInfo(STORE[3]), readTime: 20 * min }] : [] };
+    if (newReader === 'off-shelf' && api === '/book/getprogress' && String(body.bookId) === STORE[3].bookId) return { bookId: STORE[3].bookId, book: { chapterUid: 1, progress: 3, updateTime: now() - 5 * min, recordReadingTime: 0 }, timestamp: now() };
   }
   const book = BOOKS.find((b) => b.bookId === String(body.bookId ?? body.bookid ?? ''));
   switch (api) {
@@ -169,11 +172,12 @@ export function startFakeGateway(port = 0) {
       const body = JSON.parse(raw || '{}');
       calls.push(body);
       res.setHeader('Content-Type', 'application/json');
-      if (![`Bearer ${KEY}`, `Bearer ${NEW_READER_KEY}`].includes(req.headers.authorization)) {
+      const reader = { [`Bearer ${KEY}`]: false, [`Bearer ${NEW_READER_KEY}`]: true, [`Bearer ${OFF_SHELF_KEY}`]: 'off-shelf' }[req.headers.authorization];
+      if (reader === undefined) {
         res.statusCode = 401;
         return res.end(JSON.stringify({ errcode: -2012, errmsg: '登录超时' }));
       }
-      res.end(JSON.stringify(answer(body.api_name, body, req.headers.authorization === `Bearer ${NEW_READER_KEY}`)));
+      res.end(JSON.stringify(answer(body.api_name, body, reader)));
     });
   });
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({
