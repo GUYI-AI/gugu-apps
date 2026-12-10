@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import readline from 'node:readline';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { KEY, startFakeGateway } from './fake-gateway.mjs';
+import { COVER_PNG, KEY, NEW_READER_KEY, OFF_SHELF_KEY, startFakeGateway } from './fake-gateway.mjs';
+import { percentRecommended } from '../app/weread.mjs';
 
 const SERVER = fileURLToPath(new URL('../app/server.mjs', import.meta.url));
 let gateway;
@@ -46,10 +47,10 @@ after(async () => {
 test('agents get the reading tools; the page tools are marked for the page only', async () => {
   const { tools } = (await rpc('tools/list', {})).result;
   const names = tools.map((t) => t.name);
-  for (const name of ['weread_reading', 'weread_recent_notes', 'weread_notebooks', 'weread_book_notes', 'weread_book_context', 'weread_progress', 'weread_shelf', 'weread_api']) {
+  for (const name of ['weread_reading', 'weread_recent_notes', 'weread_notebooks', 'weread_book_notes', 'weread_book_context', 'weread_progress', 'weread_shelf', 'weread_search', 'weread_recommend', 'weread_api']) {
     assert.ok(names.includes(name), name);
   }
-  for (const name of ['page_home', 'page_book', 'page_status']) {
+  for (const name of ['page_home', 'page_book', 'page_cover', 'page_status']) {
     assert.deepEqual(tools.find((t) => t.name === name)._meta.ui.visibility, ['app']);
   }
   assert.ok(tools.every((t) => t.annotations.readOnlyHint));
@@ -142,4 +143,85 @@ test('every gateway call carries skill_version with its parameters flat, as the 
     assert.equal(body.params, undefined);
   }
   assert.ok(gateway.calls.some((b) => b.api_name === '/review/list/mine' && b.bookid));
+});
+
+test('search: one page of the store, the next page from `next`, and only the keyword sent to WeRead', async () => {
+  setKey({ key: KEY, gateway_url: gateway.url });
+  gateway.calls.length = 0;
+  const first = (await tool('weread_search', { keyword: '三体' })).structuredContent;
+  assert.deepEqual(first.groups.map((g) => g.title), ['电子书']);
+  assert.deepEqual(first.groups[0].books.map((b) => b.title), ['三体全集', '三体 2：黑暗森林']);
+  assert.deepEqual({ ...first.groups[0].books[0], intro: undefined }, { bookId: '4400001', title: '三体全集', author: '刘慈欣', cover: '',
+    readerLink: 'https://weread.qq.com/web/reader/4400001', deepLink: 'weread://bookDetail?bookId=4400001', category: '科幻', intro: undefined,
+    rating: 93.4, ratingLabel: '好评如潮', readers: 124000, reason: null });
+  assert.equal(first.next, 2);
+  const second = (await tool('weread_search', { keyword: '三体', after: first.next })).structuredContent;
+  assert.deepEqual(second.groups[0].books.map((b) => [b.title, b.soldout ?? false, b.readerLink]), [['读懂三体', true, null]]);
+  assert.equal(second.next, null);
+  // The docs ask for the person's own sentence as `context`; the keyword is all that is sent.
+  assert.deepEqual(gateway.calls.map(({ api_name, keyword, context, scope, maxIdx }) => ({ api_name, keyword, context, scope, maxIdx })), [
+    { api_name: '/store/search', keyword: '三体', context: '三体', scope: 10, maxIdx: 0 },
+    { api_name: '/store/search', keyword: '三体', context: '三体', scope: 10, maxIdx: 2 }]);
+});
+
+test('search: nothing found is an empty answer; no keyword and an unknown scope are refused', async () => {
+  const none = (await tool('weread_search', { keyword: '没有这本书' })).structuredContent;
+  assert.deepEqual(none, { keyword: '没有这本书', groups: [], next: null });
+  assert.equal((await tool('weread_search', { keyword: '  ' })).isError, true);
+  const scope = await tool('weread_search', { keyword: '三体', scope: 'everything' });
+  assert.equal(scope.isError, true);
+  assert.match(scope.content[0].text, /scope/);
+});
+
+test('recommend: WeRead\'s picks for the person with its reasons, and books like one by its title on the shelf', async () => {
+  gateway.calls.length = 0;
+  const mine = (await tool('weread_recommend')).structuredContent;
+  assert.equal(mine.books.length, 5);
+  assert.deepEqual([mine.books[0].title, mine.books[0].reason, mine.books[0].ratingLabel], ['三体全集', '（示例理由）因为你读过思考，快与慢', '力荐']);
+  assert.deepEqual(mine.next, { after: 5 });
+  assert.deepEqual((await tool('weread_recommend', { after: 5 })).structuredContent, { books: [], next: null });
+  const like = (await tool('weread_recommend', { title: '置身事内' })).structuredContent;
+  assert.equal(like.like, '3300003');
+  assert.equal(like.books[0].bookId, '4400001');
+  assert.deepEqual(like.next, { after: 5, session: 'sim-1' });
+  const sent = gateway.calls.filter((c) => ['/book/recommend', '/book/similar'].includes(c.api_name));
+  assert.deepEqual(sent.map((c) => c.context), ['为你推荐', '为你推荐', '相似书推荐']);
+  assert.deepEqual([sent[2].count, sent[2].maxIdx, sent[2].bookId], [12, 0, '3300003']);
+});
+
+test('a rating is a percent on either scale WeRead documents, and never a number that is not one', async () => {
+  assert.deepEqual([873, 92, 100, 1000, 0, -3, 8900, undefined, 'x'].map(percentRecommended), [87.3, 92, 100, 100, null, null, null, null, null]);
+  const { books } = (await tool('weread_recommend')).structuredContent;
+  assert.deepEqual(books.map((b) => b.rating), [93.4, 94.1, 81.2, 90.5, 92]);
+});
+
+test('someone new to WeRead: an empty shelf and no notes are empty answers, not errors, and recommendations still come', async () => {
+  setKey({ key: NEW_READER_KEY, gateway_url: gateway.url });
+  const home = await tool('page_home');
+  assert.equal(home.isError, undefined, home.content[0].text);
+  assert.deepEqual(home.structuredContent, { connected: true, reading: [], recent: [] });
+  assert.equal((await tool('weread_recommend')).structuredContent.books.length, 5);
+  setKey({ key: KEY, gateway_url: gateway.url });
+});
+
+test('a cover is fetched for the page as a data: URL; what is not a picture, or not https, is refused', async () => {
+  setKey({ key: KEY, gateway_url: gateway.url });
+  const origin = new URL(gateway.url).origin;
+  const cover = (await tool('page_cover', { url: `${origin}/cover/1.png` })).structuredContent;
+  assert.equal(cover.data, `data:image/png;base64,${COVER_PNG.toString('base64')}`);
+  const missing = await tool('page_cover', { url: `${origin}/cover/none.png` });
+  assert.equal(missing.isError, true);
+  assert.match(missing.content[0].text, /没取到封面（HTTP 404/);
+  const plain = await tool('page_cover', { url: 'http://example.com/cover.png' });
+  assert.equal(plain.isError, true);
+  assert.match(plain.content[0].text, /不是 https/);
+});
+
+test('a book read this week without being on the shelf is what is being read, when the shelf has none', async () => {
+  setKey({ key: OFF_SHELF_KEY, gateway_url: gateway.url });
+  const { reading } = (await tool('page_home')).structuredContent;
+  assert.deepEqual(reading.map((b) => [b.title, b.author, b.progress]), [['万历十五年', '黄仁宇', 3]]);
+  setKey({ key: KEY, gateway_url: gateway.url });
+  const onShelf = (await tool('weread_reading')).structuredContent.items;
+  assert.ok(!onShelf.some((b) => b.title === '万历十五年'), 'a shelf with unfinished books is not added to');
 });

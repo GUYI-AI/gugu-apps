@@ -186,13 +186,43 @@ export async function readingTimes(settings) {
   }
 }
 
-/** What is being read: unfinished books, most recently read first, each with its chapter and progress. */
+/**
+ * Books read this week that are not on the shelf: someone who opens a book and reads without adding it has nothing in
+ * /shelf/sync. /readdata/detail's weekly readLongest names them once they have 5 minutes in a book (its own cut-off);
+ * WeRead's API has nothing for less. A refused or failed read gives none.
+ */
+async function readThisWeek(settings) {
+  try {
+    const answer = await call(settings, '/readdata/detail', { mode: 'weekly' });
+    return (answer.readLongest ?? []).filter((r) => r.book?.bookId).map((r) => ({ ...bookOf(r.book), category: r.book.category ?? null, lastRead: null, finished: false }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * What is being read: unfinished books on the shelf, most recently read first, each with its chapter and progress; with
+ * none there, the books read this week without being on the shelf.
+ */
 export async function reading(settings, { count = 4 } = {}) {
   const [all, times] = await Promise.all([shelf(settings), readingTimes(settings)])
-  const books = all.filter((b) => !b.finished).slice(0, count);
+  const unfinished = all.filter((b) => !b.finished);
+  const books = (unfinished.length ? unfinished : (await readThisWeek(settings)).filter((b) => !all.some((on) => on.bookId === b.bookId))).slice(0, count);
   return Promise.all(books.map((b) => progress(settings, b.bookId)
     .then((p) => ({ ...b, ...p, lastRead: p.lastRead ?? b.lastRead, readingSeconds: times.get(b.bookId) ?? p.readingSeconds }))
     .catch(() => ({ ...b, progress: null, chapter: null, readingSeconds: times.get(b.bookId) ?? null }))));
+}
+
+/**
+ * WeRead's `newRating` as the percent of raters who recommend the book. Its docs give two scales: search.md and
+ * discover.md say 0–100, while /book/info answers in thousandths (873 for 87.3%). Above 100 it can only be thousandths;
+ * up to 100 it is read as the percent the docs name. Anything that still is not a percent is unknown, never shown.
+ */
+export function percentRecommended(newRating) {
+  const n = Number(newRating);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const percent = n > 100 ? n / 10 : n;
+  return percent <= 100 ? Math.round(percent * 10) / 10 : null;
 }
 
 const clip = (text, n) => { const t = String(text ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n)}…` : t; };
@@ -221,7 +251,7 @@ export async function bookContext(settings, bookId) {
       category: info?.category ?? null,
       publisher: info?.publisher ?? null,
       intro: clip(info?.intro, 600) || null,
-      rating: info?.newRating != null ? info.newRating / 10 : null,
+      rating: percentRecommended(info?.newRating),
     },
     progress: where?.book ? { percent: where.book.progress ?? 0, chapter: chapterTitle.get(current) ?? null } : null,
     contents: (toc?.chapters ?? []).filter((c) => (c.level ?? 1) <= 2).slice(0, 120)
@@ -235,6 +265,87 @@ export async function bookContext(settings, bookId) {
         .map((r) => ({ text: clip(r.content, 240), stars: r.star > 0 ? r.star / 20 : null })),
     },
   };
+}
+
+const COVER_MAX_BYTES = 400_000;
+
+/**
+ * A cover's picture as a data: URL. The page cannot load it itself: an App page only loads pictures from hosts its
+ * manifest declares, and WeRead does not document which hosts serve its covers. The program fetches it instead — https
+ * only (or the gateway's own origin, for the fake one), a picture, of a cover's size.
+ */
+export async function coverData(settings, url) {
+  let target;
+  try { target = new URL(String(url)); } catch { throw new WereadError('封面地址不是一个网址', 'args'); }
+  if (target.protocol !== 'https:' && target.origin !== new URL(settings.gateway_url || GATEWAY).origin) throw new WereadError('封面地址不是 https', 'args');
+  const response = await fetch(target, { signal: AbortSignal.timeout(10_000) });
+  const type = (response.headers.get('content-type') ?? '').split(';')[0].trim();
+  if (!response.ok || !type.startsWith('image/')) throw new WereadError(`没取到封面（HTTP ${response.status}${type ? `，${type}` : ''}）`, 'cover');
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.byteLength > COVER_MAX_BYTES) throw new WereadError(`封面太大（${bytes.byteLength} 字节）`, 'cover');
+  return { data: `data:${type};base64,${bytes.toString('base64')}` };
+}
+
+/** A book WeRead's store answers with (search.md, discover.md): what a list row shows, and what opens it. */
+function storeBook(raw = {}) {
+  const info = raw.bookInfo ?? raw.book?.bookInfo ?? raw;
+  const rated = raw.newRating ?? info.newRating;
+  return {
+    ...bookOf(info),
+    deepLink: info.deepLink ?? raw.deepLink ?? null,
+    category: info.category ?? null,
+    intro: clip(info.intro, 160) || null,
+    rating: percentRecommended(rated),
+    ratingLabel: (raw.newRatingDetail ?? info.newRatingDetail)?.title ?? null,
+    readers: raw.readingCount ?? info.readingCount ?? null,
+    reason: raw.reason ?? info.reason ?? null,
+    ...((info.soldout ?? raw.soldout) === 1 ? { soldout: true } : {}),
+  };
+}
+
+/** What `scope` means in /store/search (search.md). An answer's groups carry scopes of their own, never filtered on. */
+export const SEARCH_SCOPES = { all: 0, ebook: 10, web_novel: 16, audio: 14, author: 6, full_text: 12, book_list: 13 };
+
+/**
+ * WeRead's store searched for a keyword. Only the keyword goes to WeRead: the `context` its docs ask an agent for (the
+ * person's own sentence) is filled with the keyword again, so nothing else they said leaves this computer.
+ * `next` is what to pass back as `after` for the following page; null when there is none.
+ */
+export async function search(settings, { keyword, scope = 'ebook', after = 0, count } = {}) {
+  const word = String(keyword ?? '').trim();
+  if (!word) throw new WereadError('要给搜索词（keyword）', 'args');
+  if (!(scope in SEARCH_SCOPES)) throw new WereadError(`scope 只能是 ${Object.keys(SEARCH_SCOPES).join(' / ')}`, 'args');
+  const answer = await call(settings, '/store/search', { keyword: word, context: word, scope: SEARCH_SCOPES[scope], maxIdx: after, ...(count ? { count } : {}) });
+  const groups = (answer.results ?? []).filter((group) => (group.books ?? []).length)
+    .map((group) => ({ title: group.title ?? '', books: group.books.map(storeBook), last: group.books.at(-1).searchIdx ?? null }));
+  const last = groups.at(-1)?.last ?? null;
+  return {
+    keyword: word,
+    groups: groups.map(({ title, books }) => ({ title, books })),
+    next: answer.hasMore === 1 && last != null ? last : null,
+  };
+}
+
+// What WeRead is told a recommendation is for, instead of the person's own words.
+const RECOMMEND_CONTEXT = '为你推荐';
+const SIMILAR_CONTEXT = '相似书推荐';
+
+/**
+ * Books WeRead recommends: for the person (its 「为你推荐」), or — with a bookId — books like that one. `next` goes back as
+ * `after` for more ({ after, session } for similar books, whose paging is a session of its own); null when there is none.
+ */
+export async function recommend(settings, { bookId, after = 0, session, count = 12 } = {}) {
+  if (bookId) {
+    // count and maxIdx are required here (discover.md): the call fails without them.
+    const answer = await call(settings, '/book/similar', { bookId: String(bookId), context: SIMILAR_CONTEXT, count, maxIdx: after, ...(session ? { sessionId: session } : {}) });
+    const rows = answer.booksimilar?.books ?? [];
+    const last = rows.at(-1)?.idx ?? null;
+    return { like: String(bookId), books: rows.map(storeBook), next: rows.length && last != null ? { after: last, session: answer.booksimilar?.sessionId ?? null } : null };
+  }
+  const answer = await call(settings, '/book/recommend', { context: RECOMMEND_CONTEXT, count, maxIdx: after });
+  const rows = answer.books ?? [];
+  const last = rows.at(-1)?.searchIdx ?? null;
+  return { books: rows.map(storeBook), next: rows.length && last != null ? { after: last } : null };
 }
 
 /** A book named by id or by (part of) its title, looked up among books with notes, then the shelf. */

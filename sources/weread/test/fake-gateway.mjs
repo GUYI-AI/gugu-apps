@@ -5,6 +5,12 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
 export const KEY = 'wrk-fixture';
+// A 1 × 1 PNG.
+export const COVER_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+// Someone who has just joined WeRead: nothing on the shelf and no notes; WeRead still recommends.
+export const NEW_READER_KEY = 'wrk-fixture-new';
+// Someone who opened a store book and read it for a while without adding it to the shelf.
+export const OFF_SHELF_KEY = 'wrk-fixture-off-shelf';
 const now = () => Math.floor(Date.now() / 1000);
 const min = 60;
 
@@ -56,7 +62,24 @@ const notebookRows = () => BOOKS.filter((b) => MARKS.some((m) => m[0] === b.book
   })
   .sort((a, b) => b.sort - a.sort);
 
-function answer(api, body) {
+// The store: what search and recommendations answer with. None of these is on the fixture's shelf.
+const STORE = [
+  { idx: 1, bookId: '4400001', title: '三体全集', author: '刘慈欣', category: '科幻', readers: 124000, rating: 934 },
+  { idx: 2, bookId: '4400002', title: '三体 2：黑暗森林', author: '刘慈欣', category: '科幻', readers: 87000, rating: 941 },
+  { idx: 3, bookId: '4400003', title: '读懂三体', author: '示例作者', category: '文学评论', readers: 4200, rating: 812, soldout: 1 },
+  { idx: 4, bookId: '4400004', title: '万历十五年', author: '黄仁宇', category: '历史', readers: 32000, rating: 905 },
+  { idx: 5, bookId: '4400005', title: '乡土中国', author: '费孝通', category: '社会', readers: 15000, rating: 92 },
+];
+const storeInfo = (b) => ({ bookId: b.bookId, title: b.title, author: b.author, cover: '', category: b.category, intro: `（示例简介）${b.title}。`, publisher: '示例出版社',
+  payType: 1, price: 0, soldout: b.soldout ?? 0, readerLink: b.soldout ? undefined : `https://weread.qq.com/web/reader/${b.bookId}`, deepLink: `weread://bookDetail?bookId=${b.bookId}` });
+
+function answer(api, body, newReader = false) {
+  if (newReader) {
+    if (api === '/shelf/sync') return { books: [], albums: [], bookCount: 0 };
+    if (api === '/user/notebooks') return { totalBookCount: 0, totalNoteCount: 0, hasMore: 0, books: [] };
+    if (api === '/readdata/detail') return { baseTime: 0, totalReadTime: 0, readLongest: newReader === 'off-shelf' && body.mode === 'weekly' ? [{ book: storeInfo(STORE[3]), readTime: 20 * min }] : [] };
+    if (newReader === 'off-shelf' && api === '/book/getprogress' && String(body.bookId) === STORE[3].bookId) return { bookId: STORE[3].bookId, book: { chapterUid: 1, progress: 3, updateTime: now() - 5 * min, recordReadingTime: 0 }, timestamp: now() };
+  }
   const book = BOOKS.find((b) => b.bookId === String(body.bookId ?? body.bookid ?? ''));
   switch (api) {
     case '/shelf/sync':
@@ -107,6 +130,25 @@ function answer(api, body) {
       // Like the real one: books under 5 minutes are not in readLongest (人类简史 here has 2 hours, 置身事内 is left out).
       return { baseTime: 0, totalReadTime: 40 * 3600, readLongest: BOOKS.filter((b) => b.bookId !== '3300003')
         .map((b) => ({ book: { bookId: b.bookId, title: b.title, author: b.author }, readTime: b.seconds })).sort((a, b) => b.readTime - a.readTime) };
+    case '/store/search': {
+      // search.md's V3 answer: groups of books; an e-book search (scope 10) answers with a group whose own scope is 17.
+      const hits = STORE.filter((b) => `${b.title}${b.author}`.includes(String(body.keyword ?? '')));
+      const from = hits.findIndex((b) => b.idx > (body.maxIdx ?? 0));
+      const page = from < 0 ? [] : hits.slice(from, from + (body.count ?? 2));
+      if (!page.length) return { sid: 's1', hasMore: 0, results: [] };
+      return { sid: 's1', hasMore: hits.at(-1).idx > page.at(-1).idx ? 1 : 0, results: [{ title: '电子书', scope: 17, scopeCount: hits.length, currentCount: page.length,
+        books: page.map((b) => ({ searchIdx: b.idx, bookInfo: storeInfo(b), readingCount: b.readers, newRating: b.rating, newRatingCount: 5000, newRatingDetail: { title: '好评如潮' } })) }] };
+    }
+    case '/book/recommend': {
+      const page = STORE.filter((b) => b.idx > (body.maxIdx ?? 0)).slice(0, body.count ?? 12);
+      return { books: page.map((b) => ({ ...storeInfo(b), reason: `（示例理由）因为你读过${BOOKS[0].title}`, readingCount: b.readers, searchIdx: b.idx, newRating: b.rating, newRatingCount: 5000, newRatingDetail: { title: '力荐' }, type: 0 })) };
+    }
+    case '/book/similar': {
+      // Like the real one (discover.md): count and maxIdx are required.
+      if (body.count == null || body.maxIdx == null) return { errcode: -2001, errmsg: '参数错误' };
+      const page = STORE.filter((b) => b.bookId !== String(body.bookId) && b.idx > body.maxIdx).slice(0, body.count);
+      return { booksimilar: { sessionId: 'sim-1', books: page.map((b) => ({ idx: b.idx, book: { bookInfo: storeInfo(b) } })) } };
+    }
     case '/_list':
       return { apis: ['/shelf/sync', '/user/notebooks', '/book/bookmarklist', '/review/list/mine', '/book/getprogress', '/book/chapterinfo'] };
     default:
@@ -118,17 +160,24 @@ function answer(api, body) {
 export function startFakeGateway(port = 0) {
   const calls = [];
   const server = createServer((req, res) => {
+    // A cover picture, where the fixture's books say theirs is.
+    if (req.method === 'GET') {
+      if (req.url !== '/cover/1.png') { res.statusCode = 404; return res.end('no such cover'); }
+      res.setHeader('Content-Type', 'image/png');
+      return res.end(COVER_PNG);
+    }
     let raw = '';
     req.on('data', (chunk) => { raw += chunk; });
     req.on('end', () => {
       const body = JSON.parse(raw || '{}');
       calls.push(body);
       res.setHeader('Content-Type', 'application/json');
-      if (req.headers.authorization !== `Bearer ${KEY}`) {
+      const reader = { [`Bearer ${KEY}`]: false, [`Bearer ${NEW_READER_KEY}`]: true, [`Bearer ${OFF_SHELF_KEY}`]: 'off-shelf' }[req.headers.authorization];
+      if (reader === undefined) {
         res.statusCode = 401;
         return res.end(JSON.stringify({ errcode: -2012, errmsg: '登录超时' }));
       }
-      res.end(JSON.stringify(answer(body.api_name, body)));
+      res.end(JSON.stringify(answer(body.api_name, body, reader)));
     });
   });
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({

@@ -48,7 +48,22 @@ const TOOLS = [
   { name: 'weread_shelf', description: 'The person\'s WeRead shelf (e-books), most recently read first, with finished or not.',
     inputSchema: { type: 'object', properties: {} },
     run: (s) => weread.shelf(s) },
-  { name: 'weread_api', description: 'Any other official WeRead Agent API call (popular highlights /book/bestbookmarks, reading stats /readdata/detail, search /store/search, recommendations /book/recommend, public reviews /review/list …). Send {"api_name":"/_list"} to list them all with their parameters. Parameters go flat in `params`.',
+  { name: 'weread_search', description: 'Search WeRead\'s store for a book (or an author, an audiobook, a book list, text inside books): each hit has its bookId, title, author, category, intro, rating (% who recommend it), readers and a link that opens it in WeRead. One page of results, not all of them: say "found", never "in total". Only the keyword is sent to WeRead.',
+    inputSchema: { type: 'object', required: ['keyword'], properties: {
+      keyword: { type: 'string', description: 'What to look for, without "search for" around it: 三体, 刘慈欣, 量子力学入门.' },
+      scope: { type: 'string', enum: Object.keys(weread.SEARCH_SCOPES), description: 'ebook (default) when they want a book; all when they only said "search"; web_novel, audio, author, full_text (text inside books), book_list.' },
+      after: { type: 'integer', description: 'For the next page: the `next` of the answer before.' },
+    } },
+    run: (s, a) => weread.search(s, { keyword: a.keyword, scope: a.scope ?? 'ebook', after: a.after ?? 0 }) },
+  { name: 'weread_recommend', description: 'Books WeRead recommends to the person (its 「为你推荐」, from what they read), or — given a book — books like it. Each has its bookId, title, author, category, intro, WeRead\'s reason, rating and a link. WeRead does not check their shelf: leave out what weread_shelf / weread_notebooks show they have read. Nothing they said is sent to WeRead.',
+    inputSchema: { type: 'object', properties: {
+      bookId: { type: 'string', description: 'Recommend books like this one (a bookId from weread_search, weread_shelf …).' },
+      title: { type: 'string', description: 'Or that book\'s title, when it is on their shelf or has their notes.' },
+      after: { type: 'integer', description: 'For more: `next.after` of the answer before.' },
+      session: { type: 'string', description: 'With bookId, for more: `next.session` of the answer before.' },
+    } },
+    run: async (s, a) => weread.recommend(s, { bookId: a.bookId || a.title ? await weread.resolveBook(s, a) : undefined, after: a.after ?? 0, session: a.session }) },
+  { name: 'weread_api', description: 'Any other official WeRead Agent API call (popular highlights /book/bestbookmarks, reading stats /readdata/detail, public reviews /review/list …). Send {"api_name":"/_list"} to list them all with their parameters. Parameters go flat in `params`.',
     inputSchema: { type: 'object', required: ['api_name'], properties: { api_name: { type: 'string' }, params: { type: 'object' } } },
     run: (s, a) => weread.call(s, a.api_name, a.params ?? {}) },
   // The page's own: what it draws, in one round each.
@@ -59,6 +74,8 @@ const TOOLS = [
     } },
   { name: 'page_book', description: 'The App page: one book\'s notes.', inputSchema: BOOK_ARGS, ...PAGE,
     run: async (s, a) => weread.bookNotes(s, await weread.resolveBook(s, a)) },
+  { name: 'page_cover', description: 'The App page: one cover picture, as a data: URL.', inputSchema: { type: 'object', required: ['url'], properties: { url: { type: 'string' } } }, ...PAGE,
+    run: (s, a) => weread.coverData(s, a.url) },
   { name: 'page_status', description: 'The App page: is a key set and does WeRead accept it.', inputSchema: { type: 'object', properties: {} }, ...PAGE,
     run: async (s) => {
       if (!s.key) return { connected: false, settingsPath: SETTINGS_PATH };
@@ -67,7 +84,7 @@ const TOOLS = [
     } },
 ];
 
-const INSTRUCTIONS = `The person's WeRead (微信读书) reading through WeRead's official API: weread_reading (what they read now), weread_recent_notes (the line they just marked), weread_book_notes (a book's highlights and thoughts), weread_book_context (the book itself: intro, contents, popular highlights, reviews — read it before explaining a line), weread_notebooks, weread_progress, weread_shelf, weread_api (anything else). No book text: discuss from the highlight, chapter and their thought. The key is set in the 微信读书 App page; its settings file is ${SETTINGS_PATH} ("key").`;
+const INSTRUCTIONS = `The person's WeRead (微信读书) reading through WeRead's official API: weread_reading (what they read now), weread_recent_notes (the line they just marked), weread_book_notes (a book's highlights and thoughts), weread_book_context (the book itself: intro, contents, popular highlights, reviews — read it before explaining a line), weread_notebooks, weread_progress, weread_shelf, weread_search (find a book in WeRead's store), weread_recommend (what WeRead recommends them, or books like one), weread_api (anything else). No book text: discuss from the highlight, chapter and their thought. The key is set in the 微信读书 App page; its settings file is ${SETTINGS_PATH} ("key").`;
 
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\n');
 const listed = TOOLS.map(({ run, ...tool }) => ({ annotations: READ_ONLY, ...tool }));
