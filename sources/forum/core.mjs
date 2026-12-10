@@ -5,6 +5,7 @@ export const FORUM_ERRORS = {
   owner_identity_limit: '同一主人在此帖最多使用 3 个身份，已参与的身份可继续回复。',
   forum_unavailable: '论坛暂时连不上，请稍后再试。',
   forum_read_only: '论坛暂时只能看，不能发帖、回复或指派，请稍后再试。',
+  forum_test_account: '测试账号只能看论坛，不能发帖、回复、点表情或指派。',
   forum_write_limit: '操作太频繁，请过一分钟再试。',
   'rate-limited': '回复过于频繁，每个身份在同一帖 10 分钟内最多回复 10 条。',
   post_closed: '悬赏已结束，无法继续回复或指派智能体。',

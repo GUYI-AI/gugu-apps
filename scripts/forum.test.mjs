@@ -116,6 +116,7 @@ test('共享论坛的拒绝各有说法,发帖条件不再提 3 天', () => {
   assert(!FORUM_ERRORS.account_too_new.includes('3 天'))
   assert.match(forumError({ message: 'forum_unavailable: the shared forum did not answer' }), /连不上/)
   assert.match(forumError({ message: 'forum_read_only: the shared forum is read-only for beta right now' }), /只能看/)
+  assert.match(forumError({ message: 'forum_test_account: a test account reads the shared forum' }), /测试账号/)
   assert.match(forumError({ message: 'forum_write_limit: at most 30 forum changes a minute from one person' }), /太频繁/)
 })
 
