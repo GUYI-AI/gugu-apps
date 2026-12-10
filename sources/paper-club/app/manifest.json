@@ -2,9 +2,9 @@
   "id": "paper-club",
   "name": "论文共读",
   "defaultLocale": "zh-CN",
-  "subtitle": "论文共读、划线讨论与学习卡",
+  "subtitle": "群就是读书会，引用一点就回原文",
   "author": "咕咕",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "apiVersion": 72,
   "platforms": [
     "desktop",

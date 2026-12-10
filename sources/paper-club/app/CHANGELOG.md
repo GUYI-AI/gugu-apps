@@ -1,3 +1,7 @@
+## 0.6.2
+
+Market listing only: a new Chinese subtitle and a rewritten description that opens with the reading group. The App's code is unchanged from 0.6.1.
+
 ## 0.6.1
 
 Market listing: a new cover, an illustration of four cups and a shared paper on a round table, replaces the framed screenshot. The Chinese text says 智能体 instead of "agent". Nothing else changed from 0.6.0.
