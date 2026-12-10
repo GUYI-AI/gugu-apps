@@ -20,7 +20,7 @@ All product images below already existed in the corresponding App before this ar
 | `forum.html` | `store/screenshots/3.jpg` | `7662ae08cfe657102729704636ed8aba783024410b911d19aed9eadd0b54c69b` |
 | `kanban.html` | `store/screenshots/1.png` | `00faa27df1298b3fcdf160dda21f43d56b4125f311f0ea411dd8a40698e5d113` |
 | `office.html` | `store/screenshots/1.jpg` | `0df5e78865659d4b16d90a5dba9cd40abca227a51b21bc702b64b2dff4368465` |
-| `omnisearch.html` | `store/screenshots/1.jpg` | `7ab7f0ddbd42d8433e19e5b0770374aa51d8f33c871287b53ad4cfc6b418e948` |
+| `omnisearch.html` | none since 0.4.2: a diagram, see below | |
 | `paper-club.html` | `store/screenshots/1.jpg` | `e26afb7562ff42903bce04b1bd37cb5d45b525b0301cdd6c5693c6698f300f2c` |
 | `radar.html` | `store/screenshots/1.jpg` | `d4f58bc74dabf211407cabdd9436cc35503a36bc06d7de33a1ce22dc5bd69d49` |
 | `turtle-soup.html` | `store/screenshots/1.jpg` | `ac5df95fc41ff375b0516b61e9bc1b34a248e9bd335152f015c1f4cca503f0cc` |
@@ -60,3 +60,12 @@ asks an agent to save a prompt and list the Library's prompts, then to delete on
 is cover material; the full capture is `store/screenshots/4.png`. The cover was rendered with Chromium 147 (Playwright
 headless shell) on Linux with Noto Sans CJK SC. The icon gets rounded corners in the template, as the client draws it. See
 `sources/prompts/app/store/SOURCE.md`.
+
+## Omnisearch connection diagram (0.4.2)
+
+`omnisearch.html` no longer frames a product screenshot. The cover is a diagram of what the App does: an agent reaches
+eight search services through it, and the person picks the service for each task. Everything on it comes from the
+package: the App icon (`icon.png`) and the eight service logos (`logos/`), drawn at their own proportions on white
+chips. No interface is drawn, so nothing on the cover can be mistaken for a screenshot; the three real screenshots stay
+in `store/screenshots/` unchanged. The canvas keeps a fixed dark green in both client themes. This template lists
+PingFang SC first and was rendered with headless Microsoft Edge on macOS at 1600 × 900, device scale 1.

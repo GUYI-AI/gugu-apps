@@ -1,59 +1,8 @@
-<!doctype html>
-<html lang="zh-CN">
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=1600, initial-scale=1" />
-  <title>进阶搜索 · 市场推广图</title>
-  <style>
-    :root {
-      --canvas-width: 1600px;
-      --canvas-height: 900px;
-      --brand-dark: #173b35;
-      --brand-light: #396d5d;
-      --ink: #faf7ed;
-      --muted: #d5dfd0;
-      --accent: #e9dc9e;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; width: var(--canvas-width); height: var(--canvas-height); overflow: hidden; }
-    body { font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif; color: var(--ink); }
-    .promo {
-      position: relative;
-      width: var(--canvas-width);
-      height: var(--canvas-height);
-      overflow: hidden;
-      background: linear-gradient(120deg, var(--brand-light), var(--brand-dark) 72%);
-    }
-    .brand { position: absolute; left: 96px; top: 100px; }
-    .icon { display: block; width: 112px; height: 112px; }
-    h1 { margin: 60px 0 24px; font-size: 92px; line-height: 1.14; font-weight: 700; letter-spacing: -0.045em; }
-    .message { margin: 0; max-width: 490px; font-size: 44px; line-height: 1.6; font-weight: 500; color: var(--muted); }
-    .name-en { position: absolute; left: 100px; bottom: 96px; margin: 0; font-size: 24px; font-weight: 600; letter-spacing: 0.18em; color: var(--accent); }
-    .product {
-      position: absolute;
-      left: 632px;
-      top: 166px;
-      width: 888px;
-      height: 568px;
-      margin: 0;
-      padding: 18px;
-      overflow: hidden;
-      border: 1px solid rgb(255 255 255 / 0.2);
-      border-radius: 24px;
-      background: rgb(255 255 255 / 0.1);
-      box-shadow: 0 30px 70px rgb(0 0 0 / 0.2);
-    }
-    .screen { height: 530px; overflow: hidden; border-radius: 9px; background: white; }
-    .screen img { display: block; width: 100%; height: auto; }
-  </style>
-  <main class="promo" aria-label="进阶搜索：搜索网页查阅编程文档">
-    <div class="brand">
-      <img class="icon" src="../../sources/omnisearch/app/icon.png" alt="" />
-      <h1>进阶搜索</h1>
-      <p class="message">搜索网页<br />查阅编程文档</p>
-    </div>
-    <figure class="product" aria-label="进阶搜索真实界面截图">
-      <div class="screen"><img src="../../sources/omnisearch/app/store/screenshots/1.jpg" alt="进阶搜索已发布的真实产品画面" /></div>
-    </figure>
-    <p class="name-en">OMNISEARCH</p>
-  </main>
-</html>
+<!doctype html><html lang=zh-CN><meta charset=utf-8><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;font-family:"PingFang SC","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}h1,h2,h3,p{margin:0}img{object-fit:contain}.mono{font-family:Menlo,monospace;font-weight:500;letter-spacing:2px}.app{border-radius:18%}.logo{border-radius:20%;background:white}.brand{display:flex;align-items:center;gap:16px}.brand .app{width:52px}.brand b{font-size:28px}.brand .mono{font-size:13px;letter-spacing:1.6px}.k{font:500 14px Menlo,monospace;letter-spacing:2px}
+body{background:linear-gradient(112deg,#123e36,#092d29);color:#f7f7ed;width:1600px;height:900px;padding:55px 77px 56px}
+header{display:flex;align-items:center;justify-content:space-between}.brand .mono,.k{color:#b6cfc0}h1{font-size:85px;letter-spacing:-5px;line-height:1.14;margin-top:53px;font-weight:760}h1 em{font-style:normal;color:#bcf3a5}
+.caption{margin:15px 0 0;font-size:27px;color:#d4e1d7}.route{position:absolute;left:77px;right:77px;top:335px;height:337px;border-block:1px solid #63867b;display:grid;grid-template-columns:235px 90px 260px 95px auto;align-items:center}
+.node{display:flex;align-items:center;justify-content:center;gap:12px;font-size:34px;font-weight:650}.node .app{width:59px}.arrow{font-size:42px;text-align:center;color:#b6f7a1}
+.group{padding:24px 0 24px 36px;border-left:1px solid #547467}.group>span{font-size:19px;color:#d3e5d7}.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 9px;margin-top:17px}
+.chip{background:#edf4e9;color:#19372d;height:82px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:19px;letter-spacing:-.6px}.chip .logo{width:30px;height:30px}footer{position:absolute;bottom:64px;left:77px;right:77px;display:grid;grid-template-columns:repeat(3,1fr);gap:25px}footer div{display:flex;align-items:baseline;gap:14px}footer i{color:#b6f7a1;font:500 17px Menlo}footer b{font-size:30px;font-weight:600}
+</style><body><header><div class="brand"><img class="app" src="../../sources/omnisearch/app/icon.png" alt=""><b>进阶搜索</b><span class="mono">OMNISEARCH</span></div><span class="k">GUGU APPS　/　SEARCH</span></header><h1>给智能体接上<em>你的搜索服务</em>。</h1><p class="caption">每项任务选哪一家，由你决定。</p><section class="route"><div class="node"><svg width="56" height="54" viewBox="0 0 56 54" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M28 6v8 M8 34v-9a8 8 0 018-8h24a8 8 0 018 8v14a8 8 0 01-8 8H20l-8 5v-7a8 8 0 01-4-7"/><circle cx="21" cy="31" r="2" fill="currentColor"/><circle cx="35" cy="31" r="2" fill="currentColor"/></svg>智能体</div><div class="arrow">→</div><div class="node"><img class="app" src="../../sources/omnisearch/app/icon.png" alt="">进阶搜索</div><div class="arrow">→</div><div class="group"><span>可连接的 8 家服务</span><div class="chips"><div class="chip"><img class="logo" src="../../sources/omnisearch/app/logos/firecrawl.png" alt=""><b>Firecrawl</b></div><div class="chip"><img class="logo" src="../../sources/omnisearch/app/logos/context7.png" alt=""><b>Context7</b></div><div class="chip"><img class="logo" src="../../sources/omnisearch/app/logos/tavily.png" alt=""><b>Tavily</b></div><div class="chip"><img class="logo" src="../../sources/omnisearch/app/logos/exa.png" alt=""><b>Exa</b></div><div class="chip"><img class="logo" src="../../sources/omnisearch/app/logos/brave.png" alt=""><b>Brave Search</b></div><div class="chip"><img class="logo" src="../../sources/omnisearch/app/logos/kagi.png" alt=""><b>Kagi</b></div><div class="chip"><img class="logo" src="../../sources/omnisearch/app/logos/linkup.png" alt=""><b>Linkup</b></div><div class="chip"><img class="logo" src="../../sources/omnisearch/app/logos/github.png" alt=""><b>GitHub</b></div></div></div></section><footer><div><i>01</i><b>挑搜索服务</b></div><div><i>02</i><b>填自己的 API 密钥</b></div><div><i>03</i><b>让智能体去查</b></div></footer></body></html>
