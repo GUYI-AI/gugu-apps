@@ -1,10 +1,59 @@
 diff --git a/frontend/src/App.vue b/frontend/src/App.vue
-index 8fee5f8..a432bc2 100644
+index 8fee5f8..4a5c90a 100644
 --- a/frontend/src/App.vue
 +++ b/frontend/src/App.vue
-@@ -39,10 +39,10 @@ export default {
+@@ -1,6 +1,11 @@
+ <template>
+     <div id="app">
+-        <router-view />
++        <main v-if="startupFailure" class="startup-notice" role="alert">
++            <h1>{{ startupFailure.title }}</h1>
++            <p>{{ startupFailure.action }}</p>
++            <code v-if="startupFailure.command">{{ startupFailure.command }}</code>
++        </main>
++        <router-view v-if="!startupFailure?.command" />
+     </div>
+ </template>
+ 
+@@ -10,10 +15,32 @@ import { mapActions } from 'pinia'
+ import { useAppConfig } from '@/stores/appConfig'
+ import { useTheme } from './stores/theme';
+ 
++async function startupNotice(error) {
++    const { locale } = await window.gugu.getContext()
++    const chinese = locale.startsWith('zh')
++    // The launcher's last line carries the command with this computer's own path. Nothing else of it is shown.
++    const command = error?.message?.match(/DataFlow Python runtime is missing\. Run: (sh ".+\/setup-runtime\.sh")/)?.[1]
++    if (!command) {
++        return {
++            title: chinese ? 'DataFlow 无法启动' : 'DataFlow could not start',
++            action: chinese ? '请重新打开画布。如果仍无法启动，请在应用设置中检查程序状态。'
++                : 'Reopen the canvas. If it still cannot start, check the program status in App settings.'
++        }
++    }
++    return {
++        title: chinese ? '缺少 DataFlow 的 Python 运行环境' : 'The DataFlow Python runtime is missing',
++        action: chinese
++            ? '先在这台电脑安装 uv，再到终端运行下面这条命令。它会安装 Python 3.12 和依赖，要下载几 GB，比较久。完成后重新打开画布。'
++            : 'Install uv on this computer, then run this command in a terminal. It sets up Python 3.12 and the dependencies, a download of several GB. Reopen the canvas afterwards.',
++        command
++    }
++}
++
+ export default {
+     name: 'App',
+     data() {
+         return {
++            startupFailure: null,
+             timer: {
+                 screenWidth: null
+             }
+@@ -37,15 +64,17 @@ export default {
+             reviseTheme: 'reviseTheme'
+         }),
          getConfig() {
-             this.$api.preferences.get_preferences_api_v1_preferences__get().then(res => {
+-            this.$api.preferences.get_preferences_api_v1_preferences__get().then(res => {
++            return this.$api.preferences.get_preferences_api_v1_preferences__get().then(res => {
                  if (res.code === 200) {
 -                    if (res.data.language) {
 +                    if (res.data?.language) {
@@ -15,6 +64,44 @@ index 8fee5f8..a432bc2 100644
                          this.reviseTheme(res.data.theme)
                      }
                  }
++            }, async error => {
++                this.startupFailure = await startupNotice(error)
+             })
+         },
+         i18nInit() {
+@@ -85,6 +114,32 @@ body {
+     overflow: hidden;
+ }
+ 
++.startup-notice {
++    position: relative;
++    z-index: 1;
++    max-width: 36rem;
++    margin: 16px auto;
++    padding: 16px;
++    color-scheme: light dark;
++    color: CanvasText;
++    background: Canvas;
++    border: 1px solid GrayText;
++    border-radius: 8px;
++}
++
++.startup-notice h1 {
++    margin-bottom: 8px;
++    font-size: 1.125rem;
++}
++
++.startup-notice code {
++    display: block;
++    margin-top: 8px;
++    font-family: ui-monospace, monospace;
++    overflow-wrap: anywhere;
++    user-select: all;
++}
++
+ /*定义滚动条高宽及背景
+  高宽分别对应横竖滚动条的尺寸*/
+ ::-webkit-scrollbar {
 diff --git a/frontend/src/axios/config.js b/frontend/src/axios/config.js
 index 04667e2..45d592b 100644
 --- a/frontend/src/axios/config.js

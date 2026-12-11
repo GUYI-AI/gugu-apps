@@ -3,7 +3,7 @@
   "name": "DataFlow",
   "subtitle": "把数据连成流水线，每一步都能打开看",
   "author": "DataFlow",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "apiVersion": 71,
   "defaultLocale": "zh-CN",
   "platforms": [
