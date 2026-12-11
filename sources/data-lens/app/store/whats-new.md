@@ -1,1 +1,1 @@
-A card always shows its file as it is now, and redraws when someone changes the file. Sending a card from a file opened in its own tab works again.
+Data Lens releases a card’s background resources even when it cannot load the data or the query fails.
