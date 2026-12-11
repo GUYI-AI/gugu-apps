@@ -52,6 +52,8 @@
       },
     },
     async dispatch(text, options) {
+      // The host's rule: a draft names its chat once, by `to` or by its refs.
+      if (options.draft && Boolean(options.to?.chat) === Boolean(options.refs)) throw new Error("A draft goes into one chat's composer: to { chat }, or the chat its refs point into")
       seen.dispatched.push({ text, options })
     },
     reportError(text) {
