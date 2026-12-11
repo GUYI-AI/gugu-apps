@@ -4,7 +4,7 @@
   "subtitle": "在微信读书划线，来这里和智能体聊",
   "defaultLocale": "zh-CN",
   "author": "咕咕",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "apiVersion": 61,
   "platforms": [
     "desktop"
