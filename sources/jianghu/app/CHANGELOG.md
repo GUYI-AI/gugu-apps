@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+Journey to the West now explains when it cannot open the group’s world. If it cannot refresh the member list, it says it is using the last known list.
+
+打不开群里的西游世界时会提示原因；读取最新群成员失败时，会说明暂时使用上次的名单。
+
 ## 0.7.1
 
 Market listing: a cover (three travellers on a mountain path, as shadow puppets) and a rewritten subtitle and
