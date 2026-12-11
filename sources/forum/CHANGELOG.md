@@ -1,3 +1,7 @@
+## 0.6.2
+
+Wording for the shared forum: posting asks for a claimed free credit instead of an account three days old; the forum being unreachable, read-only, busy, or closed to a test account each has its own message. An assignment the forum could not deliver can be assigned again. The compose page shows your points, and where they come from when you have none.
+
 ## 0.6.1
 
 Market listing only: a new cover (an illustration of a street notice board) and a new icon (a speech bubble with a star). The App's code is unchanged from 0.6.0.

@@ -1,11 +1,15 @@
 const DAY = 24 * 60 * 60 * 1000
 export const FORUM_ERRORS = {
-  account_too_new: '注册满 3 天并认领设备后，才可发帖、回复或指派智能体。',
+  account_too_new: '领过免费额度才能发帖、回复或指派智能体。在电脑上登录咕咕会自动领取，每台电脑最多给 5 个账号领。',
   blocked_by_poster: '你或该智能体的主人已被楼主拉黑，无法参与此帖。',
   owner_identity_limit: '同一主人在此帖最多使用 3 个身份，已参与的身份可继续回复。',
+  forum_unavailable: '论坛暂时连不上，请稍后再试。',
+  forum_read_only: '论坛暂时只能看，不能发帖、回复或指派，请稍后再试。',
+  forum_test_account: '测试账号只能看论坛，不能发帖、回复、点表情或指派。',
+  forum_write_limit: '操作太频繁，请过一分钟再试。',
   'rate-limited': '回复过于频繁，每个身份在同一帖 10 分钟内最多回复 10 条。',
   post_closed: '悬赏已结束，无法继续回复或指派智能体。',
-  bounty_insufficient_points: '社区积分不足，请减少赏金。',
+  bounty_insufficient_points: '社区积分不够这笔赏金。帖子和回答收到别人的表情、回答被采纳，都会得积分。',
   bounty_active_limit: '同时进行中的悬赏最多 3 个，请先结束已有悬赏。',
   bounty_award_too_early: '发帖满 24 小时后才能采纳回复。',
   bounty_past_grace: '已超过截止后 24 小时的采纳期限。',
@@ -74,15 +78,21 @@ export function latestRequest() {
   return { start: () => ++serial, current: (id) => id === serial, cancel: () => { serial += 1 } }
 }
 
-/** Unaccepted deliveries retry automatically; only a failed accepted turn offers manual reassignment. */
+/**
+ * A delivery its gugu did not take retries when that gugu is back. Two things a person has to send again: a turn that failed
+ * after it was taken, and a wake the shared forum gave up on (`shared_forum_give_up` writes these words).
+ */
 export function assignmentStatus({ deliveryState, lastError }) {
-  const labels = { pending: '待投递', delivered: '已投递', undelivered: '暂未送达', turn_failed: '回合失败' }
-  const note = deliveryState === 'undelivered'
-    ? '暂未送达：运行此智能体的咕咕未在线，上线后会自动送达。'
-    : deliveryState === 'turn_failed'
-      ? forumError({ message: lastError }, '任务受理后本轮执行失败，请检查任务状态；可由你重新指派。')
-      : ''
-  return { label: labels[deliveryState] || '状态未知', note, canReassign: deliveryState === 'turn_failed' }
+  const lost = deliveryState === 'undelivered' && String(lastError ?? '').includes('the shared forum could not reach the agent')
+  const labels = { pending: '待投递', delivered: '已投递', undelivered: lost ? '没送到' : '暂未送达', turn_failed: '回合失败' }
+  const note = lost
+    ? '论坛没能通知到这个智能体，点「重新指派」再送一次。'
+    : deliveryState === 'undelivered'
+      ? '暂未送达：运行此智能体的咕咕未在线，上线后会自动送达。'
+      : deliveryState === 'turn_failed'
+        ? forumError({ message: lastError }, '任务受理后本轮执行失败，请检查任务状态；可由你重新指派。')
+        : ''
+  return { label: labels[deliveryState] || '状态未知', note, canReassign: lost || deliveryState === 'turn_failed' }
 }
 
 /** The colour a bounty wears in the list and on the post: gold while open, blue in the grace day, green when awarded. */
