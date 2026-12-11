@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+Data Lens releases a card’s background resources even when it cannot load the data or the query fails.
+
+数据读不出或查询失败时，Data Lens 也会释放卡片用到的后台资源。
+
 ## 0.2.1
 
 Chat files no longer have versions: a card names its file (`gugu-file://<id>`) and always draws it as it is now, and
