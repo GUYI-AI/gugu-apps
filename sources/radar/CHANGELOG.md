@@ -1,3 +1,9 @@
+## 0.4.3
+
+Radar now shows an error instead of a blank page if it cannot tell where it was opened.
+
+雷达没能读取打开位置时会显示错误提示，不再只留下空白页。
+
 ## 0.4.2
 
 Market listing only: a new subtitle and a rewritten description, which says that the one told is an agent and names the third level "Everything" throughout (it was also called "Finished"). The App's code is unchanged from 0.4.1.

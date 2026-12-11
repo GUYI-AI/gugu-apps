@@ -4,7 +4,7 @@
   "defaultLocale": "zh-CN",
   "subtitle": "让一个智能体替你盯着另一个",
   "author": "咕咕",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "apiVersion": 25,
   "platforms": [
     "desktop"
