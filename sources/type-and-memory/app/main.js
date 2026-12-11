@@ -1532,7 +1532,14 @@ async function takeToAgent(path, local, thenLook) {
 async function openFirst() {
   const list = ordered(notes, HERE);
   const last = HERE === null ? localStorage.getItem(LAST2) : null;
-  const n = list.find((o) => o.key === last) ?? list[0];
+  const remembered = list.find((o) => o.key === last);
+  if (last && !remembered && last !== LEGACY && !last.startsWith(`${LOCAL_DIR}/`)) {
+    gugu.reportError(say(
+      "Could not reopen the last shared page. Drafts on this device are separate. You can try reopening it from Pages.",
+      "\u6CA1\u80FD\u6253\u5F00\u4E0A\u6B21\u4E00\u8D77\u5199\u7684\u7B14\u8BB0\u3002\u8FD9\u53F0\u8BBE\u5907\u4E0A\u7684\u8349\u7A3F\u662F\u5355\u72EC\u7684\uFF0C\u53EF\u4EE5\u5230\u300C\u7B14\u8BB0\u300D\u91CC\u518D\u8BD5\u7740\u6253\u5F00\u90A3\u4E00\u9875\u3002"
+    ));
+  }
+  const n = remembered ?? list[0];
   if (n && (HERE === null || n.chat === HERE)) return show(n);
   if (HERE !== null) {
     const entry = await gugu.files.create({ chat: HERE, name: LEGACY }, {}, { ifExists: "use" });
