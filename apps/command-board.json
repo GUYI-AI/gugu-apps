@@ -1,6 +1,6 @@
 {
   "id": "command-board",
-  "unlisted": false,
+  "unlisted": true,
   "deprecated": null,
   "versions": [
     {

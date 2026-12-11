@@ -1,6 +1,6 @@
 {
   "id": "kanban",
-  "unlisted": false,
+  "unlisted": true,
   "deprecated": null,
   "versions": [
     {
