@@ -67,6 +67,7 @@ function targets() {
     ...data.names.map((name) => ({ key: `ssh-${slug(name)}`, on: `ssh:${name}`, name, online: true, ssh: true })),
   ]
 }
+const named = (target) => `${esc(target.name)}${target.ssh ? '<span class="ssh">ssh</span>' : ''}`
 const targetOf = (key) => targets().find((target) => target.key === key) ?? targets()[0]
 
 /* ── Running: the host runs an enabled text with bash -s; the page only parses what came back ── */
@@ -161,8 +162,8 @@ function look(entry) {
   if (row && ratio(row) >= 0.9) return [typeof row.chars === 'number' && row.chars / LIMIT.chars >= row.lines / LIMIT.lines ? t.lookNear(Math.max(0, LIMIT.chars - row.chars)) : t.lookNearLines(Math.max(0, LIMIT.lines - row.lines)), 'warn']
   return finding?.status === 'done' ? [t.lookClear, 'quiet'] : [t.lookNever, 'quiet']
 }
-const pill = (name, note, old) => `<span class="pill">${icon('monitor')}${esc(name)}<span class="h${old ? ' old' : ''}">${esc(note)}</span></span>`
-const pills = (entry) => [...entry.on.values()].map(({ target, at }) => pill(target.name, at ? ago(at) : '', at && Date.now() - Date.parse(at) > 7 * 86400000)).join('')
+const pill = (name, note, old) => `<span class="pill">${icon('monitor')}${name}<span class="h${old ? ' old' : ''}">${esc(note)}</span></span>`
+const pills = (entry) => [...entry.on.values()].map(({ target, at }) => pill(named(target), at ? ago(at) : '', at && Date.now() - Date.parse(at) > 7 * 86400000)).join('')
 
 /* ── Home ── */
 function home() {
@@ -182,7 +183,7 @@ function home() {
       <span class="metric"><b>${t.heat(entry.heat)}</b>${bar('hot', Math.ceil(entry.heat / top * 10)).outerHTML}</span>
       <span class="metric">${entry.start ? `<b>${k(entry.start.tokens)}</b><span>${t.startOf(dayWord(entry.start.day))}</span>` : ''}</span>
       <span class="metric ${memory && ratio(memory) >= 0.7 ? 'yellow' : ''}"><b>${memory ? written(memory) : t.noMemory}</b>${memory ? bar('capacity', cells(ratio(memory))).outerHTML : ''}</span></button>` }
-  return `<header class="bar"><h1>${t.app}</h1><span class="sub">${t.summary(list.length, Object.keys(data.readings).length, ago(checked))}</span><span class="grow"></span>
+  return `<header class="bar"><h1>${t.app}</h1><span class="sub">${t.summary(list.length, Object.values(data.readings).filter((readings) => Object.values(readings).some((reading) => reading.foundAt)).length, ago(checked))}</span><span class="grow"></span>
       <button type="button" data-do="pipes">${t.pipelines}</button><button type="button" class="primary" data-do="check" ${state.busy.size ? 'disabled' : ''}>${t.recheck}</button></header>
     ${running()}
     <div class="tiles">
@@ -198,7 +199,7 @@ function home() {
 function running() {
   if (!state.busy.size) return ''
   const rows = targets().filter((target) => [...state.busy.keys()].some((key) => key.startsWith(`${target.key}/`)))
-    .map((target) => `<li class="now"><span class="dot"><span class="spin"></span></span>${esc(target.name)}<small>${data.scripts.filter((script) => state.busy.has(`${target.key}/${script.id}`)).map((script) => esc(script.name)).join(' · ')}</small></li>`)
+    .map((target) => `<li class="now"><span class="dot"><span class="spin"></span></span>${named(target)}<small>${data.scripts.filter((script) => state.busy.has(`${target.key}/${script.id}`)).map((script) => esc(script.name)).join(' · ')}</small></li>`)
   return `<div class="card run"><ol>${rows.join('')}</ol><div class="foot"><span class="grow">${t.runNote}</span></div></div>`
 }
 
@@ -292,7 +293,7 @@ function pipes() {
       ${!fresh && !enabled(script) ? `<div class="note wait"><span><strong>${t.changed}</strong>${esc(t.changedNote(by))}</span><button type="button" data-enable="${esc(script.id)}">${t.seeChange}</button></div><details class="src"><summary>${t.script} <small>${t.scriptLines(script.script.trim().split('\n').length)}</small></summary><pre class="code">${esc(script.script)}</pre></details>` : ''}
       ${reading?.rows.length ? `<details${narrow ? '' : ' open'}><summary>${t.foundFiles} <small>${t.countOf(reading.rows.length)}</small></summary>${table(reading.rows)}</details>` : ''}</li>` }
   return `<nav class="crumb"><button type="button" class="link" data-do="home">${t.back}</button><span>/</span><span>${t.pipelines}</span></nav>
-    <header class="bar" style="margin-top:0"><button type="button" id="picker" aria-haspopup="menu" aria-expanded="${state.menu}">${icon('monitor')} ${esc(target.name)}${target.online ? '' : ` <span class="muted">${t.offline}</span>`} ${icon('chevron-down')}</button>${menu}
+    <header class="bar" style="margin-top:0"><button type="button" id="picker" aria-haspopup="menu" aria-expanded="${state.menu}">${icon('monitor')} ${named(target)}${target.online ? '' : ` <span class="muted">${t.offline}</span>`} ${icon('chevron-down')}</button>${menu}
       <span class="sub">${t.target}</span><span class="grow"></span>${waiting.length ? `<button type="button" class="primary" data-do="enable-all">${t.enableAll(waiting.length)}</button>` : ''}
       <button type="button" data-do="new"><span class="long">${t.newScript}</span><span class="short">${t.newScriptShort}</span></button></header>
     ${waiting.length ? `<div class="note wait"><span>${t.whyEnable}</span></div>` : ''}
@@ -306,12 +307,15 @@ function draw() {
 }
 
 /* ── What the person does ── */
+// Words for an agent go through the host's own sheet: one of the person's agents, or a new one. A new one joins no
+// chat: what it reads is on the computer, not in a group's folder.
+const hand = (words) => g.dispatch(words, { offer: ['my-agent', 'new-agent'], spawn: { chat: 'not_in_any_chat' } })
 const act = {
   home: () => { state.view = 'home' }, pipes: () => { state.view = 'pipes' }, all: () => { state.all = true },
   check: () => data.scripts.some(runnable) ? void checkAgain() : (state.view = 'pipes', void enable(data.scripts.filter((script) => script.by === undefined))),
   'enable-all': () => void enable(data.scripts.filter((script) => !enabled(script))),
-  new: () => void g.dispatch(t.newWords, { offer: ['my-agent', 'new-agent'] }),
-  ask: () => void g.dispatch(t.checkWords(folders().find((entry) => entry.key === state.folder).folder), { offer: ['my-agent', 'new-agent'] }),
+  new: () => hand(t.newWords),
+  ask: () => hand(t.checkWords(folders().find((entry) => entry.key === state.folder).folder)),
 }
 root.addEventListener('click', async (event) => {
   const hit = (name) => event.target.closest(`[data-${name}]`)?.dataset[name]
@@ -327,7 +331,7 @@ root.addEventListener('click', async (event) => {
     else if (event.target.closest('[data-decide]')) {
       const entry = folders().find((one) => one.key === state.folder), key = `${slug(entry.folder)}/${hit('item')}`, decision = event.target.closest('[data-decide]').dataset.decide
       const item = data.findings[slug(entry.folder)].items.find((one) => one.id === hit('item'))
-      if (decision === 'asked' && (await g.dispatch(t.fixWords(entry.folder, item.title, item.fix), { offer: ['my-agent', 'new-agent'] })).cancelled) return
+      if (decision === 'asked' && (await hand(t.fixWords(entry.folder, item.title, item.fix))).cancelled) return
       if (decision) data.decisions[key] = decision; else delete data.decisions[key]
       await writeJson('decisions.json', data.decisions)
     } else if (hit('do')) await act[hit('do')]()
