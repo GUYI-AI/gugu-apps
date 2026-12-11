@@ -112,9 +112,8 @@
   // ---- state ----------------------------------------------------------------
   let selected = keyOf(new Date())
   let days = {}
-  let raw
   let loadedMonths = ''
-  let loading = 0
+  let reading
   // Whether this page is on screen (gugu's layout.visible: a hidden App page still reads its document as visible).
   let shown = true
   // What the bar says: a read error goes once a read succeeds, a save error once a change does.
@@ -157,30 +156,54 @@
     return [...new Set([...weekOf(selected).map((k) => k.slice(0, 7)), `${mv.y}-${pad(mv.m + 1)}`])].sort()
   }
 
-  async function load() {
-    const request = ++loading, months = visibleMonths(), scope = months.join(',')
-    const stale = () => request !== loading || scope !== visibleMonths().join(',')
-    let next, found = {}
-    try {
-      const results = await Promise.all(months.map((month) => api.callProgram('month', { month })))
-      if (stale()) return false
-      for (const res of results) {
+  function applyMonth(month, incoming) {
+    const belongs = ([date]) => date.startsWith(`${month}-`)
+    const previous = Object.entries(days).filter(belongs)
+    const next = Object.entries(incoming).filter(belongs)
+    if (JSON.stringify(previous) === JSON.stringify(next)) return false
+    for (const [date] of previous) delete days[date]
+    Object.assign(days, Object.fromEntries(next))
+    return true
+  }
+
+  async function load(force = false) {
+    const months = visibleMonths(), scope = months.join(',')
+    if (!force && reading?.scope === scope) return
+    const request = { scope }
+    reading = request
+    const stale = () => reading !== request || scope !== visibleMonths().join(',')
+    for (const date of Object.keys(days)) if (!months.includes(date.slice(0, 7))) delete days[date]
+    let pending = months.length
+    let failed = false
+    await Promise.all(months.map(async (month) => {
+      let changed = false
+      try {
+        const res = await api.callProgram('month', { month })
+        if (stale()) return
         const text = (res.content || []).map((c) => c.text || '').join('')
         if (res.isError) throw new Error(text || 'month failed')
         const v = JSON.parse(text)
         if (!v || v.version !== 2 || !v.days || typeof v.days !== 'object' || Array.isArray(v.days)) throw new Error('invalid calendar month')
-        Object.assign(found, v.days)
+        changed = applyMonth(month, v.days)
+      } catch (e) {
+        if (stale()) return
+        failed = true
+        showErr(t().readFail((e && e.message) || String(e)), 'read')
+        changed = true
       }
-      next = JSON.stringify(found)
-    } catch (e) {
-      if (stale()) return false
-      showErr(t().readFail((e && e.message) || String(e)), 'read')
-      return true
-    }
-    if (errKind === 'jump' || errKind === 'read') showErr('')
-    if (next === raw && loadedMonths === scope) return false
-    raw = next; days = found; loadedMonths = scope
-    return true
+      if (--pending === 0) {
+        reading = undefined
+        if (!failed) {
+          if (errKind === 'read') changed = true
+          if (errKind === 'jump' || errKind === 'read') showErr('')
+          changed ||= loadedMonths !== scope
+          loadedMonths = scope
+        }
+      }
+      if (changed && !draft) render()
+    }))
+    // A scope change without another read can leave the last callbacks stale.
+    if (reading === request) reading = undefined
   }
 
   // Every change goes through the App's own program, the one writer of daily files, so an agent's
@@ -195,10 +218,9 @@
       if (errKind === 'save') showErr('')
     } catch (e) {
       showErr(t().saveFail((e && e.message) || String(e)), 'save')
-      // The page already showed the change; draw the file as it is instead.
-      raw = undefined
+      // The next read restores any optimistic change the file did not accept.
     }
-    if (await load()) render()
+    await load(true)
   }
 
   // An agent's entry knows its session: a click takes the person there, as a click on it in the task list would.
@@ -488,7 +510,7 @@
       if (card) grid.append(card)
     }
     const known = loadedMonths === visibleMonths().join(',')
-    if (!keys.some((k) => (days[k] || []).length) && !draft && (known || errKind !== 'read')) {
+    if (!keys.some((k) => (days[k] || []).length) && !draft && errKind !== 'read') {
       grid.append(el('div', { class: 'empty-over', style: `top:${(Math.max(now / 60 - 3.5, 1) | 0) * H + H / 2}px;left:${gw + 12}px` },
         el('gugu-empty', { icon: 'calendar-clock' }, el('strong', { text: known ? (keys.length > 1 ? t().emptyWeek : t().emptyDay) : t().loading }), known ? el('small', { text: t().emptyHint }) : null)))
     }
@@ -548,7 +570,7 @@
       const d = new Date(mv.y, mv.m + n, 1)
       monthView = { y: d.getFullYear(), m: d.getMonth() }
       render()
-      load().then((changed) => { if (changed && !draft) render() })
+      void load()
     }
     return el('div', { class: small ? 'mini' : 'month' },
       el('div', { class: 'mh' },
@@ -673,7 +695,7 @@
     draft = null
     shownEntry = null
     render()
-    load().then((changed) => { if (changed && !draft) render() })
+    void load()
   }
 
   // ---- wiring ---------------------------------------------------------------
@@ -695,7 +717,10 @@
     const was = shown
     shown = !(ctx && ctx.layout && ctx.layout.visible === false)
     // (A redraw either way: an axis first drawn out of sight gets its opening place now that it has a height.)
-    if (shown && !was) load().then(() => { if (!draft) render() })
+    if (shown && !was) {
+      if (!draft) render()
+      void load()
+    }
   }
 
   async function start() {
@@ -716,13 +741,11 @@
         if (was !== en) render()
       })
     }
-    await load()
-    render()
+    void load()
     // Agents write through the `record` tool at any time; pick it up while the panel is on screen.
     // A new entry being written is not redrawn under the person's hands: the read waits until the card closes.
-    setInterval(async () => {
-      if (!shown || document.visibilityState === 'hidden') return
-      if (await load() && !draft) render()
+    setInterval(() => {
+      if (shown && document.visibilityState !== 'hidden') void load()
     }, 3000)
     // The minute moves the line of now; a new day moves "today" along (a redraw, held while a new entry is being written).
     let today = keyOf(new Date())
