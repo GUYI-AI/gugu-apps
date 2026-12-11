@@ -57,3 +57,25 @@ test('feedback failure uses the English caption without printing host errors', a
   assert.equal(s.caption.hidden, false);
   assert.equal(s.caption.textContent, 'Could not show browser activity');
 });
+
+for (const [locale, browserLanguage, expected] of [
+  ['zh-CN', 'en-US', '无法显示浏览器操作反馈'],
+  ['en-US', 'zh-CN', 'Could not show browser activity'],
+]) {
+  test(`a render failure after context loads follows the host locale ${locale}`, async t => {
+    const s = await mount(t, `render-${locale}`, browserLanguage);
+    s.initial.resolve({ locale, surface: { data: { action: { label: 'Previously visible' } } } });
+    await new Promise(setImmediate);
+    assert.equal(s.caption.textContent, 'Previously visible');
+
+    // Exercise the actual cursor renderer's Canvas initialization, not a mock render function.
+    s.canvas.getContext = () => { throw new Error('synthetic canvas unavailable'); };
+    assert.doesNotThrow(() => s.change({ locale, surface: { data: { cursor: { x: 1, y: 2 } } } }));
+    assert.equal(s.caption.hidden, false);
+    assert.equal(s.caption.textContent, expected);
+    assert.equal(s.canvas.style.visibility, 'hidden');
+
+    s.change({ locale, surface: { data: {} } });
+    assert.equal(s.caption.hidden, true);
+  });
+}
