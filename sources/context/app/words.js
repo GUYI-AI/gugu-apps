@@ -29,7 +29,7 @@ const ZH = {
   target: '在这台机器上找文件', devices: '咕咕里的设备', sshNames: 'ssh 配置里的名字', addName: '填一个机器名…', nameAsk: 'ssh 配置里的机器名', add: '加上', offline: '离线',
   newScript: '新建一种智能体的脚本', newScriptShort: '新建脚本', enableAll: (count) => `全部启用（${count}）`, enable: '启用并跑一次', drop: '不要', rerun: '重跑', script: '脚本', scriptLines: (v) => `${v} 行`, foundFiles: '找到的文件', countOf: (v) => `${v} 个`,
   whyEnable: '脚本是在你的电脑（或你选的那台机器）上执行的命令，所以每个都要你看过原文、点了启用才会跑。启用记在咕咕里，这个 App 自己改不了；脚本之后哪怕改一个字，也要重新启用。',
-  waiting: '等你启用', waitingCount: (count) => `${count} 个等你启用`, changed: '智能体改了这个脚本，新的一版等你启用', changedNote: (by) => `${by}。现在跑的还是你启用过的那一版。`, seeChange: '启用新的一版', bundled: '随「上下文」带的', writtenBy: (who, when) => `${who}${when}写的`, neverRan: '还没跑过', runningNow: '正在跑…',
+  waiting: '等你启用', waitingCount: (count) => `${count} 个等你启用`, changed: '智能体改了这个脚本，新的一版等你启用', changedNote: (by) => `${by}。现在跑的还是你启用过的那一版。`, seeChange: '启用新的一版', bundled: '随「上下文」带的', writtenBy: (who, when) => `${who} ${when}写的`, neverRan: '还没跑过', runningNow: '正在跑…',
   restSessions: (count) => `另有会话记录 ${count} 条`, statsTitle: '大小、行数、日期怎么算的', statsNote: '只此一处，接在每个脚本后面一起跑',
   pipeNote: '管道是每种智能体一个找文件的脚本：只输出「种类、路径」，不写怎么连，也不下判断。在哪台机器上跑由上面选；点「重新检查」或「重跑」才跑，打开页面不跑。脚本要你看过、点了启用才跑，改过的要重新启用。',
   unreachable: (name) => `连不上 ${name}`, lastTime: (when) => `下面是${when}那次找到的文件。`, retry: '再试一次', stopped: { timeout: '跑了 20 秒还没完，已经停掉', 'too-much-output': '输出超过 4 MB，已经停掉' }, exited: (code) => `脚本以 ${code} 结束`,

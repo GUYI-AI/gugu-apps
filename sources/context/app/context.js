@@ -51,13 +51,15 @@ async function load() {
     g.listAgents({ report: true }).catch(() => ({ agents: [], devices: [] })),
   ])
   Object.assign(data, { approved, names, decisions, devices: (report.devices ?? []).filter((device) => !device.thisMachine) })
-  data.agents = new Map((report.agents ?? []).map((agent) => [agent.id, agent.name]))
+  data.agents = new Map((report.agents ?? []).map((agent) => [agent.agentId, agent.title]))
   data.readings = {}
   for (const target of targets()) {
     const readings = (await jsonIn(`readings/${target.key}`)).filter(Boolean)
     if (readings.length) data.readings[target.key] = Object.fromEntries(readings.map((reading) => [reading.script, reading]))
   }
-  data.findings = Object.fromEntries((await jsonIn('findings')).filter(Boolean).map((finding) => [slug(finding.folder), finding]))
+  // What an agent saved is shown as it is, with what it left out filled in: an item's id, a source's date under another name.
+  data.findings = Object.fromEntries((await jsonIn('findings')).filter(Boolean).map((finding) => [slug(finding.folder), { ...finding,
+    items: (finding.items ?? []).map((item, index) => ({ ...item, id: item.id ?? String(index + 1), sources: (item.sources ?? []).map((source) => ({ ...source, when: source.when ?? source.date })) })) }]))
 }
 
 /** Where a script can run: this computer, the person's other devices, and the ssh names they typed. `on` is what `runScript` takes. */
@@ -151,8 +153,9 @@ const fullest = (entry) => entry.memory.reduce((best, row) => !best || ratio(row
 const fullness = (entry) => { const row = fullest(entry); return row ? ratio(row) : 0 }
 const split = (text) => text.replace(/^(\S+) (.*)$/, '$1 <small>$2</small>')
 const written = (row) => typeof row.chars === 'number' && row.chars / LIMIT.chars >= row.lines / LIMIT.lines ? t.chars(row.chars) : t.lines(row.lines)
-const cells = (value) => Math.min(10, Math.round(value * 10))
-const who = (id) => data.agents.get(id) ?? data.agents.get(String(id).replace(/^user:/, '')) ?? t.agent
+// Ten cells; anything written lights at least one.
+const cells = (value) => value > 0 ? Math.min(10, Math.max(1, Math.round(value * 10))) : 0
+const who = (id) => data.agents.get(id) ?? t.agent
 const waitingItems = (entry) => (data.findings[slug(entry.folder)]?.items ?? []).filter((item) => item.state !== 'fixed' && data.decisions[`${slug(entry.folder)}/${item.id}`] !== 'skip')
 
 function look(entry) {
@@ -236,7 +239,7 @@ function deep(entry) {
       return `<li class="${decided === 'skip' ? 'skip' : ''}"><h4>${esc(one.title)}</h4>
         <div class="srcs">${one.sources.map((source) => `<div><span class="path">${esc(short(source.file))}${source.when ? `（${esc(source.when)}）` : ''}</span><blockquote>${esc(source.quote)}</blockquote></div>`).join('')}</div>
         <dl><dt>${t.why}</dt><dd>${esc(one.why)}</dd><dt>${t.fix}</dt><dd>${esc(one.fix)}</dd></dl><div class="acts"><span class="grow"></span>${acts}</div></li>` }
-    return head(t.checkedBy(who(finding.by), ago(finding.at), finding.read, finding.tokens ? k(finding.tokens) : '')) + Object.entries(t.kinds).map(([kind, name]) => {
+    return head(t.checkedBy(who(finding.by), ago(finding.at), typeof finding.read === 'number' ? finding.read : 0, finding.tokens ? k(finding.tokens) : '')) + Object.entries(t.kinds).map(([kind, name]) => {
       const items = (finding.items ?? []).filter((one) => one.kind === kind)
       return `<div class="box deep"><div class="khead"><strong>${name}</strong><span>${items.length ? t.places(items.length) : t.none}</span></div>${items.length ? `<ul class="reads">${items.map(item).join('')}</ul>` : ''}</div>` }).join('')
       + `<div class="foot" style="border:0"><span class="grow">${t.fixNote}</span><button type="button" data-do="ask">${t.again}</button></div>`
