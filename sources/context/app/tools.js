@@ -7,7 +7,7 @@ const dataDir = () => { const value = process.env.GUGU_EXTENSION_DATA_DIR; if (!
 const object = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false })
 const text = { type: 'string' }
 // A folder as Claude Code names its record of it: every character that is not a letter or digit becomes "-".
-export const slug = (folder) => folder.replace(/[^A-Za-z0-9]/g, '-')
+const slug = (folder) => folder.replace(/[^A-Za-z0-9]/g, '-')
 const readJson = async (file, otherwise) => { try { return JSON.parse(await fs.readFile(path.join(dataDir(), file), 'utf8')) } catch (error) { if (error.code === 'ENOENT') return otherwise; throw error } }
 const writeJson = async (file, value) => {
   const target = path.join(dataDir(), file)
