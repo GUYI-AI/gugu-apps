@@ -1,1 +1,3 @@
-一个几 KB、却自称解压出 1 GB 的 Office 文件，现在会被干净地挡掉，而不是把页面撑爆：每个部分无论声明多大，单项最多解压 128 MiB、单次打开累计最多 256 MiB。
+表格或演示稿有新版本时，会提示正在读取新版本，旧版本保持可见。读取失败会提示并可重试。
+
+When a workbook or deck changes, Office shows that the new version is loading and keeps the current view visible. If the read fails, you can retry.

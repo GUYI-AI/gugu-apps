@@ -27,6 +27,7 @@ const STRINGS = {
     unfollowed: '读不了群文件夹（没有 files:read），这份文件有了新版本也看不到。',
     failed: '出错了：{e}',
     loading: '正在打开…',
+    loadingUpdate: '正在打开新的一版，暂时显示当前版本。',
     pptxFailed: '这份演示稿打不开：{e}',
     picksCount: '{n} 处',
     picksSend: '放进输入框',
@@ -63,6 +64,7 @@ const STRINGS = {
     unfollowed: 'The chat\'s folder cannot be read here (no files:read): a new version of this file will not show.',
     failed: 'Something went wrong: {e}',
     loading: 'Opening…',
+    loadingUpdate: 'Showing the current version while the new one opens.',
     pptxFailed: 'This deck cannot be opened: {e}',
     picksCount: '{n} spot{s}',
     picksSend: 'Put in composer',
@@ -310,8 +312,13 @@ function moved(current) {
     return
   }
   const from = { drawn: current.drawn, latest: current.latest }
+  const banner = $('banner')
+  // The previous view stays usable. Make its age explicit during the byte read, without covering a prior warning.
+  const pending = banner.hidden ? state.t.loadingUpdate : null
+  if (pending) showBanner(pending, 'info', true)
   current.redrawing = redraw(current).finally(() => {
     current.redrawing = null
+    if (state.current === current && pending && banner.textContent === pending) hideBanner()
     // Looked at again when the redraw moved on (a newer one may have come meanwhile) or now waits for the person; one
     // that found nothing newer to draw (an open behind the list) waits for the list to say more.
     if (current.held || current.drawn !== from.drawn || current.latest !== from.latest) moved(current)
