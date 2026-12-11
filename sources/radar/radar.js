@@ -333,13 +333,17 @@ function render() {
   renderSide()
 }
 
+function showError(message) {
+  $('alert').hidden = false
+  $('alert').textContent = message
+}
+
 async function refresh() {
   try {
     await load()
     render()
   } catch (error) {
-    $('alert').hidden = false
-    $('alert').textContent = W.couldNot(W.title, error?.message ?? error)
+    showError(W.couldNot(W.title, error?.message ?? error))
   }
 }
 
@@ -365,9 +369,14 @@ if (desktop) g.onContextChanged((next) => {
 })
 
 ;(async () => {
-  ctx = await g.getContext()
-  W = wordsFor(ctx?.locale)
+  ctx = await g.getContext().catch(() => null)
+  W = wordsFor(ctx ? ctx.locale : navigator.language)
   renderWords()
+  if (!ctx) {
+    showError(W.contextFailed)
+    void g.reportError(W.contextFailed).catch(() => {}) // the alert above shows it already
+    return
+  }
   if (!desktop) {
     // style, not `hidden`: the page's own rules give its parts a display, and that wins over the attribute.
     for (const el of document.body.children) if (el.tagName !== 'SCRIPT') el.style.display = 'none'
