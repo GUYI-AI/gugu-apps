@@ -9,12 +9,12 @@ const shot = window => ({ content: [{ type: 'image', mimeType: 'image/png', data
   structuredContent: { pid: 44, window_id: window, app_name: 'Editor', screenshot_width: 8, screenshot_height: 4,
     window_bounds: { x: 10, y: 20, width: 80, height: 40 } } });
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(setImmediate); };
-function setup(legacy = false) {
+function setup(legacy = false, readContext = async () => ({ locale: 'zh-CN' })) {
   const frames = [], presentations = [], errors = [];
   let time = 1000;
   const source = { id: 'owned-source', async publish(value) { frames.push(value); return frames.length; }, async close() {},
     ...(legacy ? {} : { async present(value) { presentations.push(structuredClone(value)); } }) };
-  const preview = createComputerPreview({ projection: { async create() { return source; } }, now: () => time,
+  const preview = createComputerPreview({ readContext, projection: { async create() { return source; } }, now: () => time,
     native: { async cursorState() { return { structuredContent: { enabled: true, session: 'native-session', position: { x: 30, y: 30 },
       visual_state: { requested_action: 'click' } } }; } },
     tools: { async call() { return shot(7); } }, control: { stoppedFor: () => null }, log: { warn(...args) { errors.push(args); } },
@@ -35,6 +35,37 @@ test('the real observed target and publication receipt are reused, including act
   await f.preview.read(session, { live: true }); await tick();
   assert.deepEqual(f.presentations.findLast(Boolean).cursor, { x: 2, y: 1, click: 'native-session:30:30:click:undefined' });
   assert.equal(f.errors.length, 0);
+});
+
+test('the shared action label follows the host context on the next action, not on every frame', async t => {
+  let locale = 'en-US', reads = 0;
+  const f = setup(false, async () => { reads++; return { locale }; });
+  t.after(() => f.preview.dispose());
+  const look = async () => {
+    const who = caller();
+    const finish = f.preview.begin(who, 'get_window_state', { pid: 44, window_id: 7 });
+    f.preview.observed({ caller: who, owner: 'native-owner', name: 'get_window_state', args: {}, pid: 44, windowId: 7, result: shot(7) });
+    finish(shot(7)); await tick();
+    return f.presentations.findLast(Boolean).action?.label;
+  };
+  assert.equal(await look(), 'Viewed window');
+  locale = 'zh-CN';
+  assert.equal(await look(), '已查看窗口');
+  await f.preview.read(session, { live: true }); await tick();
+  assert.equal(f.presentations.findLast(Boolean).action?.label, '已查看窗口');
+  assert.equal(reads, 2);
+});
+
+test('a failed context read leaves the picture and tool result alone, without a guessed label', async t => {
+  const f = setup(false, async () => { throw new Error('context unavailable'); });
+  t.after(() => f.preview.dispose()); const who = caller();
+  const finish = f.preview.begin(who, 'get_window_state', { pid: 44, window_id: 7 });
+  f.preview.observed({ caller: who, owner: 'native-owner', name: 'get_window_state', args: {}, pid: 44, windowId: 7, result: shot(7) });
+  finish(shot(7)); await tick();
+  assert.equal((await f.preview.read(session)).actions[0].status, 'done');
+  assert.equal(f.presentations.findLast(Boolean).frame.sequence, 1);
+  assert.equal(f.presentations.findLast(Boolean).action, undefined);
+  assert.equal(f.errors.length, 1);
 });
 
 test('switching the observed target clears before the next target frame is published', async t => {

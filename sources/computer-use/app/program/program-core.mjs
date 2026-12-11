@@ -19339,22 +19339,49 @@ var verbs = {
   zoom: "\u653E\u5927\u67E5\u770B",
   run_steps: "\u8FDE\u7EED\u64CD\u4F5C"
 };
+var english = {
+  click: ["click", "Clicking", "Clicked"],
+  double_click: ["double-click", "Double-clicking", "Double-clicked"],
+  right_click: ["right-click", "Right-clicking", "Right-clicked"],
+  drag: ["drag", "Dragging", "Dragged"],
+  scroll: ["scroll", "Scrolling", "Scrolled"],
+  type_text: ["type", "Typing", "Typed"],
+  press_key: ["press key", "Pressing key", "Pressed key"],
+  hotkey: ["press shortcut", "Pressing shortcut", "Pressed shortcut"],
+  set_value: ["fill in value", "Filling in value", "Filled in value"],
+  invoke_menu: ["choose menu", "Choosing menu", "Chose menu"],
+  launch_app: ["open app", "Opening app", "Opened app"],
+  set_window_frame: ["adjust window", "Adjusting window", "Adjusted window"],
+  get_window_state: ["view window", "Viewing window", "Viewed window"],
+  get_accessibility_tree: ["view window", "Viewing window", "Viewed window"],
+  list_apps: ["view open apps", "Viewing open apps", "Viewed open apps"],
+  list_windows: ["view windows", "Viewing windows", "Viewed windows"],
+  zoom: ["zoom in", "Zooming in", "Zoomed in"],
+  run_steps: ["run steps", "Running steps", "Ran steps"]
+};
+function actionLabel(locale, { tool, status }, paused) {
+  if (String(locale).startsWith("zh")) {
+    const prefix = paused ? "\u5DF2\u6682\u505C" : status === "running" ? "\u6B63\u5728" : status === "failed" ? "\u6CA1\u80FD" : "\u5DF2";
+    return prefix + (verbs[tool] ?? "\u64CD\u4F5C");
+  }
+  const [verb, running, done] = english[tool] ?? ["act", "Acting", "Acted"];
+  return paused ? `Paused: ${verb}` : status === "running" ? running : status === "failed" ? `Could not ${verb}` : done;
+}
 var presentationTarget = (target, revision) => target?.pid && target?.window_id ? { id: `computer:${target.pid}:${target.window_id}`, revision: revision + 1 } : null;
-function computerPresentation(frame, target, cursor, action, actionId, paused) {
+function computerPresentation(frame, target, cursor, action, actionId, paused, locale) {
   if (!target || !frame?.target) return null;
-  const label = action && (verbs[action.tool] ?? "\u64CD\u4F5C");
   return {
     frame: { sequence: frame.sequence, width: frame.width, height: frame.height, target: { ...frame.target } },
-    targetLabel: String(target.app || "\u7535\u8111").slice(0, 200),
+    ...target.app || locale ? { targetLabel: String(target.app || (String(locale).startsWith("zh") ? "\u7535\u8111" : "Computer")).slice(0, 200) } : {},
     ...cursor && Number.isFinite(cursor.x) && Number.isFinite(cursor.y) && cursor.x >= 0 && cursor.y >= 0 && cursor.x < frame.width && cursor.y < frame.height ? { cursor: {
       x: cursor.x,
       y: cursor.y,
       ...cursor.click === true ? { click: String(cursor.revision).slice(0, 128) } : {}
     } } : {},
-    ...action ? { action: {
+    ...action && locale ? { action: {
       id: actionId,
       phase: paused ? "paused" : action.status,
-      label: `${paused ? "\u5DF2\u6682\u505C" : action.status === "running" ? "\u6B63\u5728" : action.status === "failed" ? "\u6CA1\u80FD" : "\u5DF2"}${label}`
+      label: actionLabel(locale, action, paused)
     } } : {}
   };
 }
@@ -19385,10 +19412,10 @@ function projectionPng(base642) {
   }
   throw new Error("The window capture could not fit the preview transport.");
 }
-function createComputerPreview({ projection, native, tools, control, showTaskPages, notify = async () => {
+function createComputerPreview({ projection, native, tools, control, showTaskPages, readContext, notify = async () => {
 }, log = console, now = Date.now, platform = process.platform }) {
   const tasks = /* @__PURE__ */ new Map();
-  const callActions = /* @__PURE__ */ new WeakMap(), actionTargets = /* @__PURE__ */ new WeakMap(), actionIds = /* @__PURE__ */ new WeakMap();
+  const callActions = /* @__PURE__ */ new WeakMap(), actionTargets = /* @__PURE__ */ new WeakMap(), actionIds = /* @__PURE__ */ new WeakMap(), actionLocales = /* @__PURE__ */ new WeakMap();
   let nextAction = 0;
   const shown = /* @__PURE__ */ new Set(), showing = /* @__PURE__ */ new Set(), failedAt = /* @__PURE__ */ new Map();
   const background = new AsyncResource("ComputerUsePreview");
@@ -19423,7 +19450,8 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
       frame.cursor,
       action,
       action && actionIds.get(action),
-      !!control?.stoppedFor(state.target?.pid)
+      !!control?.stoppedFor(state.target?.pid),
+      action && actionLocales.get(action)
     );
     detached(() => attempt(() => state.source.present(value)));
   };
@@ -19658,6 +19686,12 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
         actionTargets.set(action, key(state.target));
         present(state);
       } else clearPresentation(state);
+      if (readContext) attempt(async () => {
+        const { locale } = await readContext();
+        if (typeof locale !== "string" || !locale) throw new Error("The App context did not include a locale.");
+        actionLocales.set(action, locale);
+        present(state);
+      });
       return (result) => {
         if (!valid(state)) return;
         if (result?.structuredContent?.code === "needs_confirmation") state.actions = state.actions.filter((a) => a !== action);
@@ -19755,7 +19789,7 @@ var pageTools = [
   { name: "permissions_state", description: "Read the running driver\u2019s macOS system permission state without requesting permission.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, _meta: { ui: { visibility: ["app"] } } },
   { name: "open_system_settings", description: "Open the selected fixed macOS permission settings pane. This does not grant permission; refresh permissions_state afterwards.", inputSchema: { type: "object", properties: { permission: { type: "string", enum: ["accessibility", "screen"] } }, required: ["permission"], additionalProperties: false }, _meta: { ui: { visibility: ["app"] } } }
 ];
-function createComputerProgram({ specs, native, platform = process.platform, protectedHost, settings, control, projection, showTaskPages, log = console, notify = async () => {
+function createComputerProgram({ specs, native, platform = process.platform, protectedHost, settings, control, projection, showTaskPages, readContext, log = console, notify = async () => {
 } }) {
   let disposed = false;
   const lifetime = new AbortController();
@@ -19768,7 +19802,7 @@ function createComputerProgram({ specs, native, platform = process.platform, pro
     control,
     observed: (value) => preview?.observed(value)
   });
-  if (projection) preview = createComputerPreview({ projection, native, tools, control, showTaskPages, notify, log, platform });
+  if (projection) preview = createComputerPreview({ projection, native, tools, control, showTaskPages, readContext, notify, log, platform });
   const definitions = tools.list().map((tool) => ({ ...tool, _meta: { ui: { visibility: ["model"] } } }));
   return {
     list: () => [...definitions, ...pageTools],

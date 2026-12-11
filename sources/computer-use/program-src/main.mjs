@@ -25,7 +25,7 @@ try {
     onStop: () => control.stop(), onResume: () => control.resume() });
   control = createComputerControl({ view, onViewError: error => log.warn({ error: String(error) }, 'Computer Use display failed') });
   await startComputerStdio({ version: manifest.version, native, settings, control, projection: host.projection, specs: document.tools,
-    protectedHost, log, showTaskPages: () => host.showTaskPages(), withCall: (meta, work) => host.withCall(meta, work) });
+    protectedHost, log, readContext: () => host.getContext(), showTaskPages: () => host.showTaskPages(), withCall: (meta, work) => host.withCall(meta, work) });
 } catch (error) {
   process.stderr.write(JSON.stringify({ message: 'Computer Use startup failed', error: String(error) }) + '\n');
   process.stderr.write('Computer Use could not start. Reinstall the App.\n');

@@ -15,13 +15,13 @@ const pageTools = [
 ];
 
 /** Caller metadata is accepted only on the private host-owned MCP transport, never in arguments. */
-export function createComputerProgram({ specs, native, platform = process.platform, protectedHost, settings, control, projection, showTaskPages, log = console, notify = async () => {} }) {
+export function createComputerProgram({ specs, native, platform = process.platform, protectedHost, settings, control, projection, showTaskPages, readContext, log = console, notify = async () => {} }) {
   let disposed = false;
   const lifetime = new AbortController();
   let preview;
   const tools = createComputerTools({ cua: native, specs, platform, protectedHost, control,
     observed: value => preview?.observed(value) });
-  if (projection) preview = createComputerPreview({ projection, native, tools, control, showTaskPages, notify, log, platform });
+  if (projection) preview = createComputerPreview({ projection, native, tools, control, showTaskPages, readContext, notify, log, platform });
   const definitions = tools.list().map(tool => ({ ...tool, _meta: { ui: { visibility: ['model'] } } }));
   return {
     list: () => [...definitions, ...pageTools],
