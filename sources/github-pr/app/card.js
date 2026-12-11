@@ -85,11 +85,11 @@ const TOKEN_PAGE = 'https://github.com/settings/personal-access-tokens/new'
 const canChoose = () => typeof g.credentials?.choose === 'function'
 
 /** The host's dialog for this App's github.com credential; a choice draws again with it (`then`). */
-async function chooseCredential(then) {
+async function chooseCredential(then, showProblem = (message) => g.reportError(message)) {
   try {
     const { chosen } = await g.credentials.choose('github.com', { hint: TOKEN_HINT, help: TOKEN_PAGE })
     if (chosen) { await forgetViewer(); await then() }
-  } catch (error) { g.reportError(`没能打开凭据窗口：${error.message}`) }
+  } catch { showProblem('没能完成凭据设置，请重试') }
 }
 
 /** No usable github.com credential: what to make and where, and one button to the host's dialog; a choice reloads the card. */
@@ -97,11 +97,31 @@ function drawSetup(problem) {
   if (!canChoose() || byAgent) {
     return drawProblem(byAgent ? '这台电脑上还没有给这个 App 选 github.com 的凭据，需要人来选' : `${problem}。在 App 的权限里为 github.com 选一份凭据（密码库读不了时看「设置 › 密码」），然后点刷新`, { signIn: true })
   }
-  const choose = () => chooseCredential(load)
+  const issue = status('wait', 'key-round', problem)
+  const describe = (message, failed = false) => {
+    issue.classList.toggle('bad', failed)
+    issue.classList.toggle('wait', !failed)
+    if (failed) issue.setAttribute('role', 'alert')
+    else issue.removeAttribute('role')
+    issue.replaceChildren(icon(failed ? 'triangle-alert' : 'key-round'), h('span', { text: message, title: message }))
+  }
+  const choose = () => {
+    describe(problem)
+    return chooseCredential(load, (message) => describe(message, true))
+  }
+  const openTokenHelp = async (event) => {
+    event.preventDefault()
+    try {
+      await g.openBrowserTab(TOKEN_PAGE)
+      describe(problem)
+    } catch {
+      describe('没能打开 GitHub 凭据帮助，请重试', true)
+    }
+  }
   root.replaceChildren(head(target.repo ?? '', target.number ?? '', null),
     h('strong', { class: 'title', id: 't', text: target.title || 'GitHub PR' }),
-    status('wait', 'key-round', problem),
-    h('small', { class: 'meta' }, '需要一份 ', h('a', { href: TOKEN_PAGE, text: 'GitHub 细粒度 token', onclick: (event) => { event.preventDefault(); g.openBrowserTab(TOKEN_PAGE).catch(() => {}) } }),
+    issue,
+    h('small', { class: 'meta' }, '需要一份 ', h('a', { href: TOKEN_PAGE, text: 'GitHub 细粒度 token', onclick: openTokenHelp }),
       '：选上这些仓库，Pull requests 读写，Contents 只读'),
     h('div', { class: 'actions' },
       target.url ? button('在 GitHub 打开', { onclick: openOnGithub }, icon('external-link')) : null,
