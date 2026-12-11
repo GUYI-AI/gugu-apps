@@ -13,4 +13,9 @@ function render(context) {
 }
 gugu.onContextChanged(context => { version++; render(context); });
 const started = version;
-void gugu.getContext().then(context => { if (started === version) render(context); }, () => { caption.hidden = true; canvas.style.visibility = 'hidden'; });
+void gugu.getContext().then(context => { if (started === version) render(context); }, () => {
+  if (started !== version) return;
+  caption.textContent = navigator.language.toLowerCase().startsWith('zh') ? '无法显示浏览器操作反馈' : 'Could not show browser activity';
+  caption.hidden = false;
+  canvas.style.visibility = 'hidden';
+});
