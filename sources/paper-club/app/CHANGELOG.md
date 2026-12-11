@@ -1,3 +1,7 @@
+## 0.6.3
+
+The phone bookshelf shows the desktop-import notice for a plain DOI instead of asking for a local program. Direct arXiv PDF imports and the desktop importer are unchanged.
+
 ## 0.6.2
 
 Market listing only: a new Chinese subtitle and a rewritten description that opens with the reading group. The App's code is unchanged from 0.6.1.
