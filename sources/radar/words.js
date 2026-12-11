@@ -20,6 +20,7 @@ export const WORDS = {
     remind: (target, to) => `${target} 的事 → 提醒 ${to}`,
     logLine: (target, what, to) => `${target} ${what} → ${to}`,
     stop: '不再关注', open: '打开这个任务', none: '没有和它有关的关注。',
+    contextFailed: '雷达没能读取打开位置。',
     couldNot: (what, m) => `${what}没成功：${m}`,
     // node sentences
     working: (n, ago) => (!ago ? `${n} 正在干活。` : ago === '刚刚' ? `${n} 正在干活，刚刚还动过。` : `${n} 正在干活，${ago}刚动过。`),
@@ -69,6 +70,7 @@ export const WORDS = {
     remind: (target, to) => `${target} → tell ${to}`,
     logLine: (target, what, to) => `${target} ${what} → ${to}`,
     stop: 'Stop', open: 'Open this task', none: 'Nothing involves it.',
+    contextFailed: 'Radar could not read where it was opened.',
     couldNot: (what, m) => `${what} did not work: ${m}`,
     working: (n, ago) => (ago ? `${n} is working; it last did something ${ago}.` : `${n} is working.`),
     idle: (n) => `${n} is idle.`, waiting: (n, what) => `${n} is waiting for you to ${what}.`, trouble: (n) => `${n} is in trouble.`,
