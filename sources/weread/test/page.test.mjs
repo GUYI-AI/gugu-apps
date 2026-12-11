@@ -14,14 +14,15 @@ const picks = (count, from = 0) => Array.from({ length: count }, (_, i) => ({ bo
  * The page opened with a key set, page_home answering `home`. `program` answers its other calls by name (WeRead
  * recommends nothing unless it says otherwise); `calls`, `drafts` and `opened` record what the page asked of the host.
  */
-async function openPage(home, program = {}) {
+async function openPage(home, program = {}, readData = async () => JSON.stringify({ key: 'wrk-fixture' })) {
   const { window, document } = parseHTML(html)
-  const calls = [], drafts = [], opened = []
+  const calls = [], drafts = [], opened = [], writes = []
   const answers = { page_home: () => home, weread_recommend: () => ({ books: [], next: null }), ...program }
   window.gugu = {
     getContext: async () => ({ locale: 'zh-CN', chat: { id: 'chat-1', kind: 'dm' } }),
     onContextChanged() {},
-    readData: async () => JSON.stringify({ key: 'wrk-fixture' }),
+    readData,
+    writeData: async (...entry) => { writes.push(entry) },
     callProgram: async (name, args) => {
       calls.push([name, args])
       assert.ok(answers[name], `the page called ${name}`)
@@ -49,7 +50,7 @@ async function openPage(home, program = {}) {
     root.querySelector('.find').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }))
     await settle()
   }
-  return Object.assign(root, { calls, drafts, opened, click, search })
+  return Object.assign(root, { calls, drafts, opened, writes, click, search })
 }
 
 const book = (bookId, title) => ({ bookId, title, author: '作者', progress: 12, chapter: { title: '第一章' }, readingSeconds: 600 })
@@ -143,4 +144,54 @@ test('a book with a cover shows it once the program has fetched it; one that can
   assert.deepEqual(tiles.map((tile) => tile.textContent), ['置身事内', '万历十五'])
   assert.equal(warned.length, 1)
   assert.match(warned[0], /gone\.jpg: 没取到封面/)
+})
+
+
+test('a failed settings read is an error with a retry, not an invitation to enter a new key', async () => {
+  let restored = false
+  const root = await openPage({ connected: true, reading: [book('fixture-book', '本地夹具')], recent: [] }, {}, async () => {
+    if (!restored) throw new Error('synthetic read failure')
+    return JSON.stringify({ key: 'wrk-fixture' })
+  })
+  assert.equal(root.querySelector('[role="alert"]')?.textContent, '没能读取微信读书设置，请重试。')
+  assert.equal(root.querySelector('input[type="password"]'), null)
+  assert.deepEqual(root.calls, [])
+  assert.deepEqual(root.writes, [])
+  restored = true
+  await root.click('再试一次')
+  assert.ok(root.textContent.includes('《本地夹具》'))
+  assert.equal(root.querySelector('[role="alert"]'), null)
+})
+
+test('malformed settings do not expose the original key-shaped data or look like first-time setup', async () => {
+  const damaged = '{"key":"wrk-fixture-do-not-echo", invalid }'
+  const root = await openPage(null, {}, async () => damaged)
+  assert.equal(root.querySelector('[role="alert"]')?.textContent, '没能读取微信读书设置，请重试。')
+  assert.ok(!root.textContent.includes('wrk-fixture-do-not-echo'))
+  assert.equal(root.querySelector('input[type="password"]'), null)
+  assert.deepEqual(root.calls, [])
+})
+
+test('absent settings and an empty settings object are still normal first-time setup', async () => {
+  for (const value of [null, '{}']) {
+    const root = await openPage(null, {}, async () => value)
+    assert.ok(root.querySelector('input[type="password"]'))
+    assert.equal(root.querySelector('[role="alert"]'), null)
+    assert.deepEqual(root.calls, [])
+  }
+})
+
+test('a settings read failure at Connect keeps the typed key and does not overwrite the file', async () => {
+  let unreadable = false
+  const root = await openPage({ connected: true, reading: [], recent: [] }, { page_status: () => ({ connected: true }) }, async () => {
+    if (unreadable) throw new Error('synthetic read failure after opening setup')
+    return null
+  })
+  root.querySelector('input[type="password"]').value = 'wrk-fixture-typed'
+  unreadable = true
+  await root.click('连接')
+  assert.deepEqual(root.writes, [])
+  assert.deepEqual(root.calls, [])
+  assert.equal(root.querySelector('[role="alert"]')?.textContent, '没能读取微信读书设置，请重试。')
+  assert.equal(root.querySelector('input[type="password"]')?.value, 'wrk-fixture-typed')
 })
