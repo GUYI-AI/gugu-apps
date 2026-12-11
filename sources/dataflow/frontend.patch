@@ -34,8 +34,8 @@ index 8fee5f8..4a5c90a 100644
 +    return {
 +        title: chinese ? '缺少 DataFlow 的 Python 运行环境' : 'The DataFlow Python runtime is missing',
 +        action: chinese
-+            ? '先在这台电脑安装 uv，再到终端运行下面这条命令。它会安装 Python 3.12 和依赖，要下载几 GB，比较久。完成后重新打开画布。'
-+            : 'Install uv on this computer, then run this command in a terminal. It sets up Python 3.12 and the dependencies, a download of several GB. Reopen the canvas afterwards.',
++            ? '先在这台电脑安装 uv，再到终端运行下面这条命令。它会安装 Python 3.12 和依赖：在 Linux 上约下载 3.6 GB、占用 7 GB 硬盘，网速慢时要一个多小时。完成后重新打开画布。'
++            : 'Install uv on this computer, then run this command in a terminal. It sets up Python 3.12 and the dependencies: on Linux about 3.6 GB to download and 7 GB on disk, over an hour on a slow connection. Reopen the canvas afterwards.',
 +        command
 +    }
 +}
