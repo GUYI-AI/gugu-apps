@@ -16,12 +16,14 @@ export async function importInto(place, input) {
   if (!ref) throw new ImportError('bad-ref', input)
   // Not arXiv, on a desktop: the program fetches it (it reaches any host) — into a chat, or a group's folder.
   const inSession = place.workspace?.startsWith('session:')
-  if (!ref.arxiv && !inSession && typeof gugu.callProgram === 'function') {
+  // A phone exposes callProgram for a named computer, not for a local program. The local program needs its grant.
+  if (!ref.arxiv && !inSession && typeof gugu.callProgram === 'function' && (await gugu.getContext()).capabilities.includes('agents:tools')) {
     const folder = groupFolderOf(place)
     const answer = await gugu.callProgram('import_paper', { ...(place.chat ? { chat: place.chat } : { folder: folder.path, device: folder.device }), ref: input })
     if (answer.isError) throw new Error(answer.content?.map((c) => c.text).join(' ') || 'import failed')
     return { title: answer.structuredContent?.title ?? input, pdf: answer.structuredContent?.pdf ?? null }
   }
+  if (ref.doi && !inSession) throw new ImportError('needs-desktop', input)
   const result = await importPaper(ref, {
     fetch: (url, init) => {
       if (!/^https:\/\/arxiv\.org\//.test(url) && !PAGE_HOSTS.test(url)) throw new ImportError(inSession ? 'session-arxiv-only' : 'needs-desktop', url)
