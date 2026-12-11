@@ -17,10 +17,14 @@ const writeJson = async (file, value) => {
 const list = async (dir) => { try { return (await fs.readdir(path.join(dataDir(), dir))).filter((name) => name.endsWith('.json')) } catch (error) { if (error.code === 'ENOENT') return []; throw error } }
 
 export const read = {
-  description: 'What Context holds on this computer: the finder scripts an agent wrote, the files the scripts last found here (kind, path, bytes, lines, characters, day, tokens), and the findings of one folder when you name it.',
+  description: 'What Context holds on this computer: the finder scripts (those that come with the App and those an agent wrote), the files the scripts last found here (kind, path, bytes, lines, characters, day, tokens), and the findings of one folder when you name it.',
   inputSchema: object({ folder: { ...text, description: 'Absolute path of the folder whose findings you want.' } }), annotations: { readOnlyHint: true },
   async run({ folder } = {}) {
-    const scripts = await Promise.all((await list('scripts')).map((name) => readJson(`scripts/${name}`)))
+    const saved = await Promise.all((await list('scripts')).map((name) => readJson(`scripts/${name}`)))
+    // The two that come with the App, unless an agent saved one of the same id over it.
+    const bundled = await Promise.all([['claude-code', 'Claude Code'], ['codex', 'Codex']].filter(([id]) => !saved.some((one) => one.id === id))
+      .map(async ([id, name]) => ({ id, name, script: await fs.readFile(new URL(`finders/${id}.sh`, import.meta.url), 'utf8'), bundled: true })))
+    const scripts = [...bundled, ...saved]
     const files = (await Promise.all((await list('readings/here')).map((name) => readJson(`readings/here/${name}`)))).flatMap((reading) => reading.rows ?? [])
     return { scripts, files, findings: folder ? await readJson(`findings/${slug(folder)}.json`, null) : undefined }
   },

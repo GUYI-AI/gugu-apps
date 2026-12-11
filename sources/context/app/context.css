@@ -182,3 +182,4 @@ dialog details summary small { font-weight: 400; margin-inline-start: 6px; }
 .menu form button { width: auto; border: 1px solid var(--em-border); }
 .busy { display: inline-flex; align-items: center; gap: 6px; color: var(--em-foreground-muted); font-size: var(--em-font-caption); }
 .ssh { margin-inline-start: 4px; padding: 0 4px; border: 1px solid var(--em-border); border-radius: 4px; font-size: 10px; color: var(--em-foreground-muted); }
+.bar button .tag { margin-inline-start: 6px; }

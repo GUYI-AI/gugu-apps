@@ -36,7 +36,8 @@ async function loadScripts() {
   const bundled = await Promise.all([['claude-code', 'Claude Code'], ['codex', 'Codex']].map(async ([id, name]) => ({ id, name, script: await (await fetch(`finders/${id}.sh`)).text() })))
   const saved = (await jsonIn('scripts')).filter(Boolean)
   data.stats = await (await fetch('finders/stats.sh')).text()
-  data.scripts = [...bundled.filter((one) => !saved.some((other) => other.id === one.id)), ...saved]
+  // A saved script of a bundled id takes that one's place; the others follow.
+  data.scripts = [...bundled.map((one) => saved.find((other) => other.id === one.id) ?? one), ...saved.filter((one) => !bundled.some((other) => other.id === one.id))]
 }
 /** What the host is asked to run, and the person to enable: the finder, then Context's own counting, as one text. */
 const whole = (script) => `{\n${script.script}\n} | {\n${data.stats}\n}\n`
@@ -151,7 +152,7 @@ const fullness = (entry) => { const row = fullest(entry); return row ? ratio(row
 const split = (text) => text.replace(/^(\S+) (.*)$/, '$1 <small>$2</small>')
 const written = (row) => typeof row.chars === 'number' && row.chars / LIMIT.chars >= row.lines / LIMIT.lines ? t.chars(row.chars) : t.lines(row.lines)
 const cells = (value) => Math.min(10, Math.round(value * 10))
-const who = (id) => data.agents.get(id) ?? t.agent
+const who = (id) => data.agents.get(id) ?? data.agents.get(String(id).replace(/^user:/, '')) ?? t.agent
 const waitingItems = (entry) => (data.findings[slug(entry.folder)]?.items ?? []).filter((item) => item.state !== 'fixed' && data.decisions[`${slug(entry.folder)}/${item.id}`] !== 'skip')
 
 function look(entry) {
@@ -167,9 +168,10 @@ const pills = (entry) => [...entry.on.values()].map(({ target, at }) => pill(nam
 
 /* ── Home ── */
 function home() {
-  const list = folders()
+  const list = folders(), waiting = data.scripts.filter((script) => !enabled(script)).length
+  const pipesButton = `<button type="button" data-do="pipes">${t.pipelines}${waiting ? `<span class="tag wait">${t.waitingCount(waiting)}</span>` : ''}</button>`
   const here = data.readings.here
-  if (!here) return `<header class="bar"><h1>${t.app}</h1><span class="grow"></span><button type="button" data-do="pipes">${t.pipelines}</button></header>
+  if (!here) return `<header class="bar"><h1>${t.app}</h1><span class="grow"></span>${pipesButton}</header>
     <div class="empty"><h3>${t.empty}</h3><p>${t.emptyBody}</p><button type="button" class="primary" data-do="check">${t.check}</button></div>`
   const checked = Object.values(here).map((reading) => reading.at).sort().pop()
   const started = list.filter((entry) => entry.start).sort((a, b) => b.start.day.localeCompare(a.start.day))[0]
@@ -184,7 +186,7 @@ function home() {
       <span class="metric">${entry.start ? `<b>${k(entry.start.tokens)}</b><span>${t.startOf(dayWord(entry.start.day))}</span>` : ''}</span>
       <span class="metric ${memory && ratio(memory) >= 0.7 ? 'yellow' : ''}"><b>${memory ? written(memory) : t.noMemory}</b>${memory ? bar('capacity', cells(ratio(memory))).outerHTML : ''}</span></button>` }
   return `<header class="bar"><h1>${t.app}</h1><span class="sub">${t.summary(list.length, Object.values(data.readings).filter((readings) => Object.values(readings).some((reading) => reading.foundAt)).length, ago(checked))}</span><span class="grow"></span>
-      <button type="button" data-do="pipes">${t.pipelines}</button><button type="button" class="primary" data-do="check" ${state.busy.size ? 'disabled' : ''}>${t.recheck}</button></header>
+      ${pipesButton}<button type="button" class="primary" data-do="check" ${state.busy.size ? 'disabled' : ''}>${t.recheck}</button></header>
     ${running()}
     <div class="tiles">
       <div class="tile"><div class="k">${t.tileStart}</div><div class="v">${started ? k(started.start.tokens) : '—'}</div><div class="n">${started ? t.tileStartNote(esc(started.name), dayWord(started.start.day)) : t.tileStartNone}</div></div>
@@ -284,7 +286,7 @@ function pipes() {
     const reading = readings[script.id], busy = state.busy.has(`${target.key}/${script.id}`), fresh = !runnable(script), shownText = fresh || enabled(script) ? script.script : scriptEnabled(script)
     const by = script.by !== undefined ? t.writtenBy(who(script.by), script.at ? ago(script.at) : '') : t.bundled
     const meta = busy ? `<span class="busy"><span class="spin"></span>${t.runningNow}</span>` : fresh ? `<span class="muted">${esc(by)} · ${t.neverRan}</span>`
-      : reading?.foundAt ? `<b>${t.found(reading.rows.length, reading.ms === undefined ? '' : `${(reading.ms / 1000).toFixed(2)} s`)}</b><span class="muted"> · ${kinds(reading.rows)} · ${ago(reading.foundAt)}</span>` : `<span class="muted">${esc(by)} · ${t.neverRan}</span>`
+      : reading?.foundAt ? `<b>${t.found(reading.rows.length, reading.ms === undefined ? '' : `${(reading.ms / 1000).toFixed(2)} s`)}</b><span class="muted">${reading.rows.length ? ` · ${kinds(reading.rows)}` : ''} · ${ago(reading.foundAt)}</span>` : `<span class="muted">${esc(by)} · ${t.neverRan}</span>`
     const acts = fresh ? `${script.by !== undefined ? `<button type="button" data-drop="${esc(script.id)}">${t.drop}</button>` : ''}<button type="button" class="primary" data-enable="${esc(script.id)}">${t.enable}</button>`
       : `<button type="button" data-run="${esc(script.id)}" ${busy || !target.online ? 'disabled' : ''}>${t.rerun}</button>`
     return `<li class="pipe"><div class="top"><div><div class="t">${esc(script.name)}${fresh ? `<span class="tag wait">${t.waiting}</span>` : ''}</div><div class="d">${meta}</div></div><div class="a">${acts}</div></div>

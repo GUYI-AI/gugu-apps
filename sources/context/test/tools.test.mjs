@@ -17,6 +17,8 @@ test('a saved script is only kept: nothing marks it enabled', async () => {
   await tools.script_save.run({ id: 'gemini', name: 'Gemini', script: 'printf "global-rule\\t%s\\n" ~/.gemini/GEMINI.md' }, { agent: 'agent-1' })
   assert.deepEqual(Object.keys(await kept('scripts/gemini.json')).sort(), ['at', 'by', 'id', 'name', 'script'])
   assert.deepEqual(await fs.readdir(dataDir), ['scripts'])
+  // An agent sees the scripts that come with the App too, to change one; a saved one of the same id replaces it.
+  assert.deepEqual((await tools.read.run()).scripts.map((one) => [one.id, one.bundled === true]), [['claude-code', true], ['codex', true], ['gemini', false]])
   assert.equal(new RegExp(tools.script_save.inputSchema.properties.id.pattern).test('../x'), false)
 })
 
