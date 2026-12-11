@@ -1,0 +1,19 @@
+--- a/hosts/gugu/main.ts
++++ b/hosts/gugu/main.ts
+@@ -484,7 +484,15 @@
+ async function openFirst() {
+   const list = ordered(notes, HERE)
+   const last = HERE === null ? localStorage.getItem(LAST) : null
+-  const n = list.find((o) => o.key === last) ?? list[0]
++  const remembered = list.find((o) => o.key === last)
++  // Shared pages are remembered by file id; local drafts are remembered by their App-data path.
++  if (last && !remembered && last !== LEGACY && !last.startsWith(`${LOCAL_DIR}/`)) {
++    gugu.reportError(say(
++      'Could not reopen the last shared page. Drafts on this device are separate. You can try reopening it from Pages.',
++      '没能打开上次一起写的笔记。这台设备上的草稿是单独的，可以到「笔记」里再试着打开那一页。',
++    ))
++  }
++  const n = remembered ?? list[0]
+   if (n && (HERE === null || n.chat === HERE)) return show(n)
+   if (HERE !== null) {
+     // A chat with no page yet gets the one every version opens first.
