@@ -6,10 +6,11 @@ const execute = promisify(execFile);
 
 /** Protect the actual launch ancestry, including an Electron main above a runtime worker. */
 export function createProtectedHost({ platform = process.platform, pid = process.pid, parent = process.ppid, run = execute, read = readFile } = {}) {
-  return async () => {
+  let known;
+  const look = async () => {
     let processes;
     if (platform === 'win32') {
-      const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,ExecutablePath | ConvertTo-Json -Compress'], { timeout: 5000, maxBuffer: 4 * 1024 * 1024, windowsHide: true });
+      const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,ExecutablePath | ConvertTo-Json -Compress'], { timeout: 30_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true });
       const rows = JSON.parse(stdout);
       processes = new Map((Array.isArray(rows) ? rows : [rows]).map(row => [row.ProcessId, { parent: row.ParentProcessId, executable: row.ExecutablePath ?? '' }]));
     } else {
@@ -48,4 +49,6 @@ export function createProtectedHost({ platform = process.platform, pid = process
     }
     return { pids, names };
   };
+  // Asked once: the processes a program was started by outlive it. On Windows the question alone takes seconds.
+  return () => known ??= look().catch(error => { known = undefined; throw error; });
 }

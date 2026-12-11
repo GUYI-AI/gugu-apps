@@ -19901,10 +19901,11 @@ import path from "node:path";
 import { promisify } from "node:util";
 var execute = promisify(execFile);
 function createProtectedHost({ platform = process.platform, pid = process.pid, parent = process.ppid, run = execute, read = readFile } = {}) {
-  return async () => {
+  let known;
+  const look = async () => {
     let processes;
     if (platform === "win32") {
-      const { stdout } = await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,ExecutablePath | ConvertTo-Json -Compress"], { timeout: 5e3, maxBuffer: 4 * 1024 * 1024, windowsHide: true });
+      const { stdout } = await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,ExecutablePath | ConvertTo-Json -Compress"], { timeout: 3e4, maxBuffer: 4 * 1024 * 1024, windowsHide: true });
       const rows = JSON.parse(stdout);
       processes = new Map((Array.isArray(rows) ? rows : [rows]).map((row) => [row.ProcessId, { parent: row.ParentProcessId, executable: row.ExecutablePath ?? "" }]));
     } else {
@@ -19939,6 +19940,10 @@ function createProtectedHost({ platform = process.platform, pid = process.pid, p
     }
     return { pids, names };
   };
+  return () => known ??= look().catch((error2) => {
+    known = void 0;
+    throw error2;
+  });
 }
 
 // program-src/native.mjs

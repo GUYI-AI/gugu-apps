@@ -1,1 +1,1 @@
-Asking which windows are open no longer opens the Computer tab or a small picture. They come up when a window is actually read or worked, so a task that only uses web pages keeps its page in view.
+Computer Use answers about 3 seconds sooner on every step on Windows, and no longer fails now and then on a slow PC. Asking which windows are open no longer opens the Computer tab or a small picture: they come up when a window is actually read or worked.
