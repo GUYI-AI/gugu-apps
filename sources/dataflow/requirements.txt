@@ -6,3 +6,4 @@ loguru
 ray==2.60.1
 python-multipart
 setuptools<82
+six

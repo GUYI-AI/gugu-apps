@@ -16,7 +16,8 @@ const script = sfc.match(/<script>([\s\S]*?)<\/script>/)[1]
   .replace(/^import .*$/gm, '').replace('export default', 'component =');
 function run(locale, response) {
   const env = { mapActions: () => ({}), useAppConfig: undefined, useTheme: undefined,
-    navigator: { language: locale } };
+    // The client's language decides, not the browser engine's.
+    navigator: { language: 'fr-FR' }, window: { gugu: { getContext: async () => ({ locale }) } } };
   vm.createContext(env);
   vm.runInContext(script, env);
   const calls = []; let handled;
@@ -59,7 +60,8 @@ try {
       assert.ok(sfc.includes('v-if="startupFailure"') && sfc.includes('role="alert"'));
       assert.match(state.startupFailure.action, /Python 3\.12/);
       assert.match(state.startupFailure.action, /\buv\b/);
-      assert.match(state.startupFailure.action, /\.\/setup-runtime\.sh/);
+      assert.equal(state.startupFailure.command, `sh "${new URL('setup-runtime.sh', launcher).pathname}"`,
+        'the notice gives the command with the path on this computer');
       assert.deepEqual(calls, ['preferences']);
     }
   });
