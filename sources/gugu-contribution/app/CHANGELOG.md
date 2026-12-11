@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- The first page appears as soon as it loads. Later pages update the leaderboard without double-counting PRs. If a later page fails, the results already shown stay visible and are marked incomplete.
+
 ## 0.3.2
 
 - 商店页换了新封面。
