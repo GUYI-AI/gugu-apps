@@ -1,0 +1,1 @@
+If GitHub credential help or setup fails to open, the PR card now explains what happened and lets you try again. On phones, the card still shows only the details it was sent with and a link to GitHub.
