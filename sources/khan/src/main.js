@@ -90,7 +90,9 @@ $('#config').addEventListener('input', () => {
   $('#errors').innerHTML = cfg.errors.map((x) => `<p role="alert">${x.replace(/[&<>]/g, '')}</p>`).join('');
 });
 
-const watched = JSON.parse((await g.readData('watch.json')) ?? '{}').rulesFile;
+let watched;
+try { watched = JSON.parse((await g.readData('watch.json')) ?? '{}').rulesFile; }
+catch { g.reportError('读不到盯梢设置，看板先用默认规则。'); }
 if (watched) {
   try {
     rulesFile = await g.files.open(watched);
