@@ -4688,7 +4688,12 @@ $("#config").addEventListener("input", () => {
   const cfg = parseConfig($("#config").value);
   $("#errors").innerHTML = cfg.errors.map((x) => `<p role="alert">${x.replace(/[&<>]/g, "")}</p>`).join("");
 });
-var watched = JSON.parse(await g.readData("watch.json") ?? "{}").rulesFile;
+var watched;
+try {
+  watched = JSON.parse(await g.readData("watch.json") ?? "{}").rulesFile;
+} catch {
+  g.reportError("\u8BFB\u4E0D\u5230\u76EF\u68A2\u8BBE\u7F6E\uFF0C\u770B\u677F\u5148\u7528\u9ED8\u8BA4\u89C4\u5219\u3002");
+}
 if (watched) {
   try {
     rulesFile = await g.files.open(watched);
