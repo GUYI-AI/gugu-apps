@@ -29,7 +29,9 @@ const FILTERS = [
 const CHOICE = { do: '做', skip: '不做' }
 const SIGNAL = { knip: '工具信号 · knip', depcruise: '工具信号 · 依赖环', agent: '语义扫描', report: '报告' }
 
-let archive = null      // { handle, cards } once 已超度 was opened and data.archive names a file
+let archive = null      // { handle, cards }, after the archive opens
+let archiveLoading = false
+let archiveError = null
 const cards = () => [...Object.values(f.data.cards ?? {}), ...Object.values(archive?.cards ?? {})]
 const cardOf = (id) => f.data.cards?.[id] ?? archive?.cards?.[id]
 const categoryList = () => Object.entries(f.data.categories ?? {}).map(([key, c]) => ({ key, ...c })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -94,12 +96,15 @@ function cardList() {
   return html`<header class="list-head"><h2>${f.data.categories?.[category]?.name ?? ''}</h2>
     <div role="tablist" aria-label="状态">${FILTERS.map(([key, label]) =>
       html`<button role="tab" data-filter=${key} aria-selected=${String(filter === key)}>${label} <small>${key === 'closed' && f.data.archive && !archive?.handle ? '' : pool.filter((c) => inFilter(c, key)).length}</small></button>`)}</div></header>
+  ${filter === 'closed' && archiveLoading ? html`<p class="archive-note muted" role="status">正在读取归档…</p>` : ''}
+  ${filter === 'closed' && archiveError ? html`<div class="archive-note"><p role="alert">${archiveError}</p><button type="button" data-retry-archive>重试归档</button></div>` : ''}
   ${list.length ? html`<ul class="rows">${list.map((c) => {
     const who = c.owner ?? c.createdBy
     return html`<li data-key=${c.id}><button class="row" data-card=${c.id} aria-current=${String(chosen === c.id)}>
       <span class=${'dot ' + c.status}></span><span class="t">${c.title}</span>
       <gugu-avatar user=${who} label=${nameOf(who)} size="xs"></gugu-avatar><code class="w">${short(c.location?.[0])}</code></button></li>`
-  })}</ul>` : html`<gugu-empty icon="check"><strong>这里没有${FILTERS.find(([k]) => k === filter)[1]}的卡</strong></gugu-empty>`}`
+  })}</ul>` : filter === 'closed' && (archiveLoading || archiveError) ? ''
+    : html`<gugu-empty icon="check"><strong>这里没有${FILTERS.find(([k]) => k === filter)[1]}的卡</strong></gugu-empty>`}`
 }
 
 // ── right: the chosen card ──
@@ -146,18 +151,30 @@ async function folderEntry(folder, name) {
   }
 }
 const skillEntry = (name) => folderEntry(SKILLS, name)
-// 已超度 opened: the archive the data file names, once; it follows its own changes like a 说明 does.
-async function openArchive() {
+// First open is automatic. After a failure, only the explicit retry button reads the archive again.
+async function openArchive(retry = false) {
   const where = f.data.archive
-  if (!where || archive) return
-  archive = { handle: null, cards: {} }
-  const entry = await folderEntry(where.folder, where.name)
-  if (!entry) { window.gugu.reportError(`找不到已超度卡的归档 ${where.folder}/${where.name}`); return }
+  if (!where || archive || archiveLoading || (archiveError && !retry)) return
+  archiveLoading = true
+  archiveError = null
+  draw()
+  let handle
   try {
-    archive.handle = await window.gugu.files.open(entry)
-    const read = () => { archive.cards = archive.handle.data.cards ?? {}; draw() }
-    read(); archive.handle.onChange(read)
-  } catch (error) { window.gugu.reportError(`打不开已超度卡的归档：${error.message ?? error}`) }
+    const entries = await window.gugu.files.list({ ...place, folder: where.folder })
+    const entry = entries.find((e) => e.name === where.name)
+    if (!entry) throw new Error('找不到归档文件。')
+    handle = await window.gugu.files.open(entry)
+    const loaded = { handle, cards: handle.data.cards ?? {} }
+    handle.onChange(() => { loaded.cards = handle.data.cards ?? {}; draw() })
+    archive = loaded
+  } catch (error) {
+    handle?.close()
+    archiveError = '读不到已超度卡的归档。'
+    window.gugu.reportError(`打不开已超度卡的归档：${error?.message ?? error}`)
+  } finally {
+    archiveLoading = false
+    draw()
+  }
 }
 let panel = null            // the configuration shown in the right column: { key, handle, view }
 function closeConfig() {
@@ -301,6 +318,7 @@ $('#shared').addEventListener('click', (e) => {
   if (t.closest('[data-new-category]')) return openCreate()
   const un = t.closest('[data-unhide]')
   if (un) { f.data.categories[un.dataset.unhide].hidden = false; return }
+  if (t.closest('[data-retry-archive]')) return openArchive(true)
   const fl = t.closest('[data-filter]')
   if (fl) { filter = fl.dataset.filter; chosen = null; if (filter === 'closed') openArchive(); return draw() }
   const row = t.closest('[data-card]')
