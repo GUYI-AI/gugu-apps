@@ -157,3 +157,73 @@ test('a new working folder can open before old notes return, without attaching t
   assert.equal(closed, true)
   assert.equal(title(), 'Child')
 })
+
+for (const [locale, message] of [['zh-CN', '笔记没读到'], ['en', 'Could not load notes']]) {
+  test(`only the failed note’s paper shows a subtitle in ${locale}, and recovery clears it`, async (t) => {
+    const { ids, entry, define } = await loadShelf(t, `unreadable-${locale}`)
+    const paper = (id, name, chat, path = name) => ({ id, name, chat, path, chatName: chat, updatedAt: '2026-12-10' })
+    const pdfs = [
+      paper('a', 'Shared.pdf', 'Group A', 'reports/Shared.pdf'),
+      paper('b', 'Shared.pdf', 'Group B', 'reports/Shared.pdf'),
+      paper('c', 'Shared.pdf', 'Group A', 'archive/Shared.pdf'),
+      paper('d', 'No notes.pdf', 'Group A'),
+    ]
+    const notes = [
+      paper('note-a', 'Shared · 笔记.paper.json', 'Group A', 'reports/Shared · 笔记.paper.json'),
+      paper('note-b', 'Shared · 笔记.paper.json', 'Group B', 'reports/Shared · 笔记.paper.json'),
+      paper('orphan', 'Orphan · 笔记.paper.json', 'Group A'),
+    ]
+    const opened = Promise.withResolvers()
+    const unreadable = Promise.withResolvers()
+    const errors = []
+    let contextChange
+    let recovered = false
+    let searchFailure = false
+    const handle = (pdf, title) => ({
+      data: { pdf, meta: { title, year: 2026 } },
+      close() {},
+      onChange() {},
+      presence: { self: { userId: 'fixture-reader' }, others: [], onChange() {} },
+    })
+    define('gugu', {
+      getContext: async () => ({ locale }),
+      onContextChanged: (cb) => { contextChange = cb },
+      reportError: (message) => errors.push(message),
+      files: {
+        search: async ({ suffixes }) => {
+          if (searchFailure) throw new Error('synthetic list failure')
+          return suffixes[0] === '.pdf' ? pdfs : notes
+        },
+        open: async (file) => {
+          if (file.id === 'note-b') return handle('b', 'Healthy notes')
+          if (file.id === 'orphan') throw new Error('synthetic orphan failure')
+          if (recovered) return handle('a', 'Recovered notes')
+          opened.resolve()
+          return unreadable.promise
+        },
+      },
+    })
+    const subtitles = () => ids.get('papers').children.map((row) => row.children[0].children[1].textContent)
+
+    await import(entry)
+    await opened.promise
+    assert.deepEqual(subtitles(), ['Group A', 'Group B', 'Group A', 'Group A'], 'pending is not unreadable')
+    unreadable.reject(new Error('synthetic note failure'))
+    await new Promise(setImmediate)
+    assert.deepEqual(subtitles(), [`${message} · Group A`, '2026 · Group B', 'Group A', 'Group A'])
+    assert.deepEqual(errors.sort(), ['Orphan · 笔记.paper.json: synthetic orphan failure', 'Shared · 笔记.paper.json: synthetic note failure'])
+    assert.ok(ids.get('papers').children.every((row) => row.children.length === 1), 'no new row control')
+
+    recovered = true
+    contextChange({ layout: { visible: true } })
+    await new Promise(setImmediate)
+    assert.deepEqual(subtitles(), ['2026 · Group A', '2026 · Group B', 'Group A', 'Group A'])
+
+    searchFailure = true
+    contextChange({ layout: { visible: true } })
+    await new Promise(setImmediate)
+    assert.deepEqual(subtitles(), ['2026 · Group A', '2026 · Group B', 'Group A', 'Group A'])
+    assert.equal(ids.get('banner').dataset.kind, 'error')
+    assert.match(ids.get('banner').textContent, /synthetic list failure/)
+  })
+}

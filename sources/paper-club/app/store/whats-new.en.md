@@ -1,1 +1,1 @@
-On a phone, a plain DOI now shows the desktop import notice instead of an error. Direct arXiv PDF imports still work.
+The bookshelf identifies a paper whose notes did not load in that paper’s subtitle. The paper can still be opened.

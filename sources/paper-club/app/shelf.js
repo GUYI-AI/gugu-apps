@@ -12,13 +12,13 @@
 // An arXiv id, a DOI or a link imports a paper (lib/import-box.js), or a PDF is uploaded. A paper clicked opens right
 // here in the same reader a chat's panel uses (reader.html?file=…), with everything it does; its due cards, on Cards.
 import { importFailure, importInto, uploadInto } from './lib/import-box.js'
-import { isNotes, isPdf, placeOfEntry } from './lib/paper.js'
+import { folderOf, isNotes, isPdf, notesNameOf, placeOfEntry } from './lib/paper.js'
 import { isDue, mastery } from './lib/review.js'
 import { fmt, stringsFor } from './lib/strings.js'
 
 const $ = (id) => document.getElementById(id)
 const MAX_OPEN = 40 // notes files opened for their counts; past that, a row says only its name
-const state = { t: stringsFor(navigator.language), ctx: null, place: null, folder: '', library: false, entries: [], notes: new Map(), me: null, targets: [], note: null }
+const state = { t: stringsFor(navigator.language), ctx: null, place: null, folder: '', library: false, entries: [], notes: new Map(), unreadableNotes: new Set(), me: null, targets: [], note: null }
 const TARGET_KEY = 'paper-club.target' // the place an import goes, remembered on this screen
 
 async function start() {
@@ -125,20 +125,24 @@ async function drawWithNotes(entries) {
   const want = entries.filter(isNotes).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, MAX_OPEN)
   const ids = new Set(want.map((e) => e.id))
   for (const [id, f] of state.notes) if (!ids.has(id)) { f.close(); state.notes.delete(id) }
+  for (const id of state.unreadableNotes) if (!ids.has(id)) state.unreadableNotes.delete(id)
   draw()
   const unopened = want.filter((e) => !state.notes.has(e.id))
   if (!unopened.length) return
   await Promise.all(
     unopened.map(async (entry) => {
+      let f
       try {
-        const f = await gugu.files.open(entry)
+        f = await gugu.files.open(entry)
         if (entries !== state.entries) { f.close(); return }
+        state.unreadableNotes.delete(entry.id)
         state.notes.set(entry.id, f)
         state.me ??= f.presence.self.userId
         f.onChange(() => draw())
         f.presence.onChange(() => draw())
       } catch (error) {
-        // One unreadable notes file costs its row its counts, never the shelf: say which.
+        // Attribute only a failed open in the current list. Keep the existing App diagnostic.
+        if (!f && entries === state.entries) state.unreadableNotes.add(entry.id)
         gugu.reportError(`${entry.name}: ${error.message}`)
       }
     }),
@@ -151,8 +155,16 @@ function notesOf(pdf) {
   return null
 }
 
+// A failed open cannot reveal its PDF id. Use the reader's existing sibling name in the same place and folder.
+function notesFileKey(entry, name) {
+  const { chat, workspace } = state.place ?? placeOfEntry(entry)
+  return chat || workspace ? JSON.stringify([chat ?? null, workspace ?? null, folderOf(entry), name]) : null
+}
+
 function draw() {
   const t = state.t
+  const unreadable = new Set(state.entries.filter((e) => state.unreadableNotes.has(e.id))
+    .map((e) => notesFileKey(e, e.name)).filter(Boolean))
   const pdfs = state.entries.filter(isPdf).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
   // The library's note (where a folder's papers are read) is a line above its papers, and under its empty page's words.
   $('note').hidden = !(state.note && pdfs.length)
@@ -176,6 +188,7 @@ function draw() {
       const marks = Object.keys(f?.data.highlights ?? {}).length
       const readers = new Set((f?.presence.others ?? []).filter((p) => p.state?.page).map((p) => p.userId)).size
       sub.textContent = [
+        !f && unreadable.has(notesFileKey(pdf, notesNameOf(pdf.name))) ? t.notesUnreadable : null,
         meta.year,
         meta.authors?.length ? `${meta.authors[0]}${meta.authors.length > 1 ? ' …' : ''}` : null,
         marks ? fmt(t.marks, { n: marks }) : null,
