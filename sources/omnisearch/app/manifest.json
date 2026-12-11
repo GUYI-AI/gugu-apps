@@ -4,7 +4,7 @@
   "defaultLocale": "zh-CN",
   "subtitle": "智能体的网页与文档搜索",
   "author": "咕咕",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "apiVersion": 25,
   "platforms": [
     "desktop"
