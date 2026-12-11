@@ -89,14 +89,19 @@ async function refresh(force) {
   state.note = null
   clearTimeout(again)
   render()
+  const keepComplete = state.data && !state.data.partial
   try {
     const finished = await readGitHub((snapshot) => {
+      if (keepComplete || !snapshot.partial) return
       state.data = snapshot
       state.error = null
       render()
     })
     state.nextRead = Date.now() + SPACING_MS
-    // A failed pagination run stays on screen, but never replaces the last successful cache.
+    // An incomplete read can grow a partial board, but never replace a complete one.
+    if (keepComplete && finished.partial) return
+    state.data = finished
+    state.error = null
     localStorage.setItem(CACHE, JSON.stringify(finished))
   } catch (error) {
     if (!(error instanceof Unavailable)) said(error)
