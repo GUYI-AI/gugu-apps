@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3
+
+After saving settings, Omnisearch now tells you if it could not confirm they took effect.
+
+设置保存后，如果没能确认已生效，页面会明确提示，方便你稍后再检查。
+
 ## 0.4.2
 
 Store page only; the App is unchanged. A new cover shows what the App does: an agent reaches the eight services through
