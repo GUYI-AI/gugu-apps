@@ -1,3 +1,11 @@
+## 0.5.0
+
+Rewritten on App interface 82. Readings come from pipelines: one bash finder script per kind of agent (`finders/claude-code.sh`, `finders/codex.sh`, and those an agent saves), each printing `kind<TAB>path`, with the counting joined after it from `finders/stats.sh`. The page hands the joined text to the host (`gugu.approveScripts`, `gugu.runScript`), which runs it with `bash -s` on this computer, on another gugu device or on an ssh-config name, and only when the person has enabled that exact text. Nothing runs when the page opens.
+
+The health score, the 21 rules, the repairs with previews and the Settings tab are gone, with `lib/` and `turns.js`. Old rules a newer one overrides, memory nobody opened and pairs that repeat or contradict are found by an agent the person dispatches from a folder's page and kept through the `findings_save` tool; `snapshot` copies files before an agent changes them. Earlier `snapshots/` in the data folder are left as they are.
+
+Not on Windows: a script needs bash, here or on the machine it is sent to.
+
 ## 0.4.1
 
 English: the page, its rule titles and explanations, previews, errors and the prompts copied for an agent follow the client's language, Chinese for a Chinese client and English for any other, and switch when the client's language changes. The page passes its language to each program call; an agent's call without one still gets Chinese.
