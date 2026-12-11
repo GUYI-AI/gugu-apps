@@ -34,13 +34,13 @@ function say(message, kind = 'status') {
 }
 
 function fail(what, e) {
-  const message = `${what}：${e?.message ?? e}`
+  const message = e === undefined ? what : `${what}：${e?.message ?? e}`
   say(message, 'alert')
   window.gugu.reportError(message).catch((err) => console.error('reportError failed', err)) // the alert above shows it already
 }
 
-let ctx = await window.gugu.getContext()
-window.gugu.onContextChanged((next) => {
+let ctx = await window.gugu.getContext().catch(() => null)
+if (ctx) window.gugu.onContextChanged((next) => {
   ctx = next
   if (current) drawRound()
 })
@@ -483,5 +483,6 @@ async function toggleGiveUp() {
   }
 }
 
-if (ctx.file) await openRound(ctx.file)
+if (!ctx) fail('没能读取海龟汤的打开位置')
+else if (ctx.file) await openRound(ctx.file)
 else await showLobby()
