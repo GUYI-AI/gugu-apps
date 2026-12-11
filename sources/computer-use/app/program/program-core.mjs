@@ -19646,7 +19646,7 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
   }
   return {
     begin(caller, name, args) {
-      if (disposed) return () => {
+      if (disposed || name === "list_windows" && !Object.keys(args).length) return () => {
       };
       const state = open2(caller);
       const action = { tool: name, args: argsForDisplay(args), at: new Date(now()).toISOString(), status: "running" };

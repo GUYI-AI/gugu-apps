@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.7
+
+- Asking which windows are open on this computer no longer opens the Computer tab or a small picture. They come up when a window is actually read or worked, so a task that only uses web pages keeps its page in view.
+
 ## 0.5.6
 
 - A read that supplies a process ID can omit the window ID once the task has successfully used that exact window. If the task has no current window or that window has closed, Computer Use reports it instead of choosing a different window. Explicit window IDs, input actions, and screenshots saved to disk are unchanged.

@@ -190,7 +190,8 @@ export function createComputerPreview({ projection, native, tools, control, show
   }
   return {
     begin(caller, name, args) {
-      if (disposed) return () => {};
+      // Asking what is open on this computer works no window: it is no task to show beside the conversation.
+      if (disposed || name === 'list_windows' && !Object.keys(args).length) return () => {};
       const state = open(caller);
       const action = { tool: name, args: argsForDisplay(args), at: new Date(now()).toISOString(), status: 'running' };
       callActions.set(caller, action); actionIds.set(action, `action-${++nextAction}`);
