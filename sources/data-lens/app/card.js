@@ -32,9 +32,13 @@ async function showCard(ctx) {
   async function drawNow() {
     const { entry, content } = await readFile(ref)
     const lens = new Lens()
-    await lens.load(entry.name, content, card.sheet)
-    const result = await lens.query(card.sql)
-    lens.close()
+    let result
+    try {
+      await lens.load(entry.name, content, card.sheet)
+      result = await lens.query(card.sql)
+    } finally {
+      lens.close()
+    }
     const view = checkView(card.view, result.columns)
     drawn = entry.updatedAt ?? null
     const meta = [view.title ? entry.name : null, t(result.truncated ? 'firstRows' : 'rows', show(result.rows.length))].filter(Boolean)
