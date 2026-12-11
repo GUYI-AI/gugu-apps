@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.5
+- If the main file or archive cannot be read, the page shows the error and offers a manual retry. A failed archive read does not hide cards already loaded.
+
 ## 0.3.4
 - Closed cards can live in a second chat file named by `archive: { folder, name }` in the data file. It is read
   when 已超度 is first opened (the folder listed afresh, then `gugu.files.open`, as a category's description is read),

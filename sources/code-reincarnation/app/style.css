@@ -113,3 +113,9 @@ body { margin: 0; }
 
 /* The file is gone (glue.js): what is shown is no longer it — dimmed, and not to be used, until it is back. */
 body[data-file="gone"] > :not([role="status"], [role="alert"]) { opacity: .45; filter: grayscale(1); }
+
+[data-retry-start] { margin: var(--em-spacing-sm) var(--em-spacing-md); }
+.archive-note { padding: var(--em-spacing-sm) var(--em-spacing-xl); }
+.archive-note button { margin-top: var(--em-spacing-sm); }
+
+[data-retry-start][hidden] { display: none; }
