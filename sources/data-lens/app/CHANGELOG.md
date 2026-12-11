@@ -6,6 +6,10 @@ Data Lens releases a card’s background resources even when it cannot load the 
 
 数据读不出或查询失败时，Data Lens 也会释放卡片用到的后台资源。
 
+“Ask an agent to send it as a card” and “Ask an agent” work again: the draft goes into the composer of the file’s chat.
+
+「让智能体发成卡片」和「问智能体」又能用了：草稿会放进文件所在群的输入框。
+
 ## 0.2.1
 
 Chat files no longer have versions: a card names its file (`gugu-file://<id>`) and always draws it as it is now, and

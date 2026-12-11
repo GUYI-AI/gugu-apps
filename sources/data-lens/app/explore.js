@@ -69,8 +69,8 @@ async function run() {
 
 function askForCard() {
   const data = { file: `gugu-file://${entry.id}`, sql: sqlBox.value.trim(), view: currentView() }
-  // The file's own chat: a file opened in a tab has no chat of the tab's own to send to.
-  gugu.dispatch(t('cardDraft', entry.name, JSON.stringify(data)), { draft: true, to: { chat: entry.chat }, refs: [{ file: entry }] })
+  // The draft goes to the chat of the file it points into; a file opened in a tab has no chat of its own.
+  gugu.dispatch(t('cardDraft', entry.name, JSON.stringify(data)), { draft: true, refs: [{ file: entry }] })
     .catch((error) => say(error.message, 'alert'))
 }
 

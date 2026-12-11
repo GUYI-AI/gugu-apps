@@ -47,7 +47,7 @@ async function showCard(ctx) {
         el('div', { class: 'heading' }, el('strong', { text: view.title ?? entry.name }), el('small', {}, meta.join(' · '),
           result.truncated ? el('span', { class: 'truncated', text: t('cut') }) : null)),
         action('maximize-2', t('open'), () => gugu.files.openWith({ chat: ctx.chat.id, id: card.id }).catch(report)),
-        action('message-circle', t('ask'), () => gugu.dispatch(t('askDraft', entry.name, card.sql), { draft: true, to: { chat: entry.chat }, refs: [{ file: entry }] }).catch(report))),
+        action('message-circle', t('ask'), () => gugu.dispatch(t('askDraft', entry.name, card.sql), { draft: true, refs: [{ file: entry }] }).catch(report))),
       stage))
     paint = () => draw(stage, view, result, { width: stage.clientWidth, height: stage.clientHeight })
     paint()
