@@ -53,18 +53,22 @@ async function search(url) {
   throw new Unavailable(t().httpFailed(res.status))
 }
 
-async function readGitHub() {
-  const rows = []
-  let total = 0
-  let incomplete = false
+async function readGitHub(publish) {
+  const rows = new Map()
+  let snapshot, incomplete = false
   for (let page = 1; page <= SEARCH_PAGES; page++) {
     const body = await search(searchApi(allQuery(), page))
-    total = body.total_count
     incomplete ||= Boolean(body.incomplete_results)
-    rows.push(...body.items)
-    if (body.items.length < 100 || rows.length >= total) break
+    // GitHub search can shift while we read it. A PR seen on two pages still counts once.
+    for (const row of body.items) {
+      const id = row.id ?? row.html_url
+      if (!rows.has(id)) rows.set(id, row)
+    }
+    snapshot = { at: Date.now(), items: itemsOf([...rows.values()]), partial: incomplete || rows.size < body.total_count }
+    publish(snapshot)
+    if (body.items.length < 100 || rows.size >= body.total_count) break
   }
-  return { at: Date.now(), items: itemsOf(rows), partial: incomplete || rows.length < total }
+  return snapshot
 }
 
 function cached() {
@@ -86,10 +90,14 @@ async function refresh(force) {
   clearTimeout(again)
   render()
   try {
-    state.data = await readGitHub()
-    state.error = null
+    const finished = await readGitHub((snapshot) => {
+      state.data = snapshot
+      state.error = null
+      render()
+    })
     state.nextRead = Date.now() + SPACING_MS
-    localStorage.setItem(CACHE, JSON.stringify(state.data))
+    // A failed pagination run stays on screen, but never replaces the last successful cache.
+    localStorage.setItem(CACHE, JSON.stringify(finished))
   } catch (error) {
     if (!(error instanceof Unavailable)) said(error)
     state.error = error.message ?? String(error)
@@ -171,6 +179,7 @@ function mineView(who) {
   if (!state.data) return h('p', { role: 'status', class: 'muted', text: state.loading ? w.loading : '' })
   const { waiting, scored, points } = mineOf(state.data.items, who.number)
   if (!waiting.length && !scored.length) {
+    if (state.data.partial) return h('p', { role: 'status', class: 'muted', text: w.noMatchingPartial })
     return [
       h('gugu-empty', { icon: 'git-pull-request' },
         h('strong', { text: w.mineEmptyTitle }),
@@ -205,7 +214,8 @@ function boardView(who) {
               h('span', { class: 'muted', text: w.boardRow(row.account, row.scored) })),
             h('div', { class: 'pts' }, h('strong', { text: String(row.points) }), row.waiting ? h('small', { class: 'muted', text: w.boardWaiting(row.waiting) }) : null)))),
         ]
-      : h('gugu-empty', { icon: 'users' },
+      : state.data.partial ? h('p', { role: 'status', class: 'muted', text: w.noMatchingPartial })
+        : h('gugu-empty', { icon: 'users' },
           h('strong', { text: w.boardEmptyTitle }),
           h('small', { text: w.boardEmptyBody }),
           h('button', { class: 'primary', 'data-key': 'go-start', onclick: () => go('start'), text: w.startAction })),
@@ -253,7 +263,7 @@ function render() {
   const stamp = $('stamp')
   stamp.replaceChildren()
   if (state.note) stamp.append(state.note)
-  else if (state.loading && state.data) stamp.append(w.loading)
+  else if (state.loading && state.data) stamp.append(state.data.partial ? w.loadingMore : w.loading)
   else if (state.data) {
     stamp.append(`${state.error ? w.showingFrom : w.updated} `, h('gugu-time', { datetime: new Date(state.data.at).toISOString() }))
     if (state.data.partial) stamp.append(` · ${w.partial}`)
