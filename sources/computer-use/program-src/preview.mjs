@@ -35,9 +35,9 @@ export function projectionPng(base64) {
 }
 
 /** Task-private metadata and resources; pixels only enter the host's authorized projection transport. */
-export function createComputerPreview({ projection, native, tools, control, showTaskPages, notify = async () => {}, log = console, now = Date.now, platform = process.platform }) {
+export function createComputerPreview({ projection, native, tools, control, showTaskPages, readContext, notify = async () => {}, log = console, now = Date.now, platform = process.platform }) {
   const tasks = new Map();
-  const callActions = new WeakMap(), actionTargets = new WeakMap(), actionIds = new WeakMap();
+  const callActions = new WeakMap(), actionTargets = new WeakMap(), actionIds = new WeakMap(), actionLocales = new WeakMap();
   let nextAction = 0;
   const shown = new Set(), showing = new Set(), failedAt = new Map();
   const background = new AsyncResource('ComputerUsePreview');
@@ -56,7 +56,7 @@ export function createComputerPreview({ projection, native, tools, control, show
     const actions = state.actions.filter(value => actionTargets.get(value) === key(state.target));
     const action = actions.findLast(value => value.status === 'running') ?? actions.at(-1);
     const value = computerPresentation(frame.presentationFrame, state.target, frame.cursor, action,
-      action && actionIds.get(action), !!control?.stoppedFor(state.target?.pid));
+      action && actionIds.get(action), !!control?.stoppedFor(state.target?.pid), action && actionLocales.get(action));
     detached(() => attempt(() => state.source.present(value)));
   };
   const retire = state => {
@@ -199,6 +199,13 @@ export function createComputerPreview({ projection, native, tools, control, show
       if (args.pid === state.target?.pid && (args.window_id === undefined || args.window_id === state.target?.window_id)) {
         actionTargets.set(action, key(state.target)); present(state);
       } else clearPresentation(state);
+      // One existing host-context read per action, not per frame. The native operation never waits for it.
+      if (readContext) attempt(async () => {
+        const { locale } = await readContext();
+        if (typeof locale !== 'string' || !locale) throw new Error('The App context did not include a locale.');
+        actionLocales.set(action, locale);
+        present(state);
+      });
       return result => {
         if (!valid(state)) return;
         if (result?.structuredContent?.code === 'needs_confirmation') state.actions = state.actions.filter(a => a !== action);

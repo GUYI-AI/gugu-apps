@@ -44,6 +44,7 @@ try {
     specs: document.tools,
     protectedHost,
     log,
+    readContext: () => host.getContext(),
     showTaskPages: () => host.showTaskPages(),
     withCall: (meta, work) => host.withCall(meta, work)
   });

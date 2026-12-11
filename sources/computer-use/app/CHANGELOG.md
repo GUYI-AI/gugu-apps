@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.8
+
+- The action caption over a shared computer window follows Gugu’s display language.
+- 共享电脑窗口上的动作提示会跟随咕咕的界面语言。
+
 ## 0.5.7
 
 - Asking which windows are open on this computer no longer opens the Computer tab or a small picture. They come up when a window is actually read or worked, so a task that only uses web pages keeps its page in view.
