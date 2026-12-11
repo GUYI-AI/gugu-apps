@@ -1,10 +1,55 @@
 diff --git a/frontend/src/App.vue b/frontend/src/App.vue
-index 8fee5f8..a432bc2 100644
+index 8fee5f8..4c5929a 100644
 --- a/frontend/src/App.vue
 +++ b/frontend/src/App.vue
-@@ -39,10 +39,10 @@ export default {
+@@ -1,6 +1,10 @@
+ <template>
+     <div id="app">
+-        <router-view />
++        <main v-if="startupFailure" class="startup-notice" role="alert">
++            <h1>{{ startupFailure.title }}</h1>
++            <p>{{ startupFailure.action }}</p>
++        </main>
++        <router-view v-if="!startupFailure?.missingRuntime" />
+     </div>
+ </template>
+ 
+@@ -10,10 +14,29 @@
+ import { useAppConfig } from '@/stores/appConfig'
+ import { useTheme } from './stores/theme';
+ 
++function startupNotice(error) {
++    const missingRuntime = typeof error?.message === 'string' &&
++        error.message.includes('DataFlow Python runtime is missing. Run setup-runtime.sh')
++    const chinese = /^zh(?:-|$)/i.test(navigator.language)
++    return {
++        missingRuntime,
++        title: missingRuntime
++            ? (chinese ? '缺少 DataFlow 的 Python 运行环境' : 'The DataFlow Python runtime is missing')
++            : (chinese ? 'DataFlow 无法启动' : 'DataFlow could not start'),
++        action: missingRuntime
++            ? (chinese
++                ? '请在这台电脑安装 uv，再到 DataFlow 应用源码目录运行 ./setup-runtime.sh。它会安装 Python 3.12 和依赖。完成后重新打开画布。'
++                : 'Install uv on this computer, then run ./setup-runtime.sh from the DataFlow App source directory. It sets up Python 3.12 and the dependencies. Reopen the canvas afterwards.')
++            : (chinese ? '请重新打开画布。如果仍无法启动，请在应用设置中检查程序状态。'
++                : 'Reopen the canvas. If it still cannot start, check the program status in App settings.')
++    }
++}
++
+ export default {
+     name: 'App',
+     data() {
+         return {
++            startupFailure: null,
+             timer: {
+                 screenWidth: null
+             }
+@@ -37,15 +60,19 @@
+             reviseTheme: 'reviseTheme'
+         }),
          getConfig() {
-             this.$api.preferences.get_preferences_api_v1_preferences__get().then(res => {
+-            this.$api.preferences.get_preferences_api_v1_preferences__get().then(res => {
++            return this.$api.preferences.get_preferences_api_v1_preferences__get().then(res => {
                  if (res.code === 200) {
 -                    if (res.data.language) {
 +                    if (res.data?.language) {
@@ -15,6 +60,38 @@ index 8fee5f8..a432bc2 100644
                          this.reviseTheme(res.data.theme)
                      }
                  }
++            }, error => {
++                // The host includes the launcher's last stderr line in a startup error.
++                // Don't render arbitrary program output or mistake other failures for missing Python.
++                this.startupFailure = startupNotice(error)
+             })
+         },
+         i18nInit() {
+@@ -85,6 +112,24 @@
+     overflow: hidden;
+ }
+ 
++.startup-notice {
++    position: relative;
++    z-index: 1;
++    max-width: 36rem;
++    margin: 16px auto;
++    padding: 16px;
++    color-scheme: light dark;
++    color: CanvasText;
++    background: Canvas;
++    border: 1px solid GrayText;
++    border-radius: 8px;
++}
++
++.startup-notice h1 {
++    margin-bottom: 8px;
++    font-size: 1.125rem;
++}
++
+ /*定义滚动条高宽及背景
+  高宽分别对应横竖滚动条的尺寸*/
+ ::-webkit-scrollbar {
 diff --git a/frontend/src/axios/config.js b/frontend/src/axios/config.js
 index 04667e2..45d592b 100644
 --- a/frontend/src/axios/config.js
