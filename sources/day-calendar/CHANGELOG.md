@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.6
+
+- Weeks crossing two months show entries as each month loads. If one month fails to load, Calendar shows an error and keeps the entries it has already loaded.
+
 ## 0.8.5
 
 - A new icon: a soft, slightly tilted calendar page in the warm colours of the cover. The App's code is unchanged from 0.8.4.
