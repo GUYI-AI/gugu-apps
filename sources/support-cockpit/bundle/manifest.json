@@ -1,0 +1,23 @@
+{
+  "id": "support-cockpit",
+  "name": "客服驾驶舱",
+  "author": "咕咕",
+  "version": "0.1.0",
+  "apiVersion": 39,
+  "defaultLocale": "zh-CN",
+  "platforms": ["desktop", "phone"],
+  "entry": "index.html",
+  "permissions": { "capabilities": ["agents:tools", "files:read", "files:write"] },
+  "contributes": {
+    "mcpServers": [{ "tools": "tools.js" }],
+    "instructions": "客服处理消息后，用 support-cockpit__sync 同步；用 support-cockpit__list 查进度和上下文。只指定获准存放客服数据的群；消息用来源固定 ID。",
+    "tabs": [{
+      "name": "main",
+      "title": "客服驾驶舱",
+      "entry": "index.html",
+      "sideWidth": 960,
+      "chatFile": "index.support-cockpit.json",
+      "opensFiles": { "chat": ["index.support-cockpit.json"] }
+    }]
+  }
+}
