@@ -17,6 +17,8 @@ const inChat = fromTab && !!ctx.chat && typeof g.messages?.search === 'function'
 const byAgent = ctx.operator?.kind === 'agent'
 let busy = false
 let notice = ''
+let ready = false
+const readyOnce = () => { if (!ready) { ready = true; g.ready() } }
 
 const icon = (name, props = {}) => h('gugu-icon', { name, ...props })
 const button = (label, props = {}, ...children) => h('button', props, ...children, ...(label ? [label] : []))
@@ -62,6 +64,7 @@ function drawProblem(message, { signIn = false } = {}) {
 
 /** Opened as a tab (no card behind it): ask for a PR instead of reading nothing. */
 function drawAsk(problem = '', value = '') {
+  ++listing
   const input = h('input', { type: 'text', 'aria-label': 'PR 链接', value, placeholder: 'https://github.com/owner/repo/pull/123 或 owner/repo#123' })
   const open = () => {
     const next = parseRef(input.value)
@@ -253,21 +256,21 @@ const LIST_MAX = 30
 const PAGES = 2
 
 /** The PRs this chat has seen: cards of this App (their content names it) and PR links, latest mention first. */
-async function chatPrs() {
+async function chatPrs(onRows) {
+  const messages = new Map()
+  let rows = []
   const search = async (query) => {
-    const found = []
     let before
     for (let page = 0; page < PAGES; page++) {
       const got = await g.messages.search({ chat: ctx.chat.id, query, before, limit: 100 })
-      found.push(...got.messages)
+      for (const message of got.messages) if (!messages.has(message.id)) messages.set(message.id, message)
+      rows = prsInMessages([...messages.values()].sort((a, b) => b.seq - a.seq)).slice(0, LIST_MAX)
+      onRows(rows)
       if ((before = got.next) === null) break
     }
-    return found
   }
-  const seen = new Set()
-  const messages = (await Promise.all(['github-pr', 'github.com'].map(search))).flat()
-    .filter((message) => !seen.has(message.id) && seen.add(message.id)).sort((a, b) => b.seq - a.seq)
-  return prsInMessages(messages).slice(0, LIST_MAX)
+  const searches = await Promise.allSettled(['github-pr', 'github.com'].map(search))
+  return { rows, searchFailed: searches.some(search => search.status === 'rejected') }
 }
 
 function listHead(count) {
@@ -285,13 +288,14 @@ function prRow(item) {
   const who = item.pr?.user?.login ?? item.sender
   // The subtitle names the PR only when the title does not already (a link brings no title until GitHub is read).
   const where = [named ? `${item.repo} #${item.number}` : null, who].filter(Boolean).join(' · ')
-  const open = () => { target = parseTarget({ repo: item.repo, number: item.number, title }); start() }
+  const open = () => { ++listing; target = parseTarget({ repo: item.repo, number: item.number, title }); start() }
   return h('li', { tabindex: '0', role: 'button', 'aria-label': `${item.repo} #${item.number} ${title}`, onclick: open,
     onkeydown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } } },
   icon(STATE_ICON[state] ?? 'git-pull-request', { class: `state ${state ?? ''}` }),
   h('div', {}, h('strong', { text: title, title }),
     h('span', {}, where ? `${where} · ` : '', h('gugu-time', { datetime: item.pr?.updated_at ?? item.at }))),
-  state ? h('small', { class: `state ${state}`, text: STATE_WORD[state] }) : null)
+  state ? h('small', { class: `state ${state}`, text: STATE_WORD[state] })
+      : item.failure ? h('small', { class: 'bad', text: item.failure }) : null)
 }
 
 let listing = 0
@@ -299,38 +303,68 @@ let listing = 0
 async function drawList() {
   const mine = ++listing
   target = { none: true }
-  root.replaceChildren(listHead(), h('small', { class: 'meta', text: '正在读取这个群的 PR…' }))
-  let rows
-  try {
-    rows = await chatPrs()
-  } catch (error) {
-    if (mine !== listing) return
-    return root.replaceChildren(listHead(), status('bad', 'triangle-alert', `没能读到这个群的消息：${error.message}`))
+  const current = () => mine === listing
+  const loading = h('small', { class: 'meta', text: '正在读取这个群的 PR…' })
+  const list = h('ul', { class: 'list' })
+  const setup = h('div', { hidden: '' })
+  const searchIssue = h('div', { hidden: '' })
+  let header = listHead()
+  root.replaceChildren(header, loading, searchIssue, setup, list)
+  const drawRows = (rows) => {
+    if (!current() || !rows.length) return
+    const next = listHead(rows.length)
+    header.replaceWith(next)
+    header = next
+    list.replaceChildren(...rows.map(prRow))
+    readyOnce()
   }
-  if (mine !== listing) return
-  if (!rows.length) {
-    return root.replaceChildren(listHead(), h('gugu-empty', { icon: 'git-pull-request' }, h('strong', { text: '这个群里还没有 PR' }),
+  const { rows, searchFailed } = await chatPrs(drawRows)
+  if (!current()) return
+  loading.remove()
+  if (searchFailed) {
+    searchIssue.hidden = false
+    searchIssue.append(status('bad', 'triangle-alert', '没能读完这个群的 PR，请刷新重试'))
+  }
+  if (!rows.length && !searchFailed) {
+    list.replaceWith(h('gugu-empty', { icon: 'git-pull-request' }, h('strong', { text: '这个群里还没有 PR' }),
       h('small', { text: '把 PR 链接发到群里，或者让智能体把 PR 发成卡片（「把这个 PR 发到群里：<链接>」），它就会出现在这里' })))
   }
-  let problem = null
-  if (hasGithub()) {
-    const reads = await Promise.allSettled(rows.map((row) => read(`/repos/${row.repo}/pulls/${row.number}`)))
-    if (mine !== listing) return
-    reads.forEach((got, index) => { if (got.status === 'fulfilled') rows[index].pr = got.value })
-    const failed = reads.filter((got) => got.status === 'rejected').map((got) => got.reason)
-    const setup = failed.find((error) => error.code === 'unavailable' || error.status === 401)
-    if (setup) {
-      problem = setup.code === 'unavailable' ? '还没选 GitHub 凭据，状态读不到' : setup.message
-      problem = canChoose() && !byAgent
-        ? h('div', { class: 'status wait' }, icon('key-round'), h('span', { text: problem, title: problem }), h('span', { class: 'spacer' }),
-          button('设置凭据', { class: 'primary', onclick: () => chooseCredential(drawList) }, icon('key-round')))
-        : status('wait', 'key-round', problem)
-    } else if (failed.length) {
-      problem = status('bad', 'triangle-alert', `${failed.length} 个 PR 读不到：${failed[0].message}`)
+  readyOnce()
+  if (!hasGithub() || !rows.length) return
+  const elements = [...list.children]
+  const ordered = await Promise.all(rows.map(async (row, index) => {
+    try {
+      row.pr = await read(`/repos/${row.repo}/pulls/${row.number}`)
+    } catch (error) {
+      if (!current()) return elements[index]
+      const signIn = error.code === 'unavailable' || error.status === 401
+      const code = Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? `（${error.status}）` : ''
+      row.failure = signIn ? 'GitHub 凭据不可用' : `GitHub 状态读不到${code}`
+      if (signIn && setup.hidden) {
+        setup.hidden = false
+        const label = 'GitHub 凭据不可用，状态读不到'
+        setup.append(canChoose() && !byAgent
+          ? h('div', { class: 'status wait' }, icon('key-round'), h('span', { text: label, title: label }), h('span', { class: 'spacer' }),
+            button('设置凭据', { class: 'primary', onclick: () => chooseCredential(drawList) }, icon('key-round')))
+          : status('wait', 'key-round', label))
+      }
     }
+    if (!current()) return elements[index]
+    const before = elements[index]
+    const after = prRow(row)
+    const focused = document.activeElement === before
+    before.replaceWith(after)
+    if (focused) after.focus({ preventScroll: true })
+    return after
+  }))
+  if (!current()) return
+  const order = rows.map((_, index) => index).sort((a, b) =>
+    Date.parse(rows[b].pr?.updated_at ?? rows[b].at) - Date.parse(rows[a].pr?.updated_at ?? rows[a].at))
+  if (order.some((index, place) => index !== place)) {
+    const focused = document.activeElement
+    list.replaceChildren(...order.map(index => ordered[index]))
+    if (ordered.includes(focused)) focused.focus({ preventScroll: true })
   }
-  rows.sort((a, b) => Date.parse(b.pr?.updated_at ?? b.at) - Date.parse(a.pr?.updated_at ?? a.at))
-  root.replaceChildren(...[listHead(rows.length), problem, h('ul', { class: 'list' }, ...rows.map(prRow))].filter(Boolean))
 }
 
 async function start() {
@@ -342,4 +376,4 @@ async function start() {
 }
 await start()
 // Drawn (the PR, a problem or the question): the host shows this page in place of the card it kept from last time.
-g.ready()
+readyOnce()
