@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.7
+
+**An open document says when its update is being read.** The previous view stays visible while the new file opens. If
+the read fails, the previous view remains and the existing error and retry appear. This change adds no cache or extra file read.
+
+**文件更新时会提示正在读取新版本。** 旧版本在读取期间继续显示。若读取失败，保留旧版本并提示出错、可重试；不增加文件缓存。
+
 ## 0.6.6
 
 **A part honest about its size but far too big is turned away, not opened.** The page reads a .pptx / .xlsx / .docx by
