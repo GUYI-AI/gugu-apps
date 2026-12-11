@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.7
+
+- Asking which windows are open on this computer no longer opens the Computer tab or a small picture. They come up when a window is actually read or worked, so a task that only uses web pages keeps its page in view.
+- On Windows every call first listed all processes through PowerShell, which took about 3 seconds and failed the call when it passed 5. The program now looks up what started it once.
+
 ## 0.5.6
 
 - A read that supplies a process ID can omit the window ID once the task has successfully used that exact window. If the task has no current window or that window has closed, Computer Use reports it instead of choosing a different window. Explicit window IDs, input actions, and screenshots saved to disk are unchanged.

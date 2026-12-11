@@ -23,6 +23,9 @@ try {
   if (typeof host?.withCall !== "function" || typeof host.surfaces?.open !== "function" || typeof host.surfaces?.screen !== "function" || typeof host.projection?.create !== "function" || typeof host.showTaskPages !== "function") {
     throw new Error("Computer Use needs the App presentation and task-call APIs from Gugu API 36.");
   }
+  const protectedHost = createProtectedHost();
+  void protectedHost().catch(() => {
+  });
   let control;
   const view = createComputerSurfaceView({
     surfaces: host.surfaces,
@@ -39,7 +42,7 @@ try {
     control,
     projection: host.projection,
     specs: document.tools,
-    protectedHost: createProtectedHost(),
+    protectedHost,
     log,
     showTaskPages: () => host.showTaskPages(),
     withCall: (meta, work) => host.withCall(meta, work)

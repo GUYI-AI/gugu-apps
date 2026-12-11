@@ -43,6 +43,15 @@ test('on Windows only Gugu\'s own processes are protected; explorer above it, wh
   await assert.rejects(createProtectedHost({ platform: 'win32', pid: 80, parent: 70, run: async () => ({ stdout: JSON.stringify(rows.slice(0, 1)) }) })(), /owner/);
 });
 
+test('the launch ancestry is asked once, and again only after a failure', async () => {
+  let asked = 0;
+  const probe = createProtectedHost({ platform: 'darwin', pid: 80, parent: 70, read: async () => '<key>CFBundleIdentifier</key><string>app.gugu.test</string>',
+    run: async () => { if (++asked === 1) throw new Error('timed out'); return { stdout: '80 70 /Gugu.app/Contents/MacOS/Gugu\n70 1 /Gugu.app/Contents/MacOS/Gugu\n' }; } });
+  await assert.rejects(probe(), /timed out/);
+  const [first, second] = await Promise.all([probe(), probe()]);
+  assert.equal(first, second); assert.equal(await probe(), first); assert.equal(asked, 2);
+});
+
 test('binary host plists are decoded before admission rather than dropping the bundle identity', async () => {
   const value = await createProtectedHost({ platform: 'darwin', pid: 80, parent: 70,
     run: async (command, args) => {

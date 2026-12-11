@@ -211,6 +211,18 @@ test('open task pages once after success, retry only after failure and never wai
   f.time(121_000); f.observe(); assert.equal(opens, 2, 'pending request is not duplicated');
   assert.equal((await f.preview.read(a)).actions[0].status, 'done');
 });
+test('asking what is open on this computer shows nothing beside the task', async t => {
+  let opens = 0;
+  const f = fixture({ showTaskPages() { opens++; return Promise.resolve(); } });
+  t.after(() => f.preview.dispose());
+  const all = { content: [], structuredContent: { windows: [{ pid: 44, window_id: 77, app_name: 'TextEdit' }] } };
+  const finish = f.preview.begin(caller(a), 'list_windows', {});
+  f.preview.observed({ caller: caller(a), owner: 'native-a', name: 'list_windows', args: {}, result: all });
+  finish(all); await tick();
+  assert.equal(opens, 0); assert.equal(f.sources.length, 0);
+  f.preview.begin(caller(a), 'click', {})({ content: [] }); f.observe();
+  assert.equal(opens, 1);
+});
 test('transport compression preserves source coordinates and enforces malformed/oversized capture boundaries', () => {
   const image = new PNG({ width: 512, height: 512 });
   let seed = 17;
@@ -261,7 +273,7 @@ test('a newly observed window is waiting for its picture, not a failure; the fir
   const pending = deferred();
   const f = fixture({ projection: { async create() { await pending.promise; return { id: 'source-0', async publish() { return 1; }, async close() {} }; } } });
   t.after(() => f.preview.dispose());
-  f.preview.begin(caller(a), 'list_windows', {})({ content: [] });
+  f.preview.begin(caller(a), 'list_windows', { app: 'TextEdit' })({ content: [] });
   f.preview.observed({ caller: caller(a), owner: 'native-a', name: 'list_windows', args: { app: 'TextEdit' }, pid: 44, windowId: 77, result: { content: [], structuredContent: { pid: 44, window_id: 77 } } });
   let state = await f.preview.read(a);
   assert.equal(state.waiting, true);
