@@ -76,8 +76,8 @@ async function refresh() {
     try {
       state.entries = state.library ? await libraryEntries()
         : await gugu.files.list(state.place.workspace ? { ...state.place, folder: state.folder } : state.place)
-      await openNotes()
-      draw()
+      // A new folder can be opened while notes for the visible papers are still loading.
+      void drawWithNotes(state.entries).catch((error) => say(fmt(state.t.failed, { e: error.message }), 'error'))
     } catch (error) {
       say(fmt(state.t.failed, { e: error.message }), 'error')
     } finally {
@@ -120,15 +120,19 @@ function remember(value) {
   try { localStorage.setItem(TARGET_KEY, value) } catch { /* a screen that keeps nothing: picked again next time */ }
 }
 
-/** Each notes file of the chat, opened live (its counts and readers stay current); ones gone are let go. */
-async function openNotes() {
-  const want = state.entries.filter(isNotes).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, MAX_OPEN)
+/** Draw the list first, then enrich it with live counts and readers; ones gone are let go. */
+async function drawWithNotes(entries) {
+  const want = entries.filter(isNotes).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, MAX_OPEN)
   const ids = new Set(want.map((e) => e.id))
   for (const [id, f] of state.notes) if (!ids.has(id)) { f.close(); state.notes.delete(id) }
+  draw()
+  const unopened = want.filter((e) => !state.notes.has(e.id))
+  if (!unopened.length) return
   await Promise.all(
-    want.filter((e) => !state.notes.has(e.id)).map(async (entry) => {
+    unopened.map(async (entry) => {
       try {
         const f = await gugu.files.open(entry)
+        if (entries !== state.entries) { f.close(); return }
         state.notes.set(entry.id, f)
         state.me ??= f.presence.self.userId
         f.onChange(() => draw())
@@ -139,6 +143,7 @@ async function openNotes() {
       }
     }),
   )
+  if (entries === state.entries) draw()
 }
 
 function notesOf(pdf) {
