@@ -19372,7 +19372,7 @@ function computerPresentation(frame, target, cursor, action, actionId, paused, l
   if (!target || !frame?.target) return null;
   return {
     frame: { sequence: frame.sequence, width: frame.width, height: frame.height, target: { ...frame.target } },
-    targetLabel: String(target.app || "\u7535\u8111").slice(0, 200),
+    ...target.app || locale ? { targetLabel: String(target.app || (String(locale).startsWith("zh") ? "\u7535\u8111" : "Computer")).slice(0, 200) } : {},
     ...cursor && Number.isFinite(cursor.x) && Number.isFinite(cursor.y) && cursor.x >= 0 && cursor.y >= 0 && cursor.x < frame.width && cursor.y < frame.height ? { cursor: {
       x: cursor.x,
       y: cursor.y,

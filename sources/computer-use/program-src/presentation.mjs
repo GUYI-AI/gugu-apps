@@ -32,7 +32,7 @@ export function computerPresentation(frame, target, cursor, action, actionId, pa
   if (!target || !frame?.target) return null;
   return {
     frame: { sequence: frame.sequence, width: frame.width, height: frame.height, target: { ...frame.target } },
-    targetLabel: String(target.app || '电脑').slice(0, 200),
+    ...(target.app || locale ? { targetLabel: String(target.app || (String(locale).startsWith('zh') ? '电脑' : 'Computer')).slice(0, 200) } : {}),
     ...(cursor && Number.isFinite(cursor.x) && Number.isFinite(cursor.y) && cursor.x >= 0 && cursor.y >= 0
       && cursor.x < frame.width && cursor.y < frame.height ? { cursor: { x: cursor.x, y: cursor.y,
         ...(cursor.click === true ? { click: String(cursor.revision).slice(0, 128) } : {}) } } : {}),

@@ -22,3 +22,12 @@ test('a missing target or action does not invent an operating state', () => {
   assert(!computerPresentation(frame, target, null).action);
   assert.equal(computerPresentation(frame, target, null, { tool: 'click', status: 'done' }, 'call-1', false, 'zh-CN').action.phase, 'done');
 });
+
+test('only the unnamed target uses the host language and an unknown locale makes no guess', () => {
+  const label = (app, locale) => computerPresentation(frame, { ...target, app }, null, null, null, false, locale).targetLabel;
+  assert.equal(label(undefined, 'en-US'), 'Computer');
+  assert.equal(label('', 'zh-CN'), '电脑');
+  assert.equal(label(undefined, undefined), undefined);
+  assert.equal(label('编辑器', 'en-US'), '编辑器');
+  assert.equal(label('Editor', undefined), 'Editor');
+});
