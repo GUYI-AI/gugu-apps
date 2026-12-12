@@ -1,8 +1,8 @@
 diff --git a/frontend/src/App.vue b/frontend/src/App.vue
-index 8fee5f8..4a5c90a 100644
+index 8fee5f8..fb4be69 100644
 --- a/frontend/src/App.vue
 +++ b/frontend/src/App.vue
-@@ -1,6 +1,11 @@
+@@ -1,6 +1,12 @@
  <template>
      <div id="app">
 -        <router-view />
@@ -11,11 +11,12 @@ index 8fee5f8..4a5c90a 100644
 +            <p>{{ startupFailure.action }}</p>
 +            <code v-if="startupFailure.command">{{ startupFailure.command }}</code>
 +        </main>
-+        <router-view v-if="!startupFailure?.command" />
++        <main v-else-if="!ready" class="startup-notice" role="status">{{ loading }}</main>
++        <router-view v-else />
      </div>
  </template>
  
-@@ -10,10 +15,32 @@ import { mapActions } from 'pinia'
+@@ -10,10 +16,34 @@ import { mapActions } from 'pinia'
  import { useAppConfig } from '@/stores/appConfig'
  import { useTheme } from './stores/theme';
  
@@ -45,31 +46,55 @@ index 8fee5f8..4a5c90a 100644
      data() {
          return {
 +            startupFailure: null,
++            ready: false,
++            loading: '',
              timer: {
                  screenWidth: null
              }
-@@ -37,15 +64,17 @@ export default {
+@@ -23,6 +53,10 @@ export default {
+         $route() { }
+     },
+     mounted() {
++        window.gugu.getContext().then(({ locale }) => {
++            this.loading = locale.startsWith('zh') ? '正在启动 DataFlow，首次加载可能需要几分钟。'
++                : 'Starting DataFlow. The first launch may take a few minutes.'
++        })
+         this.getConfig()
+         this.i18nInit()
+         this.timerInit()
+@@ -36,17 +70,20 @@ export default {
+         ...mapActions(useTheme, {
              reviseTheme: 'reviseTheme'
          }),
-         getConfig() {
+-        getConfig() {
 -            this.$api.preferences.get_preferences_api_v1_preferences__get().then(res => {
-+            return this.$api.preferences.get_preferences_api_v1_preferences__get().then(res => {
-                 if (res.code === 200) {
+-                if (res.code === 200) {
 -                    if (res.data.language) {
-+                    if (res.data?.language) {
-                         this.reviseLanguage(res.data.language)
-                     }
+-                        this.reviseLanguage(res.data.language)
+-                    }
 -                    if (res.data.theme) {
-+                    if (res.data?.theme) {
-                         this.reviseTheme(res.data.theme)
-                     }
-                 }
-+            }, async error => {
+-                        this.reviseTheme(res.data.theme)
+-                    }
+-                }
+-            })
++        async getConfig() {
++            try {
++                const deadline = Date.now() + 10 * 60_000
++                let res
++                do {
++                    res = await this.$api.preferences.get_preferences_api_v1_preferences__get()
++                } while (res.code === 202 && Date.now() < deadline)
++                if (res.code !== 200) throw new Error('DataFlow did not become ready')
++                if (res.data?.language) this.reviseLanguage(res.data.language)
++                if (res.data?.theme) this.reviseTheme(res.data.theme)
++                this.ready = true
++            } catch (error) {
 +                this.startupFailure = await startupNotice(error)
-             })
++            }
          },
          i18nInit() {
-@@ -85,6 +114,32 @@ body {
+             this.reviseI18N(i18n)
+@@ -85,6 +122,32 @@ body {
      overflow: hidden;
  }
  

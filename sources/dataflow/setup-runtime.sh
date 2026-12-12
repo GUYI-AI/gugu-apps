@@ -5,8 +5,7 @@ runtime="$HOME/.cache/gugu-dataflow/.venv"
 command -v uv >/dev/null || { printf '%s\n' 'Install uv, then rerun this script.' >&2; exit 1; }
 [ -x "$runtime/bin/python" ] || uv venv --python 3.12 "$runtime"
 uv pip install --python "$runtime/bin/python" -r "$program_dir/requirements.txt"
-# The canvas's own first request, answered once here: it proves the program works and leaves its compiled files behind,
-# so the first open does not run into the 60 s a page waits.
+# Check the operator list and warm the Python cache without touching the user's data.
 printf '%s\n' 'Starting DataFlow once to check it...'
 data=$(mktemp -d)
 trap 'rm -rf "$data"' EXIT

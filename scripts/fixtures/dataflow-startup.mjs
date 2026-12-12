@@ -72,6 +72,26 @@ try {
     assert.doesNotMatch(JSON.stringify(state.startupFailure), /PRIVATE-FIXTURE|Python runtime is missing/);
     assert.deepEqual(calls, ['preferences']);
   });
+  test('a slow start waits for preferences before mounting the canvas', async () => {
+    const responses = [{ code: 202 }, { code: 202 }, { code: 200, data: { theme: 'light' } }];
+    const { state, calls, result } = run('en-US', () => responses.shift());
+    assert.equal(state.ready, false);
+    assert.ok(sfc.includes('v-else-if="!ready"') && sfc.includes('<router-view v-else'));
+    await result;
+    assert.equal(state.ready, true);
+    assert.equal(state.startupFailure, null);
+    assert.deepEqual(calls, ['preferences', 'preferences', 'preferences', ['theme', 'light']]);
+  });
+  test('a failed import after a pending response leaves the canvas closed', async () => {
+    let attempt = 0;
+    const { state, result } = run('en-US', () => {
+      if (++attempt === 1) return { code: 202 };
+      throw new Error('import failed');
+    });
+    await result;
+    assert.equal(state.ready, false);
+    assert.match(state.startupFailure.title, /could not start/);
+  });
   test('healthy runtime applies preferences without a notice or extra request', async () => {
     const { state, calls, result } = run('en-US', () => ({ code: 200, data: { language: 'en', theme: 'dark' } }));
     await result;
