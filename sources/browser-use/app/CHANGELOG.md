@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.7
+
+- Use the task workspace supplied by Gugu (`gugu/workspaceRoot`) for browser file paths. Without a workspace, files remain limited to the task output folder.
+
 ## 0.4.6
 
 - Verify the bounded Chrome archive before extraction. Report chunked transfers and retries, reject unsupported Windows architectures and check the installation receipt and executable on reuse. Publish lock ownership atomically and report directory read failures. Browser tools are unchanged.

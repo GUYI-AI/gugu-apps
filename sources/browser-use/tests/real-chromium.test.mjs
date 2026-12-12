@@ -26,7 +26,7 @@ test('Playwright tools drive the leased page through the task call, and nothing 
   });
   let serial = 0;
   const call = (name, args = {}) => browserUse.callTool({ name, arguments: args,
-    _meta: { 'gugu/sessionId': 'task-1', 'gugu/workspace': workspace, 'gugu/call': `call-${++serial}` } });
+    _meta: { 'gugu/sessionId': 'task-1', 'gugu/workspaceRoot': workspace, 'gugu/call': `call-${++serial}` } });
   const text = (result) => result.content.map((part) => part.text ?? '').join('\n');
   try {
     const page = 'data:text/html,' + encodeURIComponent('<title>Form</title><label>Name <input id=n></label><button onclick="document.title=\'Sent \'+n.value">Send</button><iframe srcdoc="<p>inside</p>"></iframe>');
