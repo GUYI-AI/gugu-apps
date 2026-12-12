@@ -125,6 +125,41 @@ try {
     assert.equal(env.calls.length, 3);
     env.unmount();
   });
+  test('32 visibility pairs after immediate failures cannot exhaust manual retry', async () => {
+    let installed = false;
+    const env = run('en-US', () => {
+      if (!installed) throw new Error(processFailure.stderr.trim());
+      return { code: 200, data: {} };
+    }, true);
+    await env.result;
+    for (let i = 0; i < 32; i++) {
+      env.notify({ visible: false });
+      env.notify({ visible: true });
+      // Settle even a fast rejection before the next pair, so this checks the cap, not just the in-flight guard.
+      await env.settled();
+    }
+    assert.equal(env.calls.length, 3, 'one initial request plus two automatic retries');
+    assert.equal(env.state.startupFailure.retry, 'Retry');
+    assert.match(sfc, /<button type="button" @click="getConfig">/);
+    env.state.getConfig();
+    await env.settled();
+    assert.equal(env.calls.length, 4);
+    env.notify({ visible: false });
+    env.notify({ visible: true });
+    await env.settled();
+    assert.equal(env.calls.length, 4, 'a failed manual retry does not rearm automatic retries');
+    installed = true;
+    env.state.getConfig();
+    await env.settled();
+    assert.equal(env.state.ready, true);
+    assert.equal(env.state.startupFailure, null);
+    for (let i = 0; i < 100; i++) {
+      env.notify({ visible: false });
+      env.notify({ visible: true });
+    }
+    assert.equal(env.calls.length, 5);
+    env.unmount();
+  });
   test('a different rejection is visible, not misdiagnosed or raw stderr', async () => {
     const { state, calls, result } = run('en-US', () => { throw new Error('Permission refused: PRIVATE-FIXTURE'); });
     await result;
