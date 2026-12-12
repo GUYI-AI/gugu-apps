@@ -8,11 +8,11 @@ To add an App, copy a template and replace the icon, name, benefit, screenshot p
 
 ## Screenshot sources
 
-All product images below already existed in the corresponding App before this artwork change, except Context, whose screenshots were retaken in the client for 0.2.1 in an example account to show the 0.2 interface, and Teamboard, whose screenshots were retaken in the clients for 2.0.0 to show the one-list redesign (see each App's `store/SOURCE.md`). Only their placement inside the promotional frame is new.
+All product images below already existed in the corresponding App before this artwork change, except Context, whose screenshots were retaken in the client for 0.5.0 in an example account to show the rewritten interface, and Teamboard, whose screenshots were retaken in the clients for 2.0.0 to show the one-list redesign (see each App's `store/SOURCE.md`). Only their placement inside the promotional frame is new.
 
 | Template | Product screenshot, relative to package root | SHA-256 |
 | --- | --- | --- |
-| `context.html` | `store/screenshots/1.jpg` | `59ae3c46fd132ec75b1cfd0973282286cf5286b1e7b902388079d824dd9dc287` |
+| `context.html` | `store/screenshots/1.jpg` | `79510df3ae7d10f4e627c65b0410aa7b7c3e571e8b528e1e64b102f0598d266a` |
 | `browser-use.html` | `store/screenshots/1.jpg` | `b20cc7ea678d121fd35558f0874b7675365f3663792425f0f47dd6e2a67b9f90` |
 | `computer-use.html` | `store/screenshots/settings.jpg` | `1c5711fdb83f78a416d689f28cb6a5626150bb74d09968c9646797a72e3a1c2b` |
 | `data-lens.html` | `scripts/promo/data-lens-chat.png` (repo path; not in the package) | `343eb71cd434f512205ee39ad90b8198c525bd2190675b527c53e4f3437e5598` |
