@@ -45,7 +45,7 @@ async function remind(agent, names, button) {
   try {
     await g.dispatch(reminderText(names), { to: { chat: ctx.chat.id, member: agent }, refs: [{ file: f.entry, label: '主线' }] })
     ui.reminded.add(agent)
-    button.textContent = '已提醒'
+    draw()
   } catch (error) {
     button.disabled = false
     note(error.code === 'not-found' ? '它已经不在这个群里了。' : `没提醒到：${error.message}`)
@@ -54,12 +54,17 @@ async function remind(agent, names, button) {
 const mention = (agent, fallback) =>
   g.dispatch(`@[${nameOf(agent, fallback)}](aid:${agent.replace(/^user:/, '')}) `, { draft: true, to: { chat: ctx.chat.id } })
     .catch((error) => note(`没放进输入框：${error.message}`))
-// What each button does is in its words: one asks this agent to update its line now, one puts an @ of it in the composer.
-const atButton = (agent, fallback) => h('button', { onclick: () => mention(agent, fallback) }, '@ 它')
-const buttons = (agent, fallback, names, primary) => [
-  h('button', { class: primary ? 'primary' : null, disabled: ui.reminded.has(agent), onclick: (event) => remind(agent, names, event.currentTarget) }, ui.reminded.has(agent) ? '已提醒' : '提醒它更新'),
-  atButton(agent, fallback),
-]
+// Icon buttons beside an agent's name: the bell asks it to update its line now, the @ puts a mention of it in the composer.
+const icon = (name) => h('gugu-icon', { name })
+const atButton = (agent, fallback) => h('button', { 'aria-label': `@ ${nameOf(agent, fallback)}`, title: '把 @ 放进输入框', onclick: () => mention(agent, fallback) }, icon('at-sign'))
+const buttons = (agent, fallback, names, primary) => { // primary: its update is long overdue, the bell takes the stale colour
+  const done = ui.reminded.has(agent)
+  return [
+    h('button', { class: primary && !done ? 'late' : null, disabled: done, 'aria-label': done ? `已提醒 ${nameOf(agent, fallback)}` : `提醒 ${nameOf(agent, fallback)} 更新`, title: done ? '已提醒' : '提醒它更新这条线',
+      onclick: (event) => remind(agent, names, event.currentTarget) }, icon(done ? 'check' : 'bell')),
+    atButton(agent, fallback),
+  ]
+}
 
 const prRow = (pr, extra = []) => h('div', { class: 'pr' },
   h('div', { class: 'l1' }, h('span', {}, pr.ref.split('#')[0]), h('b', {}, `#${pr.ref.split('#')[1]}`), h('span', { class: 'st', 'data-s': pr.status }, STATUS[pr.status] ?? pr.status)),
@@ -127,7 +132,7 @@ function agentsPage() {
     const agent = agents.get(id)
     const old = agent && !agent.done && isStale(agent.at, every(), now)
     return h('div', { class: `arow ${cls}` }, face(id, agent?.name),
-      h('div', { class: 'acts2' }, buttons(id, agent?.name, agent?.tasks ?? [], old)),
+      h('div', { class: 'acts2' }, agent ? buttons(id, agent.name, agent.tasks, old) : atButton(id)),
       h('div', { class: 'sub' }, agent ? [agent.tasks.join('、'), ' · ', h('span', { class: old ? 'old' : null }, time(agent.at))] : `下面 ${under} 个`))
   }
   const sections = leads.map((lead) => {
