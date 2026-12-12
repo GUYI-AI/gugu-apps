@@ -25,10 +25,9 @@ export function mount(stage, room) {
   const canvas = document.createElement('canvas')
   const fire = Object.assign(document.createElement('button'), { className: 'primary', textContent: t.fire })
   const line = document.createElement('p')
-  if (practice) {
-    line.textContent = t.local + ' · ' + t.goal.tanks
-    room.score.textContent = '0 / 3'
-  } else endButton(room)
+  const showProgress = n => { line.textContent = t.local + ' · ' + t.goal.tanks + ' · ' + t.progress.tanks(n) }
+  if (practice) showProgress(0)
+  else endButton(room)
   let captured = 0, hold = 0
   const started = performance.now()
   const updateScore = !practice && records(room, t.tankScore, T, line)
@@ -109,7 +108,7 @@ export function mount(stage, room) {
       ring(g, point.x, point.y, radius + 4, PAL.me, hold / 2)
       if (hold >= 2) {
         hold = 0
-        room.score.textContent = ++captured + ' / 3'
+        showProgress(++captured)
         if (captured === beacons.length) room.finish(t.cleared, ((performance.now() - started) / 1000).toFixed(1) + ' s')
       }
     }

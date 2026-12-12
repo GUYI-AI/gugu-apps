@@ -156,8 +156,9 @@ export function mount(stage, { f, t, nameOf, menu, score, settle, practice, chal
     const paired = game.seats.b && game.seats.w && game.seats.b !== game.seats.w && here(game.seats.b) && here(game.seats.w)
     const seated = game.seats.b === me() || game.seats.w === me()
     if (game.puzzle != null) {
-      const round = game.first === undefined ? '1/2 · ' + t.swapNext : '2/2 · ' + t.swapped
-      line.textContent = (practice ? t.local : t.course.gomoku) + ' · ' + round + ' · ' + line.textContent
+      const second = game.first !== undefined
+      const round = t.round(second ? 2 : 1) + (second ? ' · ' + t.swapped : '')
+      line.textContent = (practice ? t.local + ' · ' : '') + round + ' · ' + t.move(t.colour[c])
     }
     const status = done ? JSON.stringify([game.first, game.winner, game.offer, paired, seated]) : null
     if (result !== status) {

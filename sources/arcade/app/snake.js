@@ -82,16 +82,13 @@ export function mount(stage, { f, t, nameOf, menu, score: tally, settle, train, 
       g.font = '16px "Arcade Start", monospace'; g.textAlign = 'center'; g.fillStyle = PAL.me
       g.fillText('PRESS START', W * CELL / 2, H * CELL / 2)
     }
-    const hint = practice ? t.local + ' · ' + (body ? t.goal.snake : t.snakeStart) : body ? '' : t.snakeStart
+    const hint = practice ? t.local + ' · ' + t.goal.snake + ' · ' + t.progress.snake(Math.floor(progress / 2)) + (body ? '' : ' · ' + t.snakeStart) : body ? '' : t.snakeStart
     if (line.textContent !== hint) line.textContent = hint
     const live = [
       { id: me(), score: started == null ? null : score, color: f.presence.self.color || PAL.me },
       ...others.map(p => ({ id: p.userId, score: p.state.body ? p.state.score : null, color: p.color || PAL.them })),
     ]
-    if (practice) {
-      const points = Math.floor(progress / 2) + ' / 3'
-      if (tally.textContent !== points) tally.textContent = points
-    } else showScores(live.map(({ score, color }) => [score ?? '—', color]))
+    if (!practice) showScores(live.map(({ score, color }) => [score ?? '—', color]))
     const rows = live.map(({ id, score }) => `${nameOf(id)}${t.sep}${score ?? '—'}${t.sep}${t.best} ${S().best[id] ?? 0}`)
     if (scores.textContent !== rows.join('')) scores.replaceChildren(...rows.map((t) => Object.assign(document.createElement('li'), { textContent: t })))
   }

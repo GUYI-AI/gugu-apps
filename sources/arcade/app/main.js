@@ -49,7 +49,7 @@ async function start() {
     stop()
     current = practice ? null : name
     document.body.dataset.game = name
-    title.textContent = practice ? t.course[name] : t[name]
+    title.textContent = practice && name === 'gomoku' ? t.mirror : t[name]
     menu.replaceChildren()
     score.replaceChildren()
     settle(null)

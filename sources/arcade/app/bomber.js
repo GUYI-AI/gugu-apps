@@ -114,10 +114,8 @@ export function mount(stage, room) {
     if (!dead) player(...pos, f.presence.self.color || PAL.me)
     if (practice) {
       const cleared = targets.length - Object.keys(B().bricks).length
-      const hint = t.local + ' · ' + leg + '/2 · ' + t.goal.bomber
+      const hint = t.local + ' · ' + leg + '/2 · ' + t.goal.bomber + ' · ' + t.progress.bomber(cleared)
       if (line.textContent !== hint) line.textContent = hint
-      const points = cleared + ' / 3'
-      if (room.score.textContent !== points) room.score.textContent = points
       if (dead) room.finish(t.finished)
       else if (cleared === targets.length && !ownBombs() && !flames.length) {
         if (leg === 2) room.finish(t.cleared)
