@@ -1200,32 +1200,32 @@ function batchStep(value) {
   if (!isRecord(value)) return null;
   if (value.timeout_ms != null && (typeof value.timeout_ms !== "number" || !Number.isInteger(value.timeout_ms) || value.timeout_ms < 0 || value.timeout_ms > 1e4)) return null;
   const fields = Object.entries(value).filter(([key]) => !STEP_KEYS.has(key));
-  const checks = [];
-  if (value.wait_for != null) {
-    if (!isRecord(value.wait_for)) return null;
-    checks.push(value.wait_for);
-  }
+  const waitFor = isRecord(value.wait_for) ? value.wait_for : void 0;
+  const expects = [];
+  if (value.wait_for != null && !waitFor) return null;
   if (value.expect != null) {
     const expected = Array.isArray(value.expect) ? value.expect : [value.expect];
     if (expected.length < 1 || expected.length > 4) return null;
     for (const check of expected) {
       if (!isRecord(check)) return null;
-      checks.push(check);
+      expects.push(check);
     }
   }
+  const checks = waitFor ? [waitFor, ...expects] : expects;
+  const context = { checks, waitFor, expects };
   if ("tool" in value) {
     if (typeof value.tool !== "string" || !value.tool) return null;
     if (value.args != null) {
       if (fields.length || !isRecord(value.args)) return null;
-      return { tool: value.tool, args: value.args, checks };
+      return { tool: value.tool, args: value.args, ...context };
     }
-    return { tool: value.tool, args: Object.fromEntries(fields), checks };
+    return { tool: value.tool, args: Object.fromEntries(fields), ...context };
   }
   if ("args" in value || fields.length > 1) return null;
   const entry = fields[0];
-  if (!entry) return checks.length ? { args: {}, checks } : null;
+  if (!entry) return checks.length ? { args: {}, ...context } : null;
   const [tool, args] = entry;
-  return isRecord(args) ? { tool, args, checks } : null;
+  return isRecord(args) ? { tool, args, ...context } : null;
 }
 function stepsOf(args) {
   return Array.isArray(args.steps) ? args.steps.map(batchStep) : [];
@@ -1972,24 +1972,47 @@ async function resolveCallTargets(input) {
     hasOwnTarget(step.args) ? step.args : { ...input.args, ...step.args }
   ) : void 0)) : null;
   const targets = stepTargets ? stepTargets.filter((target) => target !== void 0) : [await targetOf(input.args)];
-  let canInheritBatchWindow = true;
+  const hasWindow = (args) => ["target", "pid", "window_id", "app", "window"].some((key) => args[key] !== void 0);
+  const exactWindow = (args) => {
+    if (args.app !== void 0 || args.window !== void 0) return void 0;
+    const exact = record3(args.target) ? args.target : args;
+    return number3(exact.pid) && isWindowId(exact.window_id) ? { pid: exact.pid, windowId: exact.window_id } : void 0;
+  };
+  let inherited = exactWindow(input.args);
+  let selected = hasWindow(input.args);
+  let requiresReceipt = false;
   const recoverableStepTargets = batch?.map((step, index) => {
-    const args = step?.args;
-    const target = stepTargets?.[index];
-    const exact = args && !args.app && !args.window && (typeof args.element_token === "string" || record3(args.target) && number3(args.target.pid) && isWindowId(args.target.window_id) || number3(args.pid) && isWindowId(args.window_id));
-    const exactDefault = args && canInheritBatchWindow && !hasOwnTarget(args) && args.window === void 0 && args.window_id === void 0 && !input.args.app && !input.args.window && number3(input.args.pid) && isWindowId(input.args.window_id);
-    if (step && (step.checks.length || args && (hasOwnTarget(args) || args.window !== void 0 || args.window_id !== void 0))) {
-      canInheritBatchWindow = false;
+    const select = (args2, fromWait = false) => {
+      if (!hasWindow(args2)) return;
+      selected = true;
+      inherited = exactWindow(args2);
+      requiresReceipt = fromWait;
+    };
+    if (step?.waitFor) select(step.waitFor, true);
+    if (!step?.tool) {
+      for (const check of step?.expects ?? []) select(check, true);
+      return void 0;
     }
-    return (exact || exactDefault) && target && number3(target.pid) && isWindowId(target.windowId) ? target : void 0;
+    const { args } = step;
+    select(args);
+    if (typeof args.element_token === "string") {
+      const target = stepTargets?.[index];
+      if (!selected) {
+        selected = true;
+        inherited = target;
+      }
+      return target && number3(target.pid) && isWindowId(target.windowId) ? { ...target, requiresReceipt } : void 0;
+    }
+    return inherited ? { ...inherited, requiresReceipt } : void 0;
   });
+  const admitted = [...targets, ...recoverableStepTargets?.flatMap((target) => target ? [target] : []) ?? []];
   const first = targets[0];
   const app = first && targets.every((other) => other.pid === first.pid) ? first : void 0;
   return {
     recoverableStepTargets,
     pid: app?.pid ?? (launching ? input.apps.pidOf(input.owner, { app: input.args.name ?? input.args.bundle_id }) : void 0),
     windowId: app && targets.every((other) => other.windowId === app.windowId) ? app.windowId : void 0,
-    targetPids: [...new Set(targets.flatMap((target) => target.pid !== void 0 ? [target.pid] : []))],
+    targetPids: [...new Set(admitted.flatMap((target) => target.pid !== void 0 ? [target.pid] : []))],
     stopped: targets.find((target) => target.stopped)?.stopped
   };
 }
@@ -2119,7 +2142,18 @@ function createComputerTools(input) {
         const result = await input.cua.callTool(name, forward, { signal, lane, ...caller.remainingMs ? { remainingMs: caller.remainingMs } : {}, timeoutMs: caller.preview ? 1e4 : tool.timeoutMs?.(args) ?? 6e4 });
         if (handle?.signal.aborted) return failure("revoked", String(handle.signal.reason));
         const failedIndex = result.structuredContent?.failed_step;
-        const refreshTarget = name === "run_steps" ? typeof failedIndex === "number" && Number.isSafeInteger(failedIndex) && failedIndex >= 0 ? target.recoverableStepTargets?.[failedIndex] : void 0 : target;
+        let refreshTarget = name === "run_steps" ? typeof failedIndex === "number" && Number.isSafeInteger(failedIndex) && failedIndex >= 0 ? target.recoverableStepTargets?.[failedIndex] : void 0 : target;
+        if (name === "run_steps" && refreshTarget) {
+          const reports = result.structuredContent?.steps;
+          const step = Array.isArray(reports) && typeof failedIndex === "number" ? reports[failedIndex] : void 0;
+          const reported = object2(step) && object2(step.target) ? step.target.window : void 0;
+          const executed = result.structuredContent?.executed;
+          const wrongIndex = typeof executed === "number" && executed !== Number(failedIndex) + 1 || object2(step) && typeof step.index === "number" && step.index !== failedIndex;
+          const mustMatch = reported !== void 0 || "requiresReceipt" in refreshTarget && refreshTarget.requiresReceipt;
+          if (wrongIndex || mustMatch && (!object2(reported) || reported.pid !== refreshTarget.pid || reported.window_id !== refreshTarget.windowId)) {
+            refreshTarget = void 0;
+          }
+        }
         if (staleRevision(result, name, forwardArgs) && refreshTarget?.pid !== void 0 && refreshTarget.windowId !== void 0 && !signal?.aborted) {
           const { pid: pid2, windowId: windowId2 } = refreshTarget;
           const readArgs = { pid: pid2, window_id: windowId2, include_screenshot: false, session: lane };

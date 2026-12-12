@@ -161,10 +161,23 @@ export function createComputerTools(input: {
         const result = await input.cua.callTool(name, forward, { signal, lane, ...(caller.remainingMs ? { remainingMs: caller.remainingMs } : {}), timeoutMs: caller.preview ? 10_000 : tool.timeoutMs?.(args) ?? 60_000 })
         if (handle?.signal.aborted) return failure('revoked', String(handle.signal.reason))
         const failedIndex = result.structuredContent?.failed_step
-        const refreshTarget = name === 'run_steps'
+        let refreshTarget = name === 'run_steps'
           ? typeof failedIndex === 'number' && Number.isSafeInteger(failedIndex) && failedIndex >= 0
             ? target.recoverableStepTargets?.[failedIndex] : undefined
           : target
+        if (name === 'run_steps' && refreshTarget) {
+          const reports = result.structuredContent?.steps
+          const step = Array.isArray(reports) && typeof failedIndex === 'number' ? reports[failedIndex] : undefined
+          const reported = object(step) && object(step.target) ? step.target.window : undefined
+          const executed = result.structuredContent?.executed
+          const wrongIndex = (typeof executed === 'number' && executed !== Number(failedIndex) + 1)
+            || (object(step) && typeof step.index === 'number' && step.index !== failedIndex)
+          // A receipt can veto an already-admitted window, never grant a new one.
+          const mustMatch = reported !== undefined || ('requiresReceipt' in refreshTarget && refreshTarget.requiresReceipt)
+          if (wrongIndex || (mustMatch && (!object(reported) || reported.pid !== refreshTarget.pid || reported.window_id !== refreshTarget.windowId))) {
+            refreshTarget = undefined
+          }
+        }
         if (staleRevision(result, name, forwardArgs) && refreshTarget?.pid !== undefined
           && refreshTarget.windowId !== undefined && !signal?.aborted) {
           const { pid, windowId } = refreshTarget

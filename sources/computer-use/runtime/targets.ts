@@ -69,29 +69,51 @@ export async function resolveCallTargets(input: {
     hasOwnTarget(step.args) ? step.args : { ...input.args, ...step.args },
   ) : undefined)) : null
   const targets = stepTargets ? stepTargets.filter((target): target is Target => target !== undefined) : [await targetOf(input.args)]
-  // The driver can change which window later steps inherit. Preserve the original
-  // indices and recover only from an exact step target, not a guess from a later step.
-  let canInheritBatchWindow = true
+  const hasWindow = (args: Args) => ['target', 'pid', 'window_id', 'app', 'window'].some(key => args[key] !== undefined)
+  const exactWindow = (args: Args): Target | undefined => {
+    if (args.app !== undefined || args.window !== undefined) return undefined
+    const exact = record(args.target) ? args.target : args
+    return number(exact.pid) && isWindowId(exact.window_id) ? { pid: exact.pid, windowId: exact.window_id } : undefined
+  }
+  // Track window context in driver step order. A wait selects its window
+  // before the action; an actionless expectation can select the next window.
+  let inherited = exactWindow(input.args)
+  let selected = hasWindow(input.args)
+  let requiresReceipt = false
   const recoverableStepTargets = batch?.map((step, index) => {
-    const args = step?.args
-    const target = stepTargets?.[index]
-    const exact = args && !args.app && !args.window && (typeof args.element_token === 'string'
-      || (record(args.target) && number(args.target.pid) && isWindowId(args.target.window_id))
-      || (number(args.pid) && isWindowId(args.window_id)))
-    const exactDefault = args && canInheritBatchWindow && !hasOwnTarget(args) && args.window === undefined && args.window_id === undefined
-      && !input.args.app && !input.args.window && number(input.args.pid) && isWindowId(input.args.window_id)
-    if (step && (step.checks.length || (args && (hasOwnTarget(args) || args.window !== undefined || args.window_id !== undefined)))) {
-      canInheritBatchWindow = false
+    const select = (args: Args, fromWait = false) => {
+      if (!hasWindow(args)) return
+      selected = true
+      inherited = exactWindow(args)
+      requiresReceipt = fromWait
     }
-    return (exact || exactDefault) && target && number(target.pid) && isWindowId(target.windowId) ? target : undefined
+    if (step?.waitFor) select(step.waitFor, true)
+    if (!step?.tool) {
+      for (const check of step?.expects ?? []) select(check, true)
+      return undefined
+    }
+    const { args } = step
+    select(args)
+    if (typeof args.element_token === 'string') {
+      const target = stepTargets?.[index]
+      if (!selected) {
+        selected = true
+        inherited = target
+      }
+      return target && number(target.pid) && isWindowId(target.windowId) ? { ...target, requiresReceipt } : undefined
+    }
+    return inherited ? { ...inherited, requiresReceipt } : undefined
   })
+  // These derived exact targets participate in the same protected-host/Stop
+  // admission as explicitly addressed actions, before anything is dispatched.
+  const admitted = [...targets, ...(recoverableStepTargets?.flatMap(target => target ? [target] : []) ?? [])]
   const first = targets[0]
   const app = first && targets.every(other => other.pid === first.pid) ? first : undefined
   return {
     recoverableStepTargets,
     pid: app?.pid ?? (launching ? input.apps.pidOf(input.owner, { app: input.args.name ?? input.args.bundle_id }) : undefined),
     windowId: app && targets.every(other => other.windowId === app.windowId) ? app.windowId : undefined,
-    targetPids: [...new Set(targets.flatMap(target => target.pid !== undefined ? [target.pid] : []))],
+    targetPids: [...new Set(admitted.flatMap(target => target.pid !== undefined ? [target.pid] : []))],
     stopped: targets.find(target => target.stopped)?.stopped,
   }
 }

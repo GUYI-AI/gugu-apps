@@ -144,7 +144,7 @@ function refusal(tool: string, args: Args, self: SelfApp, inherited: { pid?: num
   return null
 }
 
-type BatchStep = { tool?: string; args: Args; checks: Args[] }
+type BatchStep = { tool?: string; args: Args; checks: Args[]; waitFor?: Args; expects: Args[] }
 const REVISION_TOOLS = new Set(['click', 'double_click', 'right_click', 'drag', 'scroll', 'type_text', 'press_key', 'hotkey', 'set_value'])
 function invalidRevision(tool: string, args: Args): boolean {
   if (!('ui_tree_revision' in args)) return false
@@ -159,32 +159,32 @@ function batchStep(value: unknown): BatchStep | null {
   if (value.timeout_ms != null && (typeof value.timeout_ms !== 'number' ||
     !Number.isInteger(value.timeout_ms) || value.timeout_ms < 0 || value.timeout_ms > 10_000)) return null
   const fields = Object.entries(value).filter(([key]) => !STEP_KEYS.has(key))
-  const checks: Args[] = []
-  if (value.wait_for != null) {
-    if (!isRecord(value.wait_for)) return null
-    checks.push(value.wait_for)
-  }
+  const waitFor = isRecord(value.wait_for) ? value.wait_for : undefined
+  const expects: Args[] = []
+  if (value.wait_for != null && !waitFor) return null
   if (value.expect != null) {
     const expected = Array.isArray(value.expect) ? value.expect : [value.expect]
     if (expected.length < 1 || expected.length > 4) return null
     for (const check of expected) {
       if (!isRecord(check)) return null
-      checks.push(check)
+      expects.push(check)
     }
   }
+  const checks = waitFor ? [waitFor, ...expects] : expects
+  const context = { checks, waitFor, expects }
   if ('tool' in value) {
     if (typeof value.tool !== 'string' || !value.tool) return null
     if (value.args != null) {
       if (fields.length || !isRecord(value.args)) return null
-      return { tool: value.tool, args: value.args, checks }
+      return { tool: value.tool, args: value.args, ...context }
     }
-    return { tool: value.tool, args: Object.fromEntries(fields), checks }
+    return { tool: value.tool, args: Object.fromEntries(fields), ...context }
   }
   if ('args' in value || fields.length > 1) return null
   const entry = fields[0]
-  if (!entry) return checks.length ? { args: {}, checks } : null
+  if (!entry) return checks.length ? { args: {}, ...context } : null
   const [tool, args] = entry
-  return isRecord(args) ? { tool, args, checks } : null
+  return isRecord(args) ? { tool, args, ...context } : null
 }
 
 export function stepsOf(args: Args): Array<BatchStep | null> {

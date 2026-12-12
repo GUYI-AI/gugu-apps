@@ -311,3 +311,39 @@ for (const ids of [[3, 4], [4, 4, 7], [3, undefined, 7]]) {
       : [['run_steps', undefined], ['get_window_state', 4]]);
   });
 }
+
+for (const [label, defaultWindow, steps, receiptWindow, shouldRead] of [
+  ['a verified wait changes the inherited window', 3, [
+    { click: {} },
+    { wait_for: { pid: 44, window_id: 4, name: 'Save' }, click: { ui_tree_revision: 23 } },
+    { click: { pid: 44, window_id: 7 } },
+  ], 4, true],
+  ['an explicitly selected window remains the inherited window', 4, [
+    { click: { pid: 44, window_id: 4 } },
+    { click: { ui_tree_revision: 23 } },
+  ], 4, true],
+  ['a mismatched receipt cannot redirect recovery', 3, [
+    { click: {} },
+    { wait_for: { pid: 44, window_id: 4, name: 'Save' }, click: { ui_tree_revision: 23 } },
+    { click: { pid: 44, window_id: 7 } },
+  ], 7, false],
+]) {
+  test(`stale batch inheritance: ${label}`, async () => {
+    const calls = [];
+    const reports = [
+      { index: 0, ok: true, action: { delivery: 'background', effect: 'confirmed' } },
+      { index: 1, ok: false, phase: 'action', code: 'stale_revision', target: { window: { pid: 44, window_id: receiptWindow } } },
+    ];
+    const { tools } = fixture({ cua: { async callTool(name, args) {
+      if (name === 'check_permissions') return { structuredContent: { accessibility: true, screen_recording: true } };
+      calls.push([name, args.window_id]);
+      if (name === 'run_steps') return { isError: true, structuredContent: { failed_step: 1, total: steps.length, executed: 2, steps: reports } };
+      return { structuredContent: { pid: args.pid, window_id: args.window_id, ui_tree_revision: 24 } };
+    } } });
+    const result = await tools.call('run_steps', { pid: 44, window_id: defaultWindow, steps }, caller);
+    assert.equal(result.isError, true);
+    assert.deepEqual(result.structuredContent.steps, reports);
+    assert.equal(result.structuredContent.executed, 2);
+    assert.deepEqual(calls, shouldRead ? [['run_steps', defaultWindow], ['get_window_state', 4]] : [['run_steps', defaultWindow]]);
+  });
+}
