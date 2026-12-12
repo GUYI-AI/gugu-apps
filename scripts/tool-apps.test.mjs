@@ -26,18 +26,16 @@ test('tool Apps package and inspect without HTML; HTML entry checks still reject
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('both first-party tool App sources are inspectable; only Computer Use has a page, one per task; Browser Use ships its program', async () => {
+test('the first-party tool App source is inspectable and has a page, one per task', async () => {
   const root = new URL('../sources/', import.meta.url);
   const tabs = {
-    'browser-use': undefined,
     'computer-use': [
       { name: 'settings', title: 'Settings', entry: 'settings.html' },
       { name: 'preview', title: 'Computer', entry: 'preview.html', icon: 'icon.png', perSession: true },
     ],
   };
-  // Both run their own programs (GUYI-AI/gugu#1607), not a program of the host.
+  // It runs its own program (GUYI-AI/gugu#1607), not a program of the host.
   const programs = {
-    'browser-use': [{ name: 'browser-use', command: 'node', args: ['program/lib/server.mjs'] }],
     'computer-use': [{ name: 'computer-use', command: 'node', args: ['program/server.mjs'] }],
   };
   for (const [id, expected] of Object.entries(tabs)) {

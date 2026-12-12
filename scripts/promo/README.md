@@ -13,8 +13,7 @@ All product images below already existed in the corresponding App before this ar
 | Template | Product screenshot, relative to package root | SHA-256 |
 | --- | --- | --- |
 | `context.html` | `store/screenshots/1.jpg` | `79510df3ae7d10f4e627c65b0410aa7b7c3e571e8b528e1e64b102f0598d266a` |
-| `browser-use.html` | `store/screenshots/1.jpg` | `b20cc7ea678d121fd35558f0874b7675365f3663792425f0f47dd6e2a67b9f90` |
-| `computer-use.html` | `store/screenshots/settings.jpg` | `1c5711fdb83f78a416d689f28cb6a5626150bb74d09968c9646797a72e3a1c2b` |
+| `computer-use.html` | `store/screenshots/1.jpg` | `815c00f591898320338aac5ab7b9a41342b597d012823e1f6a33979677f8bfa3` |
 | `data-lens.html` | `scripts/promo/data-lens-chat.png` (repo path; not in the package) | `343eb71cd434f512205ee39ad90b8198c525bd2190675b527c53e4f3437e5598` |
 | `kanban.html` | `store/screenshots/1.png` | `00faa27df1298b3fcdf160dda21f43d56b4125f311f0ea411dd8a40698e5d113` |
 | `office.html` | `store/screenshots/1.jpg` | `0df5e78865659d4b16d90a5dba9cd40abca227a51b21bc702b64b2dff4368465` |
@@ -69,3 +68,9 @@ PingFang SC first and was rendered with headless Microsoft Edge on macOS at 1600
 ## Covers that are illustrations
 
 Calendar (0.8.4), Forum (0.6.1), Paper Club (0.6.1), Radar (0.4.1), Arcade (0.1.3), GitHub PR (0.4.1), DataFlow (0.2.2), Journey West (0.7.1) and WeRead (0.2.4) have no template here. Their covers no longer frame a product screenshot: each is its own illustration with the App name set on it, saved as `store/screenshots/0-promo.jpg` (JPEG, because a painted 1600 × 900 image does not fit 1 MiB as PNG). How each was made is in the App's `store/SOURCE.md`. The real screenshots stay beside them in `store/screenshots/`.
+
+## Computer Use 0.6.0 (Browser Use merged in)
+
+The Computer Use cover now frames `store/screenshots/1.jpg`, a desktop capture (device scale 2) of an agent reading a web
+page in Gugu's browser tab, and says the App works web pages and the computer's apps. The cover was rendered with Chromium
+147 (Playwright headless shell) on macOS, with the PingFang SC fallback. See `sources/computer-use/app/store/SOURCE.md`.
