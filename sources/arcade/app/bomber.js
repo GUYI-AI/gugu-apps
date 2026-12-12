@@ -1,7 +1,7 @@
 // 炸弹人: I walk the grid in my presence. Bombs and bricks are in the file; each page lights a bomb's fuse when the bomb
 // arrives, so it bursts at the same moment for everyone give or take the link. Whoever stands in a blast judges it on
 // their own page; the bomb's owner clears the bomb and the bricks it broke.
-import { PAL, ages, board, brickwork, bump, directions, eyes, loop, playing, scanlines, slot, smoother, tile } from './net.js'
+import { PAL, ages, board, brickwork, bump, directions, eyes, loop, playing, records, slot, smoother, tile } from './net.js'
 
 const W = 15, H = 11, CELL = 32, FUSE = 2, FLAME = 0.5, RANGE = 2, MAX_BOMBS = 2
 const CORNERS = [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2]]
@@ -29,16 +29,17 @@ export function blast(x, y, brick) {
   return cells
 }
 
-export function mount(stage, { f, t, nameOf }) {
+export function mount(stage, room) {
+  const { f, t, menu } = room
   const B = slot(f, 'bomber', { bricks: bricks(), bombs: {}, kills: {}, deaths: {} })
   const me = () => f.presence.self.userId
   const canvas = document.createElement('canvas')
   const line = document.createElement('p')
-  const actions = Object.assign(document.createElement('div'), { className: 'row' })
+  const updateScore = records(room, t.bombScore, B, line)
   const drop = Object.assign(document.createElement('button'), { className: 'primary', textContent: t.drop })
   const fresh = Object.assign(document.createElement('button'), { textContent: t.fresh })
-  actions.append(drop, fresh)
-  stage.append(line, canvas, actions)
+  menu.append(fresh)
+  stage.append(line, canvas, drop)
   const { g, stop } = board(canvas, W * CELL, H * CELL)
   const age = ages(), smooth = smoother(3)
 
@@ -80,7 +81,10 @@ export function mount(stage, { f, t, nameOf }) {
     const box = (x, y, color, inset) => { g.fillStyle = color; g.fillRect(x * CELL + inset, y * CELL + inset, CELL - 2 * inset, CELL - 2 * inset) }
     const player = (x, y, color) => { tile(g, x * CELL + 6, y * CELL + 6, CELL - 12, CELL - 12, color); eyes(g, (x + 0.5) * CELL, (y + 0.5) * CELL, [0, 1], 16) }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (pillar(x, y)) tile(g, x * CELL, y * CELL, CELL, CELL, PAL.stone)
+      if (pillar(x, y)) {
+        box(x, y, '#483d37', 0)
+        tile(g, x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2, PAL.stone)
+      }
       else box(x, y, (x + y) % 2 ? PAL.grass : PAL.grass2, 0)
     }
     for (const k of Object.keys(B().bricks)) { const [x, y] = k.split(',').map(Number); brickwork(g, x * CELL, y * CELL, CELL, CELL) }
@@ -96,9 +100,7 @@ export function mount(stage, { f, t, nameOf }) {
     const others = playing(f, 'bomber')
     for (const p of others) if (p.state.pos) { const at = smooth(p.id, ...p.state.pos, dt); player(at.x, at.y, p.color || PAL.them) }
     if (!dead) player(...pos, f.presence.self.color || PAL.me)
-    scanlines(g, W * CELL, H * CELL)
-    const score = (id) => `${nameOf(id)} ${B().kills[id] ?? 0}/${B().deaths[id] ?? 0}`
-    line.textContent = `${dead ? t.respawn : ''}${t.bombScore}${t.sep}${[me(), ...others.map((p) => p.userId)].map(score).join(t.sep)}`
+    updateScore(others, dead)
     return { pos: dead ? null : pos }
   })
   return () => { stopLoop(); offDirs(); stop(); removeEventListener('keydown', space) }

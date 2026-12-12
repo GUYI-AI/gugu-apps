@@ -22,15 +22,23 @@ export function fiveInRow(stones, x, y) {
   })
 }
 
-export function mount(stage, { f, t, nameOf }) {
+export function mount(stage, { f, t, nameOf, menu, score, settle }) {
   const G = slot(f, 'gomoku', { stones: {}, seats: {}, winner: null })
   const me = () => f.presence.self.userId
   const here = (id) => id === me() || f.presence.others.some((p) => p.userId === id)
   const canvas = document.createElement('canvas')
   const line = document.createElement('p')
   const actions = document.createElement('div')
-  actions.className = 'row'
-  stage.append(line, canvas, actions)
+  actions.id = 'actions'
+  const wood = document.createElement('div')
+  wood.className = 'wood'
+  const surface = document.createElement('div')
+  surface.append(canvas)
+  wood.append(surface)
+  stage.append(line, wood, actions)
+  const seats = document.createElement('p')
+  const controls = document.createElement('div')
+  menu.append(seats, controls)
   const { g, stop } = board(canvas, N * CELL, N * CELL, () => draw())
 
   const cellAt = (e) => {
@@ -48,16 +56,12 @@ export function mount(stage, { f, t, nameOf }) {
     })
   }
 
-  const button = (text, onclick, primary) => {
+  const button = (text, onclick) => {
     const b = document.createElement('button')
     b.textContent = text
     b.onclick = onclick
-    if (primary) b.className = 'primary'
     return b
   }
-  const seat = (c) => G().seats[c] === me()
-    ? button(t.stand[c], () => f.transact(() => { delete G().seats[c] }))
-    : open(G().seats, c, here) ? button(t.sit[c], () => f.transact(() => { G().seats[c] = me() }), true) : null
   const again = () => f.transact(() => {
     const game = G()
     game.stones = {}
@@ -67,21 +71,27 @@ export function mount(stage, { f, t, nameOf }) {
 
   const stone = (x, y, c, alpha = 1) => {
     const cx = PAD + x * CELL, cy = PAD + y * CELL, r = CELL * 0.43
-    const shine = g.createRadialGradient(cx - r / 3, cy - r / 3, r / 6, cx, cy, r) // stones are black and white in either theme
-    shine.addColorStop(0, c === 'b' ? '#5a5d63' : '#ffffff')
-    shine.addColorStop(1, c === 'b' ? '#0e0f11' : '#c9c6bd')
+    const shine = g.createRadialGradient(cx - r * .42, cy - r * .54, 0, cx, cy, r * 1.1)
+    shine.addColorStop(0, c === 'b' ? '#5a4940' : '#ffffff')
+    shine.addColorStop(0.6, c === 'b' ? '#332720' : '#fff2d5')
+    shine.addColorStop(1, c === 'b' ? '#130f10' : '#c4a47a')
+    g.save()
+    g.shadowColor = '#24180d80'
+    g.shadowBlur = r * .32 * g.getTransform().a
+    g.shadowOffsetY = g.shadowBlur * .55
     g.globalAlpha = alpha
     g.beginPath()
     g.arc(cx, cy, r, 0, Math.PI * 2)
     g.fillStyle = shine
     g.fill()
-    g.globalAlpha = 1
+    g.restore()
   }
+  let previous, last, result, controlsKey
   const draw = () => {
     const game = G()
-    g.fillStyle = '#dcae5f' // a wooden board in either theme
-    g.fillRect(0, 0, N * CELL, N * CELL)
-    g.strokeStyle = '#5b3d16'
+    g.clearRect(0, 0, N * CELL, N * CELL)
+    g.strokeStyle = '#583719'
+    g.lineWidth = .75
     g.globalAlpha = 0.75
     for (let i = 0; i < N; i++) {
       g.beginPath(); g.moveTo(PAD, PAD + i * CELL); g.lineTo(PAD + (N - 1) * CELL, PAD + i * CELL); g.stroke()
@@ -90,13 +100,48 @@ export function mount(stage, { f, t, nameOf }) {
     g.fillStyle = '#5b3d16'
     for (const [x, y] of [[3, 3], [11, 3], [7, 7], [3, 11], [11, 11]]) g.fillRect(PAD + x * CELL - 2.5, PAD + y * CELL - 2.5, 5, 5)
     g.globalAlpha = 1
-    for (const [key, c] of Object.entries(game.stones)) stone(...key.split(',').map(Number), c)
+    // A previously saved board has no move order. Mark only a single, observed addition.
+    const entries = Object.entries(game.stones)
+    if (previous && (entries.length !== previous.size || entries.some(([key, c]) => previous.get(key) !== c))) {
+      last = entries.length === previous.size + 1 && [...previous].every(([k, c]) => game.stones[k] === c)
+        ? entries.find(([k]) => !previous.has(k))[0] : null
+    }
+    previous = new Map(entries)
+    for (const [key, c] of entries) {
+      const [x, y] = key.split(',').map(Number)
+      stone(x, y, c)
+      if (last === key) {
+        g.fillStyle = '#d65940'
+        g.beginPath(); g.arc(PAD + x * CELL, PAD + y * CELL, 2, 0, Math.PI * 2); g.fill()
+      }
+    }
     for (const p of f.presence.others) if (p.state?.game === 'gomoku' && p.state.hover && !game.stones[p.state.hover.join()]) stone(...p.state.hover, turn(game.stones), 0.4)
     const c = turn(game.stones), who = (k) => (!game.seats[k] ? t.empty : here(game.seats[k]) ? nameOf(game.seats[k]) : t.gone(nameOf(game.seats[k])))
-    line.textContent = game.winner
-      ? t.won(nameOf(game.winner))
-      : t.seats(who('b'), who('w'), t.colour[c], game.seats[c] === me())
-    actions.replaceChildren(...[seat('b'), seat('w'), game.winner || Object.keys(game.stones).length ? button(t.again, again) : null].filter(Boolean))
+    const black = entries.filter(([, colour]) => colour === 'b').length
+    score.textContent = `${black} : ${entries.length - black}`
+    score.title = t.counts
+    line.dataset.turn = c
+    line.hidden = Boolean(game.winner)
+    line.textContent = t.move(t.colour[c]) + (game.seats[c] === me() ? t.you : '')
+    seats.textContent = t.seats(who('b'), who('w'), t.colour[c], game.seats[c] === me())
+    if (result !== game.winner) {
+      result = game.winner
+      settle(result ? { title: t.won(nameOf(result)), restart: again } : null)
+    }
+    // Presence can change on every pointer move. Keep the buttons (and keyboard focus) until seats change.
+    const reset = !result && entries.length > 0
+    const colours = ['b', 'w']
+    const key = colours.map(k => game.seats[k] === me() ? 'mine' : open(game.seats, k, here)).join() + reset
+    if (key !== controlsKey) {
+      controlsKey = key
+      actions.replaceChildren()
+      controls.replaceChildren()
+      for (const k of colours) {
+        if (game.seats[k] === me()) controls.append(button(t.stand[k], () => f.transact(() => { delete G().seats[k] })))
+        else if (open(game.seats, k, here)) actions.append(button(t.sit[k], () => f.transact(() => { G().seats[k] = me() })))
+      }
+      if (reset) controls.append(button(t.again, again))
+    }
   }
   const offs = [f.onChange(draw), f.presence.onChange(draw)]
   draw()

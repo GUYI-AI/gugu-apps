@@ -1,6 +1,6 @@
 // 坦克大战: my tank and my shells are in my presence. A shell is its launch point and velocity, so every page flies it
 // on its own clock from when it arrived. A shell that reaches me is judged here: the shooter's kill goes in the file.
-import { PAL, ages, board, brickwork, bump, loop, near, playing, scanlines, slot, smoother, tile } from './net.js'
+import { PAL, ages, board, brickwork, bump, loop, near, playing, records, slot, smoother, tile } from './net.js'
 
 const W = 480, H = 320, SPEED = 90, TURN = 3, SHELL = 260, LIFE = 1.4, RELOAD = 0.4, R = 11
 const WALLS = [[100, 60, 20, 90], [360, 170, 20, 90], [200, 150, 80, 20], [60, 250, 90, 16], [330, 50, 90, 16]]
@@ -17,12 +17,14 @@ export function flight(s, t) {
   return { x: s.x + s.vx * t, y: s.y + s.vy * t }
 }
 
-export function mount(stage, { f, t, nameOf }) {
+export function mount(stage, room) {
+  const { f, t } = room
   const T = slot(f, 'tanks', { kills: {}, deaths: {} })
   const me = () => f.presence.self.userId
   const canvas = document.createElement('canvas')
   const fire = Object.assign(document.createElement('button'), { className: 'primary', textContent: t.fire })
   const line = document.createElement('p')
+  const updateScore = records(room, t.tankScore, T, line)
   stage.append(line, canvas, fire)
   const { g, stop } = board(canvas, W, H)
   const age = ages(), smooth = smoother(120)
@@ -45,6 +47,9 @@ export function mount(stage, { f, t, nameOf }) {
   }
   fire.onclick = shoot
 
+  const steel = g.createLinearGradient(0, 0, W, H)
+  steel.addColorStop(0, '#263c55')
+  steel.addColorStop(1, '#0d1426')
   const drawTank = ({ x, y, a }, color) => {
     g.save(); g.translate(x, y); g.rotate(a)
     g.fillStyle = '#2a2d33' // treads, with their links
@@ -85,18 +90,20 @@ export function mount(stage, { f, t, nameOf }) {
     const shown = others.map((p) => ({ p, at: p.state.tank && smooth(p.id, p.state.tank.x, p.state.tank.y, dt) }))
     shells = shells.filter((s) => { const at = flight(s, age(s.id)); return at && !shown.some(({ at: t }) => t && near(at, t, R)) })
 
-    g.fillStyle = PAL.screen; g.fillRect(0, 0, W, H)
-    g.fillStyle = PAL.grid
+    g.fillStyle = steel; g.fillRect(0, 0, W, H)
+    g.fillStyle = '#bddfff16'
     for (let x = 0; x < W; x += 32) g.fillRect(x, 0, 1, H)
     for (let y = 0; y < H; y += 32) g.fillRect(0, y, W, 1)
     for (const [x, y, w, h] of WALLS) brickwork(g, x, y, w, h)
     for (const { p, at } of shown) if (at) drawTank({ ...at, a: p.state.tank.a }, p.color || PAL.them)
     if (!dead) drawTank(tank, f.presence.self.color || PAL.me)
+    g.save()
+    g.shadowBlur = 9 * g.getTransform().a
+    g.shadowColor = '#ffad30'
     g.fillStyle = PAL.shot
     for (const s of [...shells, ...others.flatMap((p) => p.state.shells ?? [])]) { const at = flight(s, age(s.id)); if (at) g.fillRect(at.x - 2, at.y - 2, 4, 4) }
-    scanlines(g, W, H)
-    const score = (id) => `${nameOf(id)} ${T().kills[id] ?? 0}/${T().deaths[id] ?? 0}`
-    line.textContent = `${dead ? t.respawn : ''}${t.tankScore}${t.sep}${[me(), ...others.map((p) => p.userId)].map(score).join(t.sep)}`
+    g.restore()
+    updateScore(others, dead)
     return { tank: dead ? null : tank, shells }
   })
   return () => { stopLoop(); stop(); removeEventListener('keydown', key); removeEventListener('keyup', key) }

@@ -1,6 +1,6 @@
 // 多人贪吃蛇: my snake lives in my presence and moves on my page; the food and the best scores are in the file.
 // I die when my head hits a wall, myself, or anyone's body as I see it — judged here, by me.
-import { PAL, board, directions, eyes, loop, playing, scanlines, slot, tile } from './net.js'
+import { PAL, board, directions, eyes, loop, playing, slot } from './net.js'
 
 const W = 30, H = 22, CELL = 16, FOODS = 3
 
@@ -9,14 +9,14 @@ export const hits = (head, cells) => cells.some((c) => same(head, c))
 export const outside = ([x, y]) => x < 0 || y < 0 || x >= W || y >= H
 const anywhere = () => [Math.floor(Math.random() * W), Math.floor(Math.random() * H)]
 
-export function mount(stage, { f, t, nameOf }) {
+export function mount(stage, { f, t, nameOf, menu, score: tally }) {
   const S = slot(f, 'snake', { food: {}, best: {} })
   const me = () => f.presence.self.userId
   const canvas = document.createElement('canvas')
   const line = document.createElement('p')
   const scores = document.createElement('ul')
-  scores.className = 'list scores'
-  stage.append(line, canvas, scores)
+  menu.append(scores, Object.assign(document.createElement('p'), { textContent: t.snakeMove }))
+  stage.append(line, canvas)
   const { g, stop } = board(canvas, W * CELL, H * CELL)
 
   let body = null, dir = [1, 0], next = dir, score = 0
@@ -36,19 +36,26 @@ export function mount(stage, { f, t, nameOf }) {
   canvas.addEventListener('click', respawn)
   addEventListener('keydown', respawn)
 
-  const cell = ([x, y], color) => tile(g, x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2, color)
+  const pond = g.createRadialGradient(210, 158, 0, 210, 158, 320)
+  pond.addColorStop(0, '#124039')
+  pond.addColorStop(1, '#04191f')
+  const cell = ([x, y], color) => {
+    g.fillStyle = color
+    g.beginPath(); g.roundRect(x * CELL + .5, y * CELL + .5, CELL - 1, CELL - 1, 5); g.fill()
+    g.fillStyle = '#ffffff66'; g.fillRect(x * CELL + 4, y * CELL + 2, 8, 1.5)
+  }
   const apple = ([x, y]) => {
-    g.fillStyle = '#e8343c'; g.beginPath(); g.arc((x + 0.5) * CELL, (y + 0.58) * CELL, CELL * 0.36, 0, Math.PI * 2); g.fill()
+    g.fillStyle = '#ff5343'; g.beginPath(); g.arc((x + 0.5) * CELL, (y + 0.58) * CELL, CELL * 0.36, 0, Math.PI * 2); g.fill()
     g.fillStyle = '#ffb3b3'; g.fillRect(x * CELL + 5, y * CELL + 6, 2, 2)
-    g.fillStyle = '#3fbf4a'; g.fillRect(x * CELL + 8, y * CELL + 1, 4, 3)
+    g.fillStyle = '#a3e86c'; g.fillRect(x * CELL + 8, y * CELL + 1, 4, 3)
   }
   const snake = (cells, color) => {
     for (const c of cells) cell(c, color)
     if (cells.length > 1) eyes(g, (cells[0][0] + 0.5) * CELL, (cells[0][1] + 0.5) * CELL, [cells[0][0] - cells[1][0], cells[0][1] - cells[1][1]], CELL)
   }
   const draw = (others) => {
-    g.fillStyle = PAL.screen; g.fillRect(0, 0, W * CELL, H * CELL)
-    g.fillStyle = PAL.grid
+    g.fillStyle = pond; g.fillRect(0, 0, W * CELL, H * CELL)
+    g.fillStyle = '#65958755'
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) g.fillRect(x * CELL + CELL / 2 - 1, y * CELL + CELL / 2 - 1, 2, 2)
     for (const c of Object.values(S().food)) apple(c)
     for (const p of others) snake(p.state.body ?? [], p.color || PAL.them)
@@ -57,9 +64,11 @@ export function mount(stage, { f, t, nameOf }) {
       g.font = '16px "Arcade Start", monospace'; g.textAlign = 'center'; g.fillStyle = PAL.me
       g.fillText('PRESS START', W * CELL / 2, H * CELL / 2)
     }
-    scanlines(g, W * CELL, H * CELL)
-    line.textContent = body ? t.snakeScore(score) : t.snakeStart
+    const hint = body ? '' : t.snakeStart
+    if (line.textContent !== hint) line.textContent = hint
     const live = [{ id: me(), score: body ? score : null }, ...others.map((p) => ({ id: p.userId, score: p.state.body ? p.state.score : null }))]
+    const points = live.map(({ score }) => score ?? '—').join(' : ')
+    if (tally.textContent !== points) tally.textContent = points
     const rows = live.map(({ id, score }) => `${nameOf(id)}${t.sep}${score ?? '—'}${t.sep}${t.best} ${S().best[id] ?? 0}`)
     if (scores.textContent !== rows.join('')) scores.replaceChildren(...rows.map((t) => Object.assign(document.createElement('li'), { textContent: t })))
   }

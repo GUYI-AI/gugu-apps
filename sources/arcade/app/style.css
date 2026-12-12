@@ -1,49 +1,65 @@
-/* gugu's look is in the page already (guide apps-ui); on top of it, an arcade skin: pixel fonts (assets/, OFL), pixel-stepped
-   borders drawn with box-shadow, and the play area as a cabinet screen. Lines and borders take the theme's ink, so the
-   same rules read as black-on-paper in light and light-on-night in dark; the arcade colours are fixed. */
-@font-face { font-family: 'Arcade Pixel'; src: url(assets/arcade-pixel.woff2) format('woff2'); font-display: swap; }
+/* Each game occupies the same table, with the switch and the score at its edge. */
 @font-face { font-family: 'Arcade Start'; src: url(assets/arcade-start.woff2) format('woff2'); font-display: swap; }
-:root {
-  --pixel: 'Arcade Pixel', var(--em-font-family, system-ui), sans-serif;
-  --ink: var(--em-foreground);
-  --coin: #f8b800; --coin-ink: #1a1408; --red: #e4003a;
-  /* a 2px border with its corners knocked out, the way 8-bit games drew boxes */
-  --pixel-border: 0 -2px 0 0 var(--ink), 0 2px 0 0 var(--ink), -2px 0 0 0 var(--ink), 2px 0 0 0 var(--ink);
-}
-body { margin: 0; padding: var(--em-spacing-md); }
+body { margin: 0; }
 body[data-file="gone"] main { opacity: .45; filter: grayscale(1); }
-
-.marquee { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-spacing-md); margin-bottom: var(--em-spacing-md); }
-.marquee h1 { margin: 0; font: 16px/1 'Arcade Start', monospace; color: var(--coin); letter-spacing: 1px;
-  text-shadow: 2px 2px 0 var(--red), 4px 4px 0 var(--coin-ink); }
-[data-gugu-theme='dark'] .marquee h1 { text-shadow: 2px 2px 0 var(--red), 4px 4px 0 #000; }
-
-[role=tablist] { display: flex; flex-wrap: wrap; gap: 8px; border: 0; border-radius: 0; overflow: visible; margin: 0; padding: 2px; background: none; }
-[role=tablist] [role=tab], #stage button {
-  font: 12px/1 var(--pixel); height: auto; min-height: 32px; padding: 8px 10px; margin: 0;
-  border: 0; border-radius: 0; background: var(--em-background); color: var(--ink); box-shadow: var(--pixel-border);
-  box-sizing: border-box; cursor: pointer;
+body[data-game] {
+  --edge: clamp(9px, 4.15vw - 6.56px, 20px);
+  --paper: #f5dbae; --ink: #291b15; --glow: #594030; --shade: #201610;
+  color: var(--paper); background: radial-gradient(ellipse at 42% 43%, var(--glow), var(--ink) 60%, var(--shade));
+  min-height: 100vh; min-height: 100dvh; padding: 0 var(--edge); display: flex; flex-direction: column;
+  font-family: var(--em-font-sans); color-scheme: dark;
 }
-[role=tablist] [role=tab][aria-selected='true'], #stage button.primary {
-  background: var(--coin); color: var(--coin-ink);
-  box-shadow: var(--pixel-border), inset -3px -3px 0 0 #c88400;
+body[data-game="snake"] { --paper: #c3fbe2; --glow: #154e46; --ink: #092c2d; --shade: #031419; }
+body[data-game="tanks"] { --paper: #d3e6ff; --glow: #344561; --ink: #131e31; --shade: #0b1019; }
+body[data-game="bomber"] { --paper: #ffebc5; --glow: #525737; --ink: #262c1b; --shade: #131b14; }
+header, main { width: 100%; max-width: 768px; margin-inline: auto; }
+[data-game="gomoku"] :is(header, main) { max-width: min(730px, max(300px, 100dvh - 172px)); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: clamp(8px, 3vh, 24px) 9px 0; }
+[hidden] { display: none; }
+details { flex: none; position: relative; margin: 0; padding: 0; border: none; color: inherit; background: none; z-index: 2; }
+summary {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; padding: 0; margin: 0;
+  cursor: pointer; font-size: 19px; font-weight: 650; letter-spacing: .08em; color: inherit; background: none;
 }
-#stage button.primary:active, [role=tablist] [role=tab]:active { transform: translateY(2px); box-shadow: var(--pixel-border), inset 3px 3px 0 0 #c88400; }
-
-@media (max-width: 420px) { [role=tablist] [role=tab] { padding-inline: 6px; } }
-
-#stage { gap: var(--em-spacing-md); }
-#stage .row { padding: 2px; }
-/* the cabinet screen: a thick bezel with stepped corners */
-canvas { display: block; touch-action: none; border-radius: 0;
-  box-shadow: 0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink), -4px 0 0 0 var(--ink), 4px 0 0 0 var(--ink); }
-
-/* the score board: what each game writes above its screen, and snake's best scores */
-#stage > p:first-child, .scores {
-  font: 12px/1.6 var(--pixel); margin: 2px; padding: 6px 10px;
-  background: #14161f; color: var(--coin); box-shadow: var(--pixel-border);
+summary::before { content: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; opacity: .7; transform: rotate(45deg); }
+details[open] summary::after { transform: rotate(225deg); }
+nav {
+  position: absolute; left: -8px; top: 100%; min-width: min(212px, 78vw);
+  max-height: 78vh; overflow-y: auto; padding: 6px; background: var(--ink);
+  border: 1px solid #ffffff26; border-radius: 10px; box-shadow: 0 18px 36px #0007;
 }
-#stage > p:first-child::before { content: '▶ '; color: var(--red); }
-.scores { gap: 0; }
-.scores li { padding: 2px 0; background: none; color: inherit; min-height: 0; }
-.scores li:first-child { color: #fff; }
+#menu:not(:empty) { border-top: 1px solid #ffffff26; }
+nav :is(p, li) { padding: 6px 10px; margin: 0; color: inherit; font-size: 13px; }
+nav ul { padding: 0; list-style: none; }
+button {
+  min-height: 44px; height: auto; font: inherit; font-weight: 600; color: var(--paper); background: transparent;
+  border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer;
+}
+nav button { width: 100%; display: block; text-align: left; }
+nav button:is([aria-current=true], :hover) { background: #ffffff18; }
+:is(button, summary):focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+#score { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: right; font-size: 13px; letter-spacing: .05em; opacity: .8; font-variant-numeric: tabular-nums; }
+main { margin-block: auto; padding-bottom: clamp(10px, 8vh, 68px); }
+#stage > p { font-size: 13px; line-height: 20px; min-height: 20px; margin: 0 9px 10px; letter-spacing: .06em; }
+#stage > p[data-turn]::before { content: ''; display: inline-block; margin-right: 7px; width: 8px; height: 8px; border: 1px solid var(--paper); border-radius: 50%; background: #18100d; }
+#stage > p[data-turn=w]::before { background: var(--paper); }
+canvas { display: block; touch-action: none; border-radius: 12px; box-shadow: 0 1px 0 1px #fff2, 0 6px 0 #0004, 0 18px 32px #0006; }
+.wood {
+  padding: 4.2%; border-radius: 3.5%;
+  background: repeating-linear-gradient(179deg, #693b1310, transparent 1px 6px),
+              repeating-linear-gradient(181deg, #ffedc420, transparent 2px 14px), linear-gradient(135deg, #f0cd92, #d8ac71 53%, #c69357);
+  box-shadow: inset 0 0 0 2px #81431688, inset 0 0 0 3px #ffe7baaa, 0 7px 0 #291904, 0 16px 28px #0007;
+}
+.wood canvas { border-radius: 0; box-shadow: none; }
+#stage > button, #actions, #end { margin: 18px auto 0; }
+#stage > p:empty { visibility: hidden; }
+#stage > button, #actions button, #end button {
+  display: block; min-width: 112px; color: var(--ink); background: var(--paper);
+  box-shadow: inset 0 -3px #0002, 0 3px 6px #0002;
+}
+#stage button:active, #end button:active { transform: translateY(1px); }
+#actions, #end:not([hidden]) { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; }
+#actions:empty { display: none; }
+#end :is(strong, span) { max-width: 100%; }

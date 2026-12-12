@@ -55,6 +55,23 @@ export const near = (a, b, r) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < r * r
 /** Add one to `table[who]` in the file. */
 export const bump = (table, who) => { table[who] = (table[who] ?? 0) + 1 }
 
+/** Keep full names and records under the title; the field only needs the live tally. */
+export function records({ f, nameOf, menu, score, t }, label, table, line) {
+  const list = document.createElement('p')
+  menu.append(list)
+  return (others, dead) => {
+    const ids = [f.presence.self.userId, ...others.map(p => p.userId)]
+    const { kills, deaths } = table()
+    const record = (id) => `${kills[id] ?? 0}/${deaths[id] ?? 0}`
+    const points = ids.map(record).join(t.sep)
+    if (score.textContent !== points) score.textContent = points
+    const rows = ids.map(id => `${nameOf(id)} ${record(id)}`).join(t.sep)
+    if (list.textContent !== rows) list.textContent = rows
+    const status = (dead ? t.respawn : '') + label
+    if (line.textContent !== status) line.textContent = status
+  }
+}
+
 /** A canvas scaled to its box for crisp drawing. Resizing clears it: `redraw` paints it again, for a game that
  *  draws only when something changes. */
 export function board(canvas, w, h, redraw) {
@@ -73,8 +90,8 @@ export function board(canvas, w, h, redraw) {
 
 /** The arcade's colours. A game's screen is night in either theme, like a cabinet's, so the players' colours read the
  *  same everywhere; plain hex, as a phone's canvas ignores the theme's color-mix() inks. */
-export const PAL = { screen: '#0d1020', grid: '#1e2547', me: '#f8b800', them: '#7fd6ff', shot: '#fff1a8', fire: '#ff6a00', flame: '#ffe14d',
-  brick: '#b4501e', mortar: '#4a1c06', stone: '#8d939b', grass: '#2f8a3b', grass2: '#2a7d35' }
+export const PAL = { me: '#f8b800', them: '#7fd6ff', shot: '#fff1a8', fire: '#ff6a00', flame: '#ffe14d',
+  brick: '#bc6843', mortar: '#783e2d', stone: '#b0a792', grass: '#52824a', grass2: '#497745' }
 
 /** A block shaded the 8-bit way: light along the top and left, dark along the bottom and right. */
 export function tile(g, x, y, w, h, color) {
@@ -87,9 +104,11 @@ export function tile(g, x, y, w, h, color) {
 /** A brick wall filling a rectangle, rows of `size`, every other row offset by half a brick. */
 export function brickwork(g, x, y, w, h, size = 8) {
   g.fillStyle = PAL.brick; g.fillRect(x, y, w, h)
-  g.fillStyle = PAL.mortar
   for (let r = 0; r * size < h; r++) {
     const top = y + r * size, rh = Math.min(size, y + h - top)
+    g.fillStyle = '#ffce9859'
+    g.fillRect(x, top, w, 1)
+    g.fillStyle = PAL.mortar
     if (rh === size) g.fillRect(x, top + size - 1, w, 1)
     for (let bx = x + (r % 2 ? size : 0); bx < x + w; bx += size * 2) g.fillRect(bx, top, 1, rh)
   }
@@ -103,12 +122,6 @@ export function eyes(g, cx, cy, [dx, dy], size) {
     g.fillStyle = '#fff'; g.fillRect(ex - 2 * k, ey - 2 * k, 4 * k, 4 * k)
     g.fillStyle = '#000'; g.fillRect(ex - k + dx * k, ey - k + dy * k, 2 * k, 2 * k)
   }
-}
-
-/** Faint CRT scanlines over the whole screen, drawn last. */
-export function scanlines(g, w, h) {
-  g.fillStyle = 'rgba(0,0,0,.18)'
-  for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1)
 }
 
 /** Arrow keys / WASD and swipes, as one direction. */
