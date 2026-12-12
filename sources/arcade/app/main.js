@@ -59,7 +59,7 @@ async function start() {
     stage.replaceChildren()
     const classic = () => show(name)
     const train = () => show(name, true)
-    const challengeLabel = t.course[name] + ' · ' + t.local
+    const challengeLabel = t.local
     const finish = (title, text) => {
       stop()
       stop = () => {}
@@ -78,12 +78,14 @@ async function start() {
   }
   const choices = Object.keys(GAMES).map((name) => {
     const b = document.createElement('button')
+    const players = document.createElement('small')
+    b.append(t[name], players)
     b.onclick = () => show(name)
     picker.querySelector('#games').append(b)
     return () => {
       const count = f.presence.others.filter((p) => p.state?.game === name).length + (name === current ? 1 : 0)
       b.setAttribute('aria-current', String(name === current))
-      b.textContent = count ? `${t[name]} · ${count}` : t[name]
+      players.textContent = count ? t.playing(count) : ''
     }
   })
   const drawTabs = () => choices.forEach((update) => update())

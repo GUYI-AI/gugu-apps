@@ -13,6 +13,7 @@ body[data-game="snake"] { --paper: #c3fbe2; --glow: #154e46; --ink: #092c2d; --s
 body[data-game="tanks"] { --paper: #d3e6ff; --glow: #344561; --ink: #131e31; --shade: #0b1019; }
 body[data-game="bomber"] { --paper: #ffebc5; --glow: #525737; --ink: #262c1b; --shade: #131b14; }
 header, main { width: 100%; max-width: 768px; margin-inline: auto; }
+[data-game="gomoku"] { --wood: linear-gradient(135deg, #f0cd92, #d8ac71 53%, #c69357); }
 [data-game="gomoku"] :is(header, main) { max-width: min(730px, max(300px, 100dvh - 172px)); }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: clamp(8px, 3vh, 24px) 9px 0; }
 [hidden] { display: none; }
@@ -38,20 +39,24 @@ button {
   border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer;
 }
 nav button { width: 100%; display: block; text-align: left; }
+#games small:not(:empty) { margin-inline-start: 10px; color: #b8b8b8; font-size: 12px; font-weight: 400; }
 nav button:is([aria-current=true], :hover) { background: #ffffff18; }
 :is(button, summary):focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 #score { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: end; font-size: 13px; font-variant-numeric: tabular-nums; }
 #score small { font: inherit; color: #b8b8b8; }
 #score span { display: inline-flex; gap: 5px; align-items: center; }
 #score span::before { content: ''; border-radius: 50%; width: 9px; height: 9px; background-color: var(--dot); }
-[data-game=gomoku] #score span::before { box-shadow: 0 0 0 1px #fff6; }
+[data-game=gomoku] #score span::before {
+  width: 16px; height: 16px; border-radius: 4px;
+  background: radial-gradient(circle, var(--dot) 4.5px, transparent 5px), var(--wood);
+}
 main { margin-block: auto; padding-bottom: clamp(10px, 8vh, 68px); }
 #stage > p { font-size: 13px; line-height: 20px; min-height: 20px; margin: 0 9px 10px; letter-spacing: .06em; }
 canvas { display: block; touch-action: none; border-radius: 12px; box-shadow: 0 1px 0 1px #fff2, 0 6px 0 #0004, 0 18px 32px #0006; }
 .wood {
   padding: 4.2%; border-radius: 3.5%;
   background: repeating-linear-gradient(179deg, #693b1310, transparent 1px 6px),
-              repeating-linear-gradient(181deg, #ffedc420, transparent 2px 14px), linear-gradient(135deg, #f0cd92, #d8ac71 53%, #c69357);
+              repeating-linear-gradient(181deg, #ffedc420, transparent 2px 14px), var(--wood);
   box-shadow: inset 0 0 0 2px #81431688, inset 0 0 0 3px #ffe7baaa, 0 7px 0 #291904, 0 16px 28px #0007;
 }
 .wood canvas { border-radius: 0; box-shadow: none; }

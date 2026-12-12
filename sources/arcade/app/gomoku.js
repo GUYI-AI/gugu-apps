@@ -50,9 +50,10 @@ export function mount(stage, { f, t, nameOf, menu, score, settle, practice, chal
     const cutoff = [...letters.segment(name)][6]
     return cutoff ? name.slice(0, cutoff.index) + '…' : name
   }
-  const seats = document.createElement('p')
+  const colours = ['b', 'w']
+  const seats = colours.map(() => document.createElement('p'))
   const controls = document.createElement('div')
-  menu.append(seats, controls)
+  menu.append(...seats, controls)
   const { g, stop } = board(canvas, N * CELL, N * CELL, () => draw())
 
   const cellAt = (e) => {
@@ -149,11 +150,13 @@ export function mount(stage, { f, t, nameOf, menu, score, settle, practice, chal
     const done = Boolean(game.winner) || entries.length === N * N
     line.hidden = done
     line.textContent = t.move(t.colour[c]) + (game.seats[c] === me() ? t.you : '')
-    seats.textContent = t.seats(who('b'), who('w'), t.colour[c], game.seats[c] === me())
+    colours.forEach((k, i) => {
+      seats[i].textContent = t.colour[k] + t.sep + who(k) + (game.seats[k] === me() ? t.you : '')
+    })
     const paired = game.seats.b && game.seats.w && game.seats.b !== game.seats.w && here(game.seats.b) && here(game.seats.w)
     const seated = game.seats.b === me() || game.seats.w === me()
     if (game.puzzle != null) {
-      const round = game.first === undefined ? '1/2' : '2/2 · ' + t.swapped
+      const round = game.first === undefined ? '1/2 · ' + t.swapNext : '2/2 · ' + t.swapped
       line.textContent = (practice ? t.local : t.course.gomoku) + ' · ' + round + ' · ' + line.textContent
     }
     const status = done ? JSON.stringify([game.first, game.winner, game.offer, paired, seated]) : null
@@ -175,7 +178,6 @@ export function mount(stage, { f, t, nameOf, menu, score, settle, practice, chal
     // Presence can change on every pointer move. Keep the buttons (and keyboard focus) until seats change.
     if (practice) return
     const reset = !done && entries.length > 0 && (game.puzzle == null || (!paired && seated))
-    const colours = ['b', 'w']
     const key = String(game.puzzle) + colours.map(k => game.seats[k] === me() ? 'mine' : open(game.seats, k, here)).join() + reset
     if (key !== controlsKey) {
       controlsKey = key
