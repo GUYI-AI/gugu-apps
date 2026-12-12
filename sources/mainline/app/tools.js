@@ -30,7 +30,8 @@ export const line = {
     'With action, one change, then the line as it is now: put — put a PR at the end of the line (title required; with: ' +
     'a PR already on the line it must merge together with); move — move a PR to place `to`, with one sentence `why`; ' +
     'set — set a PR to draft, open or merged. Merging is done in the terminal; afterwards set it to merged here. That is ' +
-    'refused while a PR ahead of it on the line is not merged, and names them: merge those, or move this one ahead. ' +
+    'refused (the answer starts with REFUSED) while a PR ahead of it on the line is not merged, and names them: merge ' +
+    'those, or move this one ahead. ' +
     'Nothing changed? set a PR to the status it already has: that counts as your update. Add say (one sentence on ' +
     'where the work stands) and lead (who you report to) to any call.',
   inputSchema: {
@@ -68,9 +69,9 @@ export const line = {
       f.transact(() => { result = act(f.data, input, by) })
       await whenSaved(f)
       await rememberChat(chat)
-      const text = `${result.message}\n\n${boardText(f.toJSON(), result.task, { who })}`
-      if (result.refused) throw new Error(text)
-      return text
+      // A merge held back by PRs ahead of it is an answer, not a failure of the App: gugu tells an agent to consider
+      // forking the App after a tool error, which is the wrong advice here.
+      return `${result.refused ? 'REFUSED. ' : ''}${result.message}\n\n${boardText(f.toJSON(), result.task, { who })}`
     } finally {
       f.close()
     }
