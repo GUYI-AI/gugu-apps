@@ -1,6 +1,7 @@
 // 五子棋: turn-based, so the file is the whole game — stones keyed by cell, whose turn follows from how many.
 // Presence only shows where the other player is hovering.
 import { board, slot } from './net.js'
+import { mirror, offerMirror, seriesWinner } from './challenges.js'
 
 const N = 15, CELL = 28, PAD = CELL / 2
 
@@ -22,10 +23,11 @@ export function fiveInRow(stones, x, y) {
   })
 }
 
-export function mount(stage, { f, t, nameOf, menu, score, settle }) {
+export function mount(stage, { f, t, nameOf, menu, score, settle, practice, challengeLabel, train, finish }) {
   const G = slot(f, 'gomoku', { stones: {}, seats: {}, winner: null })
   const me = () => f.presence.self.userId
   const here = (id) => id === me() || f.presence.others.some((p) => p.userId === id)
+  if (practice) f.data.gomoku = mirror({ b: me(), w: me() }, 0)
   const canvas = document.createElement('canvas')
   const line = document.createElement('p')
   const actions = document.createElement('div')
@@ -53,6 +55,11 @@ export function mount(stage, { f, t, nameOf, menu, score, settle }) {
     f.transact(() => {
       game.stones[at.join()] = c
       if (fiveInRow(game.stones, ...at)) game.winner = me()
+      if (game.puzzle != null && game.first === undefined && (game.winner || Object.keys(game.stones).length === N * N)) {
+        const next = mirror({ b: game.seats.w, w: game.seats.b }, game.puzzle, game.winner)
+        if (practice && game.winner) next.moves = Object.keys(game.stones).length - Object.keys(next.stones).length
+        f.data.gomoku = next
+      }
     })
   }
 
@@ -63,10 +70,12 @@ export function mount(stage, { f, t, nameOf, menu, score, settle }) {
     return b
   }
   const again = () => f.transact(() => {
-    const game = G()
-    game.stones = {}
-    game.winner = null
-    game.seats = swapped(game.seats, here)
+    f.data.gomoku = { stones: {}, seats: swapped(G().seats, here), winner: null }
+  })
+
+  const invite = () => f.transact(() => {
+    const next = offerMirror(G(), me())
+    if (next) f.data.gomoku = next
   })
 
   const stone = (x, y, c, alpha = 1) => {
@@ -121,29 +130,50 @@ export function mount(stage, { f, t, nameOf, menu, score, settle }) {
     score.textContent = `${black} : ${entries.length - black}`
     score.title = t.counts
     line.dataset.turn = c
-    line.hidden = Boolean(game.winner)
+    const done = Boolean(game.winner) || entries.length === N * N
+    line.hidden = done
     line.textContent = t.move(t.colour[c]) + (game.seats[c] === me() ? t.you : '')
     seats.textContent = t.seats(who('b'), who('w'), t.colour[c], game.seats[c] === me())
-    if (result !== game.winner) {
-      result = game.winner
-      settle(result ? { title: t.won(nameOf(result)), restart: again } : null)
+    const paired = game.seats.b && game.seats.w && game.seats.b !== game.seats.w && here(game.seats.b) && here(game.seats.w)
+    const seated = game.seats.b === me() || game.seats.w === me()
+    if (game.puzzle != null) {
+      const round = game.first === undefined ? '1/2' : '2/2 · ' + t.swapped
+      line.textContent = (practice ? t.local : t.course.gomoku) + ' · ' + round + ' · ' + line.textContent
+    }
+    const status = done ? JSON.stringify([game.first, game.winner, game.offer, paired, seated]) : null
+    if (result !== status) {
+      result = status
+      const winner = seriesWinner(game.first, game.winner)
+      const title = winner ? t.won(nameOf(winner)) : t.draw
+      const restartLabel = game.puzzle != null ? t.classic : t.again
+      if (!done) settle(null)
+      else if (practice) finish(t.cleared, game.moves ? t.moves(game.moves) : title)
+      else if (!paired) settle({ title, restartLabel, restart: again, challengeLabel, challenge: train })
+      else if (!seated) settle({ title })
+      else {
+        const waiting = game.offer === me()
+        settle({ title, text: waiting ? t.waiting : '', restartLabel, restart: again, challenge: invite,
+          challengeLabel: waiting ? t.cancel : game.offer ? t.accept : t.invite })
+      }
     }
     // Presence can change on every pointer move. Keep the buttons (and keyboard focus) until seats change.
-    const reset = !result && entries.length > 0
+    if (practice) return
+    const reset = !done && entries.length > 0 && (game.puzzle == null || (!paired && seated))
     const colours = ['b', 'w']
-    const key = colours.map(k => game.seats[k] === me() ? 'mine' : open(game.seats, k, here)).join() + reset
+    const key = String(game.puzzle) + colours.map(k => game.seats[k] === me() ? 'mine' : open(game.seats, k, here)).join() + reset
     if (key !== controlsKey) {
       controlsKey = key
       actions.replaceChildren()
       controls.replaceChildren()
-      for (const k of colours) {
-        if (game.seats[k] === me()) controls.append(button(t.stand[k], () => f.transact(() => { delete G().seats[k] })))
-        else if (open(game.seats, k, here)) actions.append(button(t.sit[k], () => f.transact(() => { G().seats[k] = me() })))
+      for (const k of game.puzzle == null ? colours : []) {
+        if (game.seats[k] === me()) controls.append(button(t.stand[k], () => f.transact(() => { delete G().offer; delete G().seats[k] })))
+        else if (open(game.seats, k, here)) actions.append(button(t.sit[k], () => f.transact(() => { delete G().offer; G().seats[k] = me() })))
       }
-      if (reset) controls.append(button(t.again, again))
+      if (reset) controls.append(button(game.puzzle == null ? t.again : t.classic, again))
     }
   }
-  const offs = [f.onChange(draw), f.presence.onChange(draw)]
+  const offs = [f.onChange(draw)]
+  if (!practice) offs.push(f.presence.onChange(draw))
   draw()
   return () => { offs.forEach((off) => off()); stop() }
 }

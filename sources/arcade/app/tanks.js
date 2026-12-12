@@ -1,6 +1,7 @@
 // 坦克大战: my tank and my shells are in my presence. A shell is its launch point and velocity, so every page flies it
 // on its own clock from when it arrived. A shell that reaches me is judged here: the shooter's kill goes in the file.
 import { PAL, ages, board, brickwork, bump, loop, near, playing, records, slot, smoother, tile } from './net.js'
+import { beacons, endButton, radius, ring } from './challenges.js'
 
 const W = 480, H = 320, SPEED = 90, TURN = 3, SHELL = 260, LIFE = 1.4, RELOAD = 0.4, R = 11
 const WALLS = [[100, 60, 20, 90], [360, 170, 20, 90], [200, 150, 80, 20], [60, 250, 90, 16], [330, 50, 90, 16]]
@@ -18,19 +19,25 @@ export function flight(s, t) {
 }
 
 export function mount(stage, room) {
-  const { f, t } = room
+  const { f, t, practice } = room
   const T = slot(f, 'tanks', { kills: {}, deaths: {} })
   const me = () => f.presence.self.userId
   const canvas = document.createElement('canvas')
   const fire = Object.assign(document.createElement('button'), { className: 'primary', textContent: t.fire })
   const line = document.createElement('p')
-  const updateScore = records(room, t.tankScore, T, line)
+  if (practice) {
+    line.textContent = t.local + ' · ' + t.goal.tanks
+    room.score.textContent = '0 / 3'
+  } else endButton(room)
+  let captured = 0, hold = 0
+  const started = performance.now()
+  const updateScore = !practice && records(room, t.tankScore, T, line)
   stage.append(line, canvas, fire)
   const { g, stop } = board(canvas, W, H)
   const age = ages(), smooth = smoother(120)
 
   const free = () => { let x, y; do { x = 20 + Math.random() * (W - 40); y = 20 + Math.random() * (H - 40) } while (inWall(x, y, R + 4)); return { x, y } }
-  let tank = { ...free(), a: 0 }, shells = [], dead = 0, reload = 0, counted = new Set()
+  let tank = practice ? { x: 42, y: 45, a: 0 } : { ...free(), a: 0 }, shells = [], dead = 0, reload = 0, counted = new Set()
   const held = new Set()
   let aim = null // a finger or the mouse held on the field: drive there
   const KEYS = { ArrowUp: 'up', w: 'up', ArrowDown: 'back', s: 'back', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ' ': 'fire' }
@@ -95,6 +102,17 @@ export function mount(stage, room) {
     for (let x = 0; x < W; x += 32) g.fillRect(x, 0, 1, H)
     for (let y = 0; y < H; y += 32) g.fillRect(0, y, W, 1)
     for (const [x, y, w, h] of WALLS) brickwork(g, x, y, w, h)
+    if (practice) {
+      const point = beacons[captured]
+      hold = near(tank, point, radius) ? hold + dt : 0
+      ring(g, point.x, point.y, radius, PAL.them)
+      ring(g, point.x, point.y, radius + 4, PAL.me, hold / 2)
+      if (hold >= 2) {
+        hold = 0
+        room.score.textContent = ++captured + ' / 3'
+        if (captured === beacons.length) room.finish(t.cleared, ((performance.now() - started) / 1000).toFixed(1) + ' s')
+      }
+    }
     for (const { p, at } of shown) if (at) drawTank({ ...at, a: p.state.tank.a }, p.color || PAL.them)
     if (!dead) drawTank(tank, f.presence.self.color || PAL.me)
     g.save()
@@ -103,7 +121,7 @@ export function mount(stage, room) {
     g.fillStyle = PAL.shot
     for (const s of [...shells, ...others.flatMap((p) => p.state.shells ?? [])]) { const at = flight(s, age(s.id)); if (at) g.fillRect(at.x - 2, at.y - 2, 4, 4) }
     g.restore()
-    updateScore(others, dead)
+    if (!practice) updateScore(others, dead)
     return { tank: dead ? null : tank, shells }
   })
   return () => { stopLoop(); stop(); removeEventListener('keydown', key); removeEventListener('keyup', key) }

@@ -4,6 +4,7 @@ import * as gomoku from './gomoku.js'
 import * as snake from './snake.js'
 import * as tanks from './tanks.js'
 import * as bomber from './bomber.js'
+import { practiceFile } from './challenges.js'
 import { wordsFor } from './words.js'
 
 const GAMES = { gomoku, snake, tanks, bomber }
@@ -38,24 +39,42 @@ async function start() {
     label.textContent = result.title
     end.append(label)
     if (result.text) end.append(Object.assign(document.createElement('span'), { textContent: result.text }))
-    if (result.restart) end.append(Object.assign(document.createElement('button'), { textContent: t.again, onclick: result.restart }))
+    if (result.restart) end.append(Object.assign(document.createElement('button'), { textContent: result.restartLabel ?? t.again, onclick: result.restart }))
     if (result.challenge) end.append(Object.assign(document.createElement('button'), { textContent: result.challengeLabel, onclick: result.challenge }))
   }
   const room = { f, t, menu, score, settle, nameOf: (id) => here(id)?.name ?? names.get(id) ?? t.left }
   let current = null
   let stop = () => {}
-  const show = (name) => {
+  const show = (name, practice = false) => {
     stop()
-    current = name
+    current = practice ? null : name
     document.body.dataset.game = name
-    title.textContent = t[name]
+    title.textContent = practice ? t.course[name] : t[name]
     menu.replaceChildren()
     score.replaceChildren()
+    score.removeAttribute('title')
     settle(null)
     localStorage.setItem('game', name)
-    f.presence.set({ game: name })
+    f.presence.set({ game: current })
+    stage.inert = false
     stage.replaceChildren()
-    stop = GAMES[name].mount(stage, room)
+    const classic = () => show(name)
+    const train = () => show(name, true)
+    const challengeLabel = t.course[name] + ' · ' + t.local
+    const finish = (title, text) => {
+      stop()
+      stop = () => {}
+      stage.inert = true
+      menu.replaceChildren()
+      if (current) f.presence.set({ game: null })
+      current = null
+      settle(practice
+        ? { title, text, restart: train, challengeLabel: t.classic, challenge: classic }
+        : { title, text, restart: classic, challengeLabel, challenge: train })
+      drawTabs()
+    }
+    if (practice) menu.append(Object.assign(document.createElement('button'), { textContent: t.classic, onclick: classic }))
+    stop = GAMES[name].mount(stage, { ...room, f: practice ? practiceFile(f.presence.self) : f, practice, train, challengeLabel, finish })
     drawTabs()
   }
   const choices = Object.keys(GAMES).map((name) => {

@@ -2,6 +2,7 @@
 // arrives, so it bursts at the same moment for everyone give or take the link. Whoever stands in a blast judges it on
 // their own page; the bomb's owner clears the bomb and the bricks it broke.
 import { PAL, ages, board, brickwork, bump, directions, eyes, loop, playing, records, slot, smoother, tile } from './net.js'
+import { endButton, targets, ring } from './challenges.js'
 
 const W = 15, H = 11, CELL = 32, FUSE = 2, FLAME = 0.5, RANGE = 2, MAX_BOMBS = 2
 const CORNERS = [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2]]
@@ -30,20 +31,23 @@ export function blast(x, y, brick) {
 }
 
 export function mount(stage, room) {
-  const { f, t, menu } = room
-  const B = slot(f, 'bomber', { bricks: bricks(), bombs: {}, kills: {}, deaths: {} })
+  const { f, t, menu, practice } = room
+  const course = () => Object.fromEntries(targets.map(key => [key, 1]))
+  const B = slot(f, 'bomber', { bricks: practice ? course() : bricks(), bombs: {}, kills: {}, deaths: {} })
   const me = () => f.presence.self.userId
   const canvas = document.createElement('canvas')
   const line = document.createElement('p')
-  const updateScore = records(room, t.bombScore, B, line)
+  const updateScore = !practice && records(room, t.bombScore, B, line)
   const drop = Object.assign(document.createElement('button'), { className: 'primary', textContent: t.drop })
   const fresh = Object.assign(document.createElement('button'), { textContent: t.fresh })
-  menu.append(fresh)
+  if (!practice) menu.append(fresh)
+  const finish = !practice && endButton(room)
+  let leg = 1
   stage.append(line, canvas, drop)
   const { g, stop } = board(canvas, W * CELL, H * CELL)
   const age = ages(), smooth = smoother(3)
 
-  let pos = CORNERS[Math.floor(Math.random() * 4)], dead = 0, wait = 0
+  let pos = practice ? CORNERS[0] : CORNERS[Math.floor(Math.random() * 4)], dead = 0, wait = 0
   const counted = new Set(), chained = new Map() // a bomb another blast reached goes off right then
   const fuse = (id) => (chained.has(id) ? FUSE + (performance.now() - chained.get(id)) / 1000 : age(id))
   const blocked = ([x, y]) => pillar(x, y) || B().bricks[`${x},${y}`] || Object.values(B().bombs).some((b) => b.x === x && b.y === y)
@@ -51,9 +55,13 @@ export function mount(stage, room) {
     const to = [pos[0] + dx, pos[1] + dy]
     if (!dead && wait <= 0 && !blocked(to)) { pos = to; wait = 0.12 }
   })
+  // The owner clears live bombs. Don't leave one stranded by ending early.
+  const ownBombs = () => Object.values(B().bombs).filter((b) => b.by === me()).length
   const place = () => {
-    const mine = Object.values(B().bombs).filter((b) => b.by === me()).length
-    if (!dead && mine < MAX_BOMBS && !blocked(pos)) B().bombs[crypto.randomUUID().slice(0, 8)] = { x: pos[0], y: pos[1], by: me() }
+    if (!dead && ownBombs() < MAX_BOMBS && !blocked(pos)) {
+      B().bombs[crypto.randomUUID().slice(0, 8)] = { x: pos[0], y: pos[1], by: me() }
+      if (finish) finish.disabled = true
+    }
   }
   const space = (e) => { if (e.key === ' ') { e.preventDefault(); place() } }
   addEventListener('keydown', space)
@@ -88,6 +96,10 @@ export function mount(stage, room) {
       else box(x, y, (x + y) % 2 ? PAL.grass : PAL.grass2, 0)
     }
     for (const k of Object.keys(B().bricks)) { const [x, y] = k.split(',').map(Number); brickwork(g, x * CELL, y * CELL, CELL, CELL) }
+    if (practice) for (const key of Object.keys(B().bricks)) {
+      const [x, y] = key.split(',').map(Number)
+      ring(g, (x + .5) * CELL, (y + .5) * CELL, 10, '#fff')
+    }
     const spark = performance.now() % 200 < 100 ? PAL.flame : PAL.fire
     for (const b of Object.values(B().bombs)) {
       const cx = (b.x + 0.5) * CELL, cy = (b.y + 0.55) * CELL
@@ -100,7 +112,21 @@ export function mount(stage, room) {
     const others = playing(f, 'bomber')
     for (const p of others) if (p.state.pos) { const at = smooth(p.id, ...p.state.pos, dt); player(at.x, at.y, p.color || PAL.them) }
     if (!dead) player(...pos, f.presence.self.color || PAL.me)
-    updateScore(others, dead)
+    if (practice) {
+      const cleared = targets.length - Object.keys(B().bricks).length
+      const hint = t.local + ' · ' + leg + '/2 · ' + t.goal.bomber
+      if (line.textContent !== hint) line.textContent = hint
+      const points = cleared + ' / 3'
+      if (room.score.textContent !== points) room.score.textContent = points
+      if (dead) room.finish(t.finished, leg + '/2 · ' + cleared + '/3')
+      else if (cleared === targets.length && !ownBombs() && !flames.length) {
+        if (leg === 2) room.finish(t.cleared, '2 / 2')
+        else { leg++; pos = CORNERS[3]; B().bricks = course() }
+      }
+    } else {
+      if (finish.disabled && !ownBombs()) finish.disabled = false
+      updateScore(others, dead)
+    }
     return { pos: dead ? null : pos }
   })
   return () => { stopLoop(); offDirs(); stop(); removeEventListener('keydown', space) }
