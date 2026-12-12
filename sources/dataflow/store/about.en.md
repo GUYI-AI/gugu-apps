@@ -8,6 +8,6 @@ The operators and engine come from the open-source OpenDCAI DataFlow, and the ca
 
 **What you need**
 
-- A computer. Before first use, set up the Python 3.12 runtime as described in the repository.
+- A computer. Before first use, set up the Python 3.12 runtime: the canvas shows the command. On Linux it downloads about 3.6 GB and takes 7 GB on disk, over an hour on a slow connection.
 - Your own model for operators that use one, such as generating and scoring: enter an OpenAI-compatible endpoint, model ID and API key in Model Settings. The text being processed is sent to that endpoint.
 - No key for operators that do not use a model, such as rule-based filters.

@@ -4,7 +4,7 @@ The app packages a Gugu-adapted DataFlow-WebUI canvas and the Apache-2.0 backend
 
 ## Runtime setup
 
-Run `./setup-runtime.sh` from this directory with `uv` installed. It creates a Python 3.12 environment under `~/.cache/gugu-dataflow/.venv` and installs the declared runtime requirements. The desktop App program starts with this Python executable. Set `GUGU_DATAFLOW_PYTHON` to use another compatible environment. The download is several GB. If the runtime is missing, the canvas shows the command to run on this computer; reopen the canvas afterwards.
+Run `./setup-runtime.sh` from this directory with `uv` installed. It creates a Python 3.12 environment under `~/.cache/gugu-dataflow/.venv` and installs the declared runtime requirements. The desktop App program starts with this Python executable. Set `GUGU_DATAFLOW_PYTHON` to use another compatible environment. On Linux it downloads about 3.6 GB and takes 7 GB on disk. The script ends by starting the program once, which checks it and fills the compiled-file cache in `~/.cache/gugu-dataflow/pycache`. The canvas waits for startup before loading its panels. On a slow computer, the first launch can take several minutes. If the runtime is missing, the canvas shows the command to run on this computer; reopen the canvas afterwards.
 
 Open the canvas from a Gugu chat or group to select a JSONL or JSON file from that chat's files. For generation or scoring, open Model Settings and enter your provider’s OpenAI-compatible base URL, model ID, and API key. The default endpoint is `https://api.openai.com/v1`. Use HTTPS for remote endpoints. Agent calls use `OPENAI_API_KEY` and optionally `OPENAI_BASE_URL` and `OPENAI_MODEL` from the local program environment.
 

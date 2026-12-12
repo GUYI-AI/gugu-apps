@@ -7,5 +7,6 @@ if [ ! -x "$python" ]; then
   printf 'DataFlow Python runtime is missing. Run: sh "%s/setup-runtime.sh"\n' "$program_dir" >&2
   exit 1
 fi
-export PYTHONDONTWRITEBYTECODE=1
+# Compiled files go to DataFlow's own cache, not into the App's folder.
+export PYTHONPYCACHEPREFIX="$HOME/.cache/gugu-dataflow/pycache"
 exec "$python" "$program_dir/server.py"

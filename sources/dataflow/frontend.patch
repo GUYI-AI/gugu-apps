@@ -1,8 +1,8 @@
 diff --git a/frontend/src/App.vue b/frontend/src/App.vue
-index 8fee5f8..4a5c90a 100644
+index 8fee5f8..0a1d500 100644
 --- a/frontend/src/App.vue
 +++ b/frontend/src/App.vue
-@@ -1,6 +1,11 @@
+@@ -1,6 +1,16 @@
  <template>
      <div id="app">
 -        <router-view />
@@ -11,11 +11,16 @@ index 8fee5f8..4a5c90a 100644
 +            <p>{{ startupFailure.action }}</p>
 +            <code v-if="startupFailure.command">{{ startupFailure.command }}</code>
 +        </main>
-+        <router-view v-if="!startupFailure?.command" />
++        <main v-else-if="!ready" class="startup-wait" role="status">
++            <span id="startup-title">{{ loading?.title }}</span>
++            <span class="startup-hint">{{ loading?.hint }}</span>
++            <progress aria-labelledby="startup-title"></progress>
++        </main>
++        <router-view v-else />
      </div>
  </template>
  
-@@ -10,10 +15,32 @@ import { mapActions } from 'pinia'
+@@ -10,10 +20,34 @@ import { mapActions } from 'pinia'
  import { useAppConfig } from '@/stores/appConfig'
  import { useTheme } from './stores/theme';
  
@@ -34,8 +39,8 @@ index 8fee5f8..4a5c90a 100644
 +    return {
 +        title: chinese ? '缺少 DataFlow 的 Python 运行环境' : 'The DataFlow Python runtime is missing',
 +        action: chinese
-+            ? '先在这台电脑安装 uv，再到终端运行下面这条命令。它会安装 Python 3.12 和依赖，要下载几 GB，比较久。完成后重新打开画布。'
-+            : 'Install uv on this computer, then run this command in a terminal. It sets up Python 3.12 and the dependencies, a download of several GB. Reopen the canvas afterwards.',
++            ? '先在这台电脑安装 uv，再到终端运行下面这条命令。它会安装 Python 3.12 和依赖：在 Linux 上约下载 3.6 GB、占用 7 GB 硬盘，网速慢时要一个多小时。完成后重新打开画布。'
++            : 'Install uv on this computer, then run this command in a terminal. It sets up Python 3.12 and the dependencies: on Linux about 3.6 GB to download and 7 GB on disk, over an hour on a slow connection. Reopen the canvas afterwards.',
 +        command
 +    }
 +}
@@ -45,45 +50,95 @@ index 8fee5f8..4a5c90a 100644
      data() {
          return {
 +            startupFailure: null,
++            ready: false,
++            loading: null,
              timer: {
                  screenWidth: null
              }
-@@ -37,15 +64,17 @@ export default {
+@@ -23,6 +57,11 @@ export default {
+         $route() { }
+     },
+     mounted() {
++        window.gugu.getContext().then(({ locale }) => {
++            this.loading = locale.startsWith('zh')
++                ? { title: '正在启动 DataFlow', hint: '首次启动可能要几分钟' }
++                : { title: 'Starting DataFlow', hint: 'The first launch may take a few minutes' }
++        })
+         this.getConfig()
+         this.i18nInit()
+         this.timerInit()
+@@ -36,17 +75,20 @@ export default {
+         ...mapActions(useTheme, {
              reviseTheme: 'reviseTheme'
          }),
-         getConfig() {
+-        getConfig() {
 -            this.$api.preferences.get_preferences_api_v1_preferences__get().then(res => {
-+            return this.$api.preferences.get_preferences_api_v1_preferences__get().then(res => {
-                 if (res.code === 200) {
+-                if (res.code === 200) {
 -                    if (res.data.language) {
-+                    if (res.data?.language) {
-                         this.reviseLanguage(res.data.language)
-                     }
+-                        this.reviseLanguage(res.data.language)
+-                    }
 -                    if (res.data.theme) {
-+                    if (res.data?.theme) {
-                         this.reviseTheme(res.data.theme)
-                     }
-                 }
-+            }, async error => {
+-                        this.reviseTheme(res.data.theme)
+-                    }
+-                }
+-            })
++        async getConfig() {
++            try {
++                const deadline = Date.now() + 10 * 60_000
++                let res
++                do {
++                    res = await this.$api.preferences.get_preferences_api_v1_preferences__get()
++                } while (res.code === 202 && Date.now() < deadline)
++                if (res.code !== 200) throw new Error('DataFlow did not become ready')
++                if (res.data?.language) this.reviseLanguage(res.data.language)
++                if (res.data?.theme) this.reviseTheme(res.data.theme)
++                this.ready = true
++            } catch (error) {
 +                this.startupFailure = await startupNotice(error)
-             })
++            }
          },
          i18nInit() {
-@@ -85,6 +114,32 @@ body {
+             this.reviseI18N(i18n)
+@@ -85,6 +127,57 @@ body {
      overflow: hidden;
  }
  
++.startup-wait,
 +.startup-notice {
-+    position: relative;
-+    z-index: 1;
-+    max-width: 36rem;
++    color: var(--em-foreground, #0a0a0a);
++    background: var(--em-background, #fff);
++    font: var(--em-font-body, 14px) / var(--em-lh-body, 20px) var(--em-font-sans, system-ui, sans-serif);
++}
++
++.startup-wait {
++    display: flex;
++    flex-direction: column;
++    justify-content: center;
++    align-items: center;
++    height: 100vh;
++    padding: 16px;
++    gap: var(--em-spacing-xs, 4px);
++    text-align: center;
++}
++
++.startup-hint {
++    color: var(--em-foreground-muted, #68696b);
++}
++
++.startup-wait progress {
++    width: min(200px, 100%);
++    margin: var(--em-spacing-md, 12px) 0 0;
++    animation-direction: alternate;
++}
++
++.startup-notice {
++    max-width: min(36rem, 100% - 32px);
++    max-height: calc(100vh - 32px);
++    overflow: auto;
 +    margin: 16px auto;
 +    padding: 16px;
-+    color-scheme: light dark;
-+    color: CanvasText;
-+    background: Canvas;
-+    border: 1px solid GrayText;
-+    border-radius: 8px;
++    border: 1px solid color-mix(in srgb, currentColor 8%, transparent);
++    border-radius: var(--em-radius-control, 8px);
 +}
 +
 +.startup-notice h1 {

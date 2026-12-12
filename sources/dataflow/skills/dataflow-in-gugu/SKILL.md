@@ -23,7 +23,7 @@ description: 在咕咕群聊里用 DataFlow 做数据准备的总流程：从群
   `OPENAI_API_KEY="$(cat <路径>)" python pipeline.py`，❌ 打印。
 
 ## 4. 运行
-- 环境：`~/.cache/gugu-dataflow/.venv`（没有就建：`uv venv --python 3.12 ~/.cache/gugu-dataflow/.venv && uv pip install --python ~/.cache/gugu-dataflow/.venv/bin/python open-dataflow`，首次较慢，依赖含 torch）。
+- 环境：`~/.cache/gugu-dataflow/.venv`（没有就先装 uv，再运行本 App 目录里的 `setup-runtime.sh`：它会装齐依赖并试启动一次，要下载几 GB）。
 - `~/.cache/gugu-dataflow/.venv/bin/python pipeline.py`；结果在 `FileStorage(cache_path=...)` 的最后一步文件。
 - 看 stderr 和行数，失败按 `dataflow-dev` 诊断修好再报，❌ 报"跑完了"却没核输出。
 

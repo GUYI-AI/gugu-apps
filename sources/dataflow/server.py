@@ -2,7 +2,8 @@
 import asyncio
 import base64
 import fcntl
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
+from functools import cache
 import hashlib
 import json
 import os
@@ -52,7 +53,6 @@ MAX_DATA = 25 * 1024 * 1024
 MAX_MESSAGE = 840_000
 ID = re.compile(r"[a-f0-9]{32}")
 FILE = re.compile(r"[^/\\\x00]{1,140}\.(?:jsonl|json)", re.I)
-backend = None
 ray_available = None
 ray_fallback_reason = None
 jobs = ThreadPoolExecutor(max_workers=1)
@@ -62,13 +62,19 @@ class UserError(Exception):
     pass
 
 
+def load_backend():
+    from app.main import app as candidate, startup_refresh_ops_cache
+    startup_refresh_ops_cache()
+    return candidate
+
+
+@cache
+def startup():
+    return jobs.submit(load_backend)
+
+
 def app():
-    global backend
-    if backend is None:
-        from app.main import app as candidate, startup_refresh_ops_cache
-        startup_refresh_ops_cache()
-        backend = candidate
-    return backend
+    return startup().result()
 
 
 async def request(method, path, query=None, body=None):
@@ -590,6 +596,10 @@ def proxy(args, meta):
         return response
     if group == "operators" and method == "GET":
         return asgi(method, path, query)
+    # The canvas reads preferences before mounting. Let that read report progress during
+    # a slow import without spending the page's entire request timeout in Python.
+    if method == "GET" and group == "preferences" and not wait([startup()], timeout=3).done:
+        return envelope(None, status=202)
     if group in {"preferences", "prompts", "json_schemas"} and method in {"GET", "POST", "PUT", "DELETE"}:
         return asgi(method, path, query, body)
     raise UserError("This WebUI route is unavailable in the Gugu App.")
