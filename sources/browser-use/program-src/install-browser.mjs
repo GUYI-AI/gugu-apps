@@ -119,6 +119,7 @@ async function downloadOnce({ url, zipPath, download, emit }) {
   if (actual !== download.sha256 || receivedBytes !== totalBytes) throw mismatch();
 }
 
+// Keep in sync with lockRemoval in GUYI-AI/gugu apps/desktop/electron/session/main/core/browser/standalone-kernel-files.ts.
 // Publish a complete PID in one operation. Keep the old decimal format for 0.4.5 and the desktop.
 // A contender never removes a live or indeterminate owner, including another operation in this process.
 async function lockFolder(dir) {
@@ -211,6 +212,7 @@ async function installLocked({ dir, download, emit }) {
         }
         emit({ event: 'progress', phase: 'extract' });
         await utils.extractZip(zipPath, { dir: staging });
+        // Match Playwright's download worker: ZIP entries without Unix modes can extract without execute bits.
         await chmod(path.join(staging, download.executable), 0o755);
         await writeFile(path.join(staging, marker), JSON.stringify(receipt), { flag: 'wx' });
         await grantAppContainerRead(staging);
