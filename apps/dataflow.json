@@ -38,6 +38,15 @@
       "sha256": "2ab65c4a20b30ec6de1e04f80eae33ad26335024ac81ce99593569aecf3a4e5d",
       "bytes": 2872015,
       "yanked": null
+    },
+    {
+      "version": "0.2.4",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/dataflow",
+      "commit": "fa0f9f28f6e3fd72c6f767b531cc583ec8d8b561",
+      "sha256": "7cc31c35b4e1959b507d674facb427e3f669d08f24d3095a6cb52cb852d9aa20",
+      "bytes": 2873909,
+      "yanked": null
     }
   ]
 }
