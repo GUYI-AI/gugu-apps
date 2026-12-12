@@ -3,7 +3,7 @@ import { readFile, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
-import * as tools from '../bundle/tools.js'
+import * as tools from '../app/tools.js'
 import { createFiles, CHAT } from './fixture.js'
 
 const host = process.env.GUGU_TEST_CHECKOUT
@@ -50,7 +50,7 @@ export async function officialStore() {
 export async function validateOfficialManifest() {
   const { safeParseExtensionManifest, isConfinedToolProgram, opensInChats } = await hostImport(contracts + 'manifest.ts')
   const { bundleProblems } = await hostImport(contracts + 'bundle-checks.ts')
-  const manifest = JSON.parse(await readFile('bundle/manifest.json', 'utf8'))
+  const manifest = JSON.parse(await readFile('app/manifest.json', 'utf8'))
   const valid = safeParseExtensionManifest(manifest)
   assert.equal(valid.ok, true, valid.issues?.join('\n'))
   assert.ok(opensInChats(valid.manifest))
@@ -61,9 +61,9 @@ export async function validateOfficialManifest() {
   assert.match(negative.issues.join('\n'), /id/)
   assert.deepEqual(manifest.permissions.capabilities.slice().sort(), ['agents:tools', 'files:read', 'files:write'])
   assert.equal(manifest.permissions.network, undefined)
-  const entries = await Promise.all((await readdir('bundle', { withFileTypes: true })).map(async entry => ({
+  const entries = await Promise.all((await readdir('app', { withFileTypes: true })).map(async entry => ({
     path: entry.name, kind: entry.isSymbolicLink() ? 'link' : entry.isDirectory() ? 'directory' : 'file',
-    bytes: entry.isFile() ? (await stat(join('bundle', entry.name))).size : 0
+    bytes: entry.isFile() ? (await stat(join('app', entry.name))).size : 0
   })))
   assert.deepEqual(bundleProblems(entries), [])
   for (const file of [manifest.entry, ...manifest.contributes.tabs.map(tab => tab.entry), manifest.contributes.mcpServers[0].tools]) {

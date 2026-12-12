@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
-import { list, sync } from '../bundle/tools.js'
-import { INDEX, safeMessageLink } from '../bundle/model.js'
+import { list, sync } from '../app/tools.js'
+import { INDEX, safeMessageLink } from '../app/model.js'
 import { AGENT_A, AGENT_B, CHAT, MESSAGE_LINK, base, event, createFiles, first, group, groupFirst, message, plainDoc, pushed } from './fixture.js'
 
 let store

@@ -3,18 +3,18 @@ import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { officialStore, officialPalette, officialBrowser } from './official-host.mts'
-import { INDEX } from '../bundle/model.js'
+import { INDEX } from '../app/model.js'
 import { AGENT_A, AGENT_B, CHAT, MESSAGE_LINK, base, event, first, groupFirst, message, pushed } from './fixture.js'
 
 test('Chromium: two tools drive the real App page live at desktop light, dark and phone widths', async () => {
   const host = await officialStore()
   const palette = await officialPalette()
-  const html = (await readFile('bundle/index.html', 'utf8')).replace('<head>', '<head><link rel="stylesheet" href="/host.css">')
+  const html = (await readFile('app/index.html', 'utf8')).replace('<head>', '<head><link rel="stylesheet" href="/host.css">')
   const served = new Map([
     ['/', ['text/html; charset=utf-8', html]],
     ['/host.css', ['text/css; charset=utf-8', palette]],
     ...await Promise.all(['style.css', 'app.js', 'model.js'].map(async name =>
-      ['/' + name, [name.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8', await readFile('bundle/' + name, 'utf8')]])),
+      ['/' + name, [name.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8', await readFile('app/' + name, 'utf8')]])),
   ])
   const server = createServer((request, response) => {
     const file = served.get(request.url ?? '')

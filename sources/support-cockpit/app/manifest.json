@@ -1,9 +1,11 @@
 {
   "id": "support-cockpit",
   "name": "客服驾驶舱",
+  "subtitle": "查看客服会话、处理进度和负责的智能体",
   "author": "咕咕",
   "version": "0.1.0",
   "apiVersion": 39,
+  "engines": { "gugu": ">=0.3.16" },
   "defaultLocale": "zh-CN",
   "platforms": ["desktop", "phone"],
   "entry": "index.html",

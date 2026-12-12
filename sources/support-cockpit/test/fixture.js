@@ -1,4 +1,4 @@
-import { INDEX } from '../bundle/model.js'
+import { INDEX } from '../app/model.js'
 export const CHAT = '11000000-0000-4000-8000-000000000001'
 export const AGENT_A = { agent: 'user:22000000-0000-4000-8000-000000000001', agentName: '演示客服甲' }
 export const AGENT_B = { agent: 'user:22000000-0000-4000-8000-000000000002', agentName: '演示客服乙' }
