@@ -1,12 +1,13 @@
-import { execFile, fork } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, rmSync } from 'node:fs';
-import { access, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { constants, createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+import { access, chmod, link, lstat, mkdir, readFile, readdir, rename, rm, rmdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { getUserAgent, registry as playwrightRegistry } from 'playwright-core/lib/coreBundle';
+import { getUserAgent, registry as playwrightRegistry, utils } from 'playwright-core/lib/coreBundle';
 import pinned from './chrome-archives.json' with { type: 'json' };
 
 /**
@@ -14,11 +15,8 @@ import pinned from './chrome-archives.json' with { type: 'json' };
  * The host runs this program, never the agent: `install-browser.mjs <info|install|remove> [--dir <absolute>]`.
  * stdout carries one JSON object per line (`event`: info / progress / retry / done / error); logs go to stderr.
  *
- * Playwright's own download child (`registry.runOopDownloadBrowserMain`) downloads and extracts, but into a
- * staging folder and from an archive path this program owns: the archive's sha256 and size are checked against
- * `chrome-archives.json` (taken from the official download) before the folder becomes `chromium-<revision>`.
- * Playwright's own `install` deletes the archive right after extracting, so it could not be checked. The child
- * extracts before the check (its extractor keeps every entry inside the staging folder); nothing there runs before it.
+ * Playwright supplies the network stack and ZIP extractor. Verify the bounded download against
+ * the platform pin before reading any archive entry. Only publish a complete installation.
  *
  * `install` keeps a Chrome that is already installed (`alreadyInstalled: true`, no download); to repair one, `remove`
  * first. One `install` or `remove` at a time per folder: a second one is refused with `busy` (`.lock` holds the pid).
@@ -37,7 +35,10 @@ export class InstallError extends Error {
 }
 
 /** What to download on this machine, from Playwright's registry and the pinned archive table. */
-export function chromeDownload(registry = playwrightRegistry.registry, table = pinned) {
+export function chromeDownload(registry = playwrightRegistry.registry, table = pinned, machine = process) {
+  if (machine.platform === 'win32' && machine.arch !== 'x64') {
+    throw new InstallError('unsupported-platform', 'Chrome for Testing requires x64 Windows.');
+  }
   const chromium = registry.findExecutable('chromium');
   const [url] = chromium.downloadURLs;
   const at = url?.indexOf('builds/cft/') ?? -1;
@@ -59,13 +60,10 @@ export function chromeDownload(registry = playwrightRegistry.registry, table = p
   };
 }
 
-async function sha256(file) {
-  const hash = createHash('sha256');
-  for await (const chunk of createReadStream(file)) hash.update(chunk);
-  return hash.digest('hex');
+async function exists(file) {
+  try { await access(file); return true; }
+  catch (error) { if (error.code === 'ENOENT') return false; throw error; }
 }
-
-async function exists(file) { return access(file).then(() => true, () => false); }
 
 async function diskBytes(directory) {
   let total = 0;
@@ -86,101 +84,142 @@ async function renameRetrying(from, to) {
   }
 }
 
-/** One attempt: Playwright's download child fetches `url` to `zipPath` and extracts it into `staging`. */
-function downloadOnce({ url, zipPath, staging, executablePath, emit, children }) {
-  return new Promise((resolve) => {
-    const child = fork(self, ['--download-child'], { stdio: ['ignore', 2, 2, 'ipc'] });
-    children.add(child);
-    let percent = -1;
-    child.on('message', (message) => {
-      if (message?.method === 'progress') {
-        const { done, total } = message.params;
-        const now = total ? Math.floor((done / total) * 100) : -1;
-        if (now !== percent) { percent = now; emit({ event: 'progress', phase: 'download', url, receivedBytes: done, totalBytes: total }); }
-      } else if (message?.method === 'log') {
-        if (message.params.message === 'extracting archive') emit({ event: 'progress', phase: 'extract' });
-        process.stderr.write(`${message.params.message}\n`);
-      }
-    });
-    child.on('error', (error) => resolve(error));
-    child.on('exit', async (code) => {
-      children.delete(child);
-      if (code !== 0) return resolve(new Error(`download child exited with ${code}`));
-      resolve(await exists(path.join(staging, 'INSTALLATION_COMPLETE')) ? null : new Error('download child left no completion marker'));
-    });
-    child.send({ method: 'download', params: { title: 'Chrome for Testing', browserDirectory: staging, url, zipPath, executablePath, socketTimeout: 30_000, userAgent: getUserAgent() } });
+/** Playwright owns redirects, proxy selection and the extractor. Bound and verify the bytes
+ * before the extractor sees them, even when the response omits Content-Length. */
+async function downloadOnce({ url, zipPath, download, emit }) {
+  const totalBytes = download.bytes;
+  let receivedBytes = 0;
+  let percent = 0;
+  const progress = () => emit({ event: 'progress', phase: 'download', url, receivedBytes, totalBytes });
+  progress();
+  const response = await new Promise((resolve, reject) => {
+    utils.httpRequest({ url, headers: { 'User-Agent': getUserAgent() }, socketTimeout: 30_000 }, resolve, reject);
   });
+  if (response.statusCode !== 200) {
+    response.destroy();
+    throw new Error(`HTTP ${response.statusCode}`);
+  }
+  const hash = createHash('sha256');
+  const mismatch = () => new InstallError('hash-mismatch', `Archive size or sha256 mismatch at ${url}.`);
+  const output = createWriteStream(zipPath, { flags: 'wx', mode: 0o600 });
+  // A size failure can precede the asynchronous open. Wait for close before unlinking or retrying.
+  const closed = new Promise(resolve => output.once('close', resolve));
+  await pipeline(response, async function* (input) {
+    for await (const chunk of input) {
+      receivedBytes += chunk.length;
+      if (receivedBytes > totalBytes) throw mismatch();
+      hash.update(chunk);
+      const next = Math.floor(receivedBytes * 100 / totalBytes);
+      if (next !== percent) { percent = next; progress(); }
+      yield chunk;
+    }
+  }, output).finally(() => closed);
+  emit({ event: 'progress', phase: 'verify' });
+  const actual = hash.digest('hex');
+  if (actual !== download.sha256 || receivedBytes !== totalBytes) throw mismatch();
 }
 
-/** One install or remove per folder; a lock whose process is gone (ended by the host) is taken over. */
+// Publish a complete PID in one operation. Keep the old decimal format for 0.4.5 and the desktop.
+// A contender never removes a live or indeterminate owner, including another operation in this process.
 async function lockFolder(dir) {
   const lock = path.join(dir, LOCK);
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      await writeFile(lock, String(process.pid), { flag: 'wx' });
-      return () => rmSync(lock, { force: true });
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
-      const owner = Number(await readFile(lock, 'utf8').catch(() => ''));
-      if (owner && owner !== process.pid && alive(owner)) throw new InstallError('busy', `Another installer (pid ${owner}) is working in ${dir}.`);
-      await rm(lock, { force: true });
+  const candidate = path.join(dir, '.claim-' + randomUUID());
+  const busy = () => new InstallError('busy', 'Another browser operation holds the installation folder.');
+  const claim = async () => {
+    try { await link(candidate, lock); return true; }
+    catch (error) { if (error.code !== 'EEXIST') throw error; return false; }
+  };
+  await writeFile(candidate, String(process.pid), { flag: 'wx', mode: 0o600 });
+  try {
+    const own = await lstat(candidate, { bigint: true });
+    if (!await claim()) {
+      // Serialize stale-lock reclamation. Re-read under the guard so two cleaners cannot take
+      // the same stale PID and the slower one unlink a newly published lock.
+      const guard = lock + '.reaping';
+      try { await mkdir(guard); }
+      catch (error) { if (error.code === 'EEXIST') throw busy(); throw error; }
+      try {
+        const owner = await readFile(lock, 'utf8').catch(error => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (owner !== null) {
+          if (!/^[1-9]\d*$/.test(owner) || !Number.isSafeInteger(Number(owner))) throw busy();
+          let dead = false;
+          try { process.kill(Number(owner), 0); }
+          catch (error) { dead = error.code === 'ESRCH'; }
+          if (!dead) throw busy();
+          await unlink(lock);
+        }
+        if (!await claim()) throw busy();
+      } finally { await rmdir(guard); }
     }
-  }
-  throw new InstallError('busy', `Could not lock ${dir}.`);
-}
-
-function alive(pid) {
-  try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; }
+    return async () => {
+      const current = await lstat(lock, { bigint: true });
+      if (current.ino !== own.ino || current.dev !== own.dev) throw busy();
+      await unlink(lock);
+    };
+  } finally { await unlink(candidate); }
 }
 
 /** Leftovers of an interrupted run in the host's folder. */
 async function removeStaging(dir) {
-  for (const name of await readdir(dir).catch(() => [])) if (name.startsWith(STAGING)) await remove(path.join(dir, name));
+  for (const name of await readdir(dir)) if (name.startsWith(STAGING)) await remove(path.join(dir, name));
 }
 
-export async function installChrome({ dir, download = chromeDownload(), emit, children = new Set() }) {
+export async function installChrome({ dir, download = chromeDownload(), emit }) {
   await mkdir(dir, { recursive: true });
   const unlock = await lockFolder(dir);
-  try { return await installLocked({ dir, download, emit, children }); } finally { unlock(); }
+  try { return await installLocked({ dir, download, emit }); } finally { await unlock(); }
 }
 
-async function installLocked({ dir, download, emit, children }) {
+async function installLocked({ dir, download, emit }) {
   await removeStaging(dir);
   const target = path.join(dir, download.folder);
-  const done = async (sha256, alreadyInstalled) => ({
+  const marker = 'INSTALLATION_COMPLETE';
+  const receipt = { browserVersion: download.browserVersion, revision: download.revision, sha256: download.sha256 };
+  const done = async (alreadyInstalled) => ({
     event: 'done', directory: target, executablePath: path.join(target, download.executable),
-    browserVersion: download.browserVersion, revision: download.revision, sha256, diskBytes: await diskBytes(target), alreadyInstalled,
+    ...receipt, diskBytes: await diskBytes(target), alreadyInstalled,
   });
-  // A tab may be using it: replacing it would pull files from under a running Chrome.
-  if (await exists(path.join(target, 'INSTALLATION_COMPLETE'))) return done(download.sha256, true);
+  // Never replace an installation a running browser might be using.
+  const installed = path.join(target, marker);
+  if (await exists(installed)) {
+    const exe = path.join(target, download.executable);
+    const invalid = () => new InstallError('repair-required', 'Remove the incomplete or outdated installation before reinstalling.');
+    let saved;
+    try { saved = JSON.parse(await readFile(installed, 'utf8')); }
+    catch (error) { if (error instanceof SyntaxError) throw invalid(); throw error; }
+    if (!Object.keys(receipt).every(key => saved?.[key] === receipt[key])
+      || !(await lstat(target)).isDirectory() || !(await lstat(installed)).isFile()
+      || !await exists(exe) || !(await lstat(exe)).isFile()) throw invalid();
+    await access(exe, constants.X_OK).catch(() => { throw invalid(); });
+    return done(true);
+  }
   const staging = path.join(dir, `${STAGING}${process.pid}-${randomUUID().slice(0, 8)}`);
   const zipPath = `${staging}.zip`;
   let failure;
   for (const url of download.urls) {
     for (let attempt = 1; attempt <= ATTEMPTS_PER_URL; attempt++) {
-      const error = await downloadOnce({ url, zipPath, staging, executablePath: path.join(staging, download.executable), emit, children });
-      if (!error) {
-        try {
-          emit({ event: 'progress', phase: 'verify' });
-          const [actual, { size }] = await Promise.all([sha256(zipPath), lstat(zipPath)]);
-          if (actual === download.sha256 && size === download.bytes) {
-            await grantAppContainerRead(staging);
-            await remove(target); // an incomplete folder, never a completed one (returned above)
-            await renameRetrying(staging, target);
-            return await done(actual, false);
-          }
-          failure = new InstallError('hash-mismatch', `The archive from ${url} is ${size} bytes with sha256 ${actual}; expected ${download.bytes} bytes with sha256 ${download.sha256}.`);
-        } finally {
-          await remove(staging);
-          await remove(zipPath);
+      try {
+        try { await downloadOnce({ url, zipPath, download, emit }); }
+        catch (error) {
+          failure = error instanceof InstallError ? error : new InstallError('download-failed', `${url}: ${error.message}`);
+          emit({ event: 'retry', url, code: failure.code, message: failure.message });
+          if (failure.code === 'hash-mismatch') break;
+          continue;
         }
-      } else {
-        failure = new InstallError('download-failed', `${url}: ${error.message}`);
-        await remove(staging);
-        await remove(zipPath);
+        emit({ event: 'progress', phase: 'extract' });
+        await utils.extractZip(zipPath, { dir: staging });
+        await chmod(path.join(staging, download.executable), 0o755);
+        await writeFile(path.join(staging, marker), JSON.stringify(receipt), { flag: 'wx' });
+        await grantAppContainerRead(staging);
+        await remove(target);
+        await renameRetrying(staging, target);
+        return await done(false);
+      } finally {
+        await Promise.all([remove(staging), remove(zipPath)]);
       }
-      emit({ event: 'retry', url, code: failure.code, message: failure.message });
-      if (failure.code === 'hash-mismatch') break;
     }
   }
   throw failure;
@@ -201,12 +240,12 @@ async function grantAppContainerRead(folder) {
 export async function removeChrome({ dir }) {
   if (!await exists(dir)) return { event: 'done', removed: [] };
   const unlock = await lockFolder(dir);
-  try { return await removeLocked({ dir }); } finally { unlock(); }
+  try { return await removeLocked({ dir }); } finally { await unlock(); }
 }
 
 async function removeLocked({ dir }) {
   const removed = [];
-  for (const name of await readdir(dir).catch(() => [])) {
+  for (const name of await readdir(dir)) {
     if (!/^chromium-\d+$/.test(name) && !name.startsWith(STAGING)) continue;
     await remove(path.join(dir, name));
     removed.push(path.join(dir, name));
@@ -214,7 +253,7 @@ async function removeLocked({ dir }) {
   return { event: 'done', removed };
 }
 
-export async function runInstaller(argv, emit, children = new Set()) {
+export async function runInstaller(argv, emit) {
   const [command, flag, dir] = argv;
   if (command === 'info' && argv.length === 1) {
     // Answers without downloading: the host shows the engine only where it can be installed, with the real size.
@@ -229,24 +268,18 @@ export async function runInstaller(argv, emit, children = new Set()) {
   if (!['install', 'remove'].includes(command) || flag !== '--dir' || !path.isAbsolute(dir ?? '') || argv.length !== 3) {
     throw new InstallError('usage', 'Usage: install-browser.mjs info | install --dir <absolute> | remove --dir <absolute>');
   }
-  return command === 'install' ? installChrome({ dir, emit, children }) : removeChrome({ dir });
+  return command === 'install' ? installChrome({ dir, emit }) : removeChrome({ dir });
 }
 
 if (process.argv[1] === self) {
-  if (process.argv[2] === '--download-child') {
-    playwrightRegistry.runOopDownloadBrowserMain();
-  } else {
-    const emit = (line) => process.stdout.write(JSON.stringify(line) + '\n');
-    const children = new Set();
-    // The host cancels with a signal (POSIX) or by ending the process tree (Windows); staging is removed next run.
-    for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
-      for (const child of children) child.kill();
-      emit({ event: 'error', code: 'cancelled', message: `Stopped by ${signal}.` });
-      process.exit(1);
-    });
-    runInstaller(process.argv.slice(2), emit, children).then(emit, (error) => {
-      emit({ event: 'error', code: error.code ?? 'failed', message: error.message });
-      process.exitCode = 1;
-    });
-  }
+  const emit = (line) => process.stdout.write(JSON.stringify(line) + '\n');
+  // On interruption, the next run reclaims the dead PID and clears the staging files.
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
+    emit({ event: 'error', code: 'cancelled', message: `Stopped by ${signal}.` });
+    process.exit(1);
+  });
+  runInstaller(process.argv.slice(2), emit).then(emit, (error) => {
+    emit({ event: 'error', code: error.code ?? 'failed', message: error.message });
+    process.exitCode = 1;
+  });
 }

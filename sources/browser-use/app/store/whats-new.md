@@ -1,1 +1,1 @@
-Gugu can install a separate Chrome for its browser through this App; nothing changes for agents.
+Chrome setup now verifies the download before unpacking it, reports progress on more networks and detects incomplete installations.
