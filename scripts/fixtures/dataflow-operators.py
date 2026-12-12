@@ -78,6 +78,47 @@ class SentenceFilterTest(unittest.TestCase):
             ("开始。OK! 开始。OK!", "开始。OK!"),
         ])
 
+    def test_shared_prefixes_are_not_sentences(self):
+        distinct = [
+            "Visit Mt. Fuji. Visit Mt. Everest.",
+            "Mt. Fuji. Mt. Everest.",
+            "Blvd. Paris. Blvd. Lyon.",
+            "选择 Mt. Fuji。选择 Mt. Everest。",
+            "Turn on Maple Ave. north. Turn on Maple Ave. south.",
+            "On Jan. 1 he arrived. On Jan. 2 she left.",
+            "Meet at Elm Rd. east. Meet at Elm Rd. west.",
+            "Take Oak Blvd. north. Take Oak Blvd. south.",
+            "On Sept. 1 we left. On Sept. 2 we came.",
+            "See chap. two. See chap. three.",
+            "Visit mt. Fuji. Visit mt. Everest.",
+            "她说“等等！别走。她说“等等！回来。",
+            'She said "Wait! Come here. She said "Wait! Stay there.',
+            "Open https://a.co/你好！甲. Open https://a.co/你好！乙.",
+            "链接 https://a.co/a？一。链接 https://a.co/a？二。",
+            "Select item A. Select item B.",
+            "I agree with Dr. K. I disagree with Dr. K.",
+            "One… Two… One…",
+        ]
+        self.check_rows([(value, value) for value in distinct])
+
+    def test_complete_repeats_at_ambiguous_stops(self):
+        rows = [
+            "Select item A.",
+            "We met at Acme Inc.",
+            "I bought bread, eggs, etc.",
+            "I agree with Dr. K.",
+            "See https://a.co/u?q=x!a.",
+            "Visit Mt. Fuji.",
+        ]
+        self.check_rows([(value + " " + value, value) for value in rows] + [
+            ("查看 https://a.co/u?q=x!a。查看 https://a.co/u?q=x!a。", "查看 https://a.co/u?q=x!a。"),
+            ("Here. There. Here.", "Here. There."),
+            ("One. Two. One.", "One. Two."),
+            ("Go. Stop. Go.", "Go. Stop."),
+            ("甲。OK! 乙。OK!", "甲。OK! 乙。"),
+            ("Select item A.  Select item A.  Select item A.", "Select item A."),
+        ])
+
     def check_rows(self, rows):
         source, expected = map(list, zip(*rows))
         frame = pd.DataFrame({"id": range(len(rows)), "text": source, "meta": [f"row-{i}" for i in range(len(rows))]})

@@ -6,24 +6,43 @@ from dataflow.utils.registry import OPERATOR_REGISTRY
 from dataflow.utils.storage import DataFlowStorage
 
 
-# Consume quotes and abbreviations first so their internal punctuation cannot end a sentence.
+# Protect tokens before examining individual punctuation marks. With a missing
+# closing quote we cannot safely infer the end of the speech on this line.
 _END = re.compile(
-    r"""(?P<quote>“[^“”\r\n]*”|‘[^‘’\r\n]*’|「[^「」\r\n]*」|『[^『』\r\n]*』|"[^"\r\n]*"|(?<!\w)'[^'\r\n]*'(?!\w))"""
-    r"|(?P<abbr>(?<![a-z])(?:[a-z]|mr|mrs|ms|mx|dr|prof|rev|sr|jr|st|gen|col|lt|capt|dept|no|fig|vol|vs|etc|inc|ltd)\.(?=\s))"
+    r"""(?P<url>(?:https?://|www\.)[^\s<>"“”‘’「」『』]+)"""
+    r"""|(?P<quote>“[^“”\r\n]*”|‘[^‘’\r\n]*’|「[^「」\r\n]*」|『[^『』\r\n]*』|"[^"\r\n]*"|(?<!\w)'[^'\r\n]*'(?!\w))"""
+    r"""|(?P<unclosed>[“‘「『]|(?<!\w)["'](?=\S))[^\r\n]*"""
+    r"|(?P<word>(?<![a-z])[a-z]{1,5})\.(?=[^\S\r\n])"
     r"""|(?P<stop>[。！？!?]+|(?<!\.)\.(?!\.))(?P<close>["'”’」』】）》)\]]*)"""
     r"|(?=\r|(?<!\r)\n)|\Z",
     re.IGNORECASE,
 )
+_ABBREVIATIONS = frozenset("mr mrs ms mx dr prof rev sr jr st gen col lt capt dept fig vol vs etc inc ltd ave".split())
 _SPACES = re.compile(r"[^\S\r\n]*")
-_ELLIPSIS = re.compile(r"\.{3,}|…+")
+_REPEAT = re.compile(r"(?P<unit>\S.*?(?:\.(?=\s)|。|…))(?:\s*(?P=unit))+")
 
 
 def _sentence_ends(text):
+    first = _SPACES.match(text).end()
     for mark in _END.finditer(text):
-        if mark["abbr"]:
+        if mark["unclosed"]:
             continue
         end = mark.end()
-        if mark["quote"] and mark["quote"][-2] not in ".!?。！？…":
+        word = mark["word"]
+        if word:
+            # Short words inside a phrase can be unlisted abbreviations. A short
+            # standalone sentence such as "One." still gets its own boundary.
+            following = _SPACES.match(text, end).end()
+            word_lower = word.lower()
+            if len(word) == 1 or word_lower in _ABBREVIATIONS or not any(c in "aeiouy" for c in word_lower):
+                continue
+            if following < len(text) and (text[following].isdigit() or text[following].islower()):
+                continue
+            if mark.start() > first and word[0].isupper():
+                continue
+        if mark["url"] and text[end - 1] not in ".!?。！？":
+            continue
+        if mark["quote"] and text[end - 2] not in ".!?。！？…":
             continue
         if mark["quote"] or mark["close"]:
             # A speech tag still belongs to the quote. Only separate adjacent quotations.
@@ -31,25 +50,22 @@ def _sentence_ends(text):
             if following < len(text) and text[following] not in "\"'“‘「『\r\n":
                 continue
         elif mark["stop"] and mark["stop"].isascii() and end < len(text) and not text[end].isspace():
-            # Decimal points, domains and URL query/path punctuation are inside a token.
             continue
+        first = _SPACES.match(text, end).end()
         yield end
 
 
 def _collapse_repeated_utterance(part):
-    # An ellipsis can be a pause. Only shorten a span made entirely of identical utterances.
-    content = part.rstrip()
-    if not content.endswith(("…", "...")):
+    # A title or ellipsis may also end an utterance. Never discard a shared prefix:
+    # the same complete unit must account for the entire span, including the last word.
+    content = part.strip()
+    if not content.endswith(("…", ".", "。")):
         return part
-    pauses = _ELLIPSIS.finditer(content)
-    start = next(pauses).end()
-    first = content[:start]
-    key = first.strip()
-    for mark in pauses:
-        if content[start:mark.end()].strip() != key:
-            return part
-        start = mark.end()
-    return first + part[len(content):]
+    repeated = _REPEAT.fullmatch(content)
+    if not repeated:
+        return part
+    start = len(part) - len(part.lstrip())
+    return part[:start] + repeated["unit"] + part[start + len(content):]
 
 
 def unique_sentences(text):
