@@ -14,6 +14,7 @@ import { loadClientContract } from './client-contract.mjs';
 
 export const MARKET_PREFIX = 'market/';
 export const INDEX_KEY = `${MARKET_PREFIX}index.json`;
+export const PUBLIC_INDEX_URL = `https://download.gugu.nextmind.space/${INDEX_KEY}`;
 
 function sameObject(key, bytes, head) {
   const etag = String(head.res.headers.etag ?? '').replace(/"/g, '').toLowerCase();
@@ -172,7 +173,22 @@ export async function sync({ client, dir = 'apps', dryRun = false, log = console
   return index;
 }
 
+/**
+ * 读回:下载站对外给的那份目录里,这一趟写的每个 App 的每一版都在,缺一个就报红。带一次性的查询参数、no-cache 请求,
+ * 绕过 CDN 的缓存(index.json 是 max-age=60)直接读源站 —— 读到缓存里的旧目录照样判绿,正是这一步要防的。
+ */
+export async function readBack({ index, fetch = globalThis.fetch, url = PUBLIC_INDEX_URL, nonce = `${Date.now()}`, log = console.log }) {
+  const response = await fetch(`${url}?readback=${encodeURIComponent(nonce)}`, { headers: { 'Cache-Control': 'no-cache' } });
+  if (!response.ok) fail(`读回 ${url} 失败:HTTP ${response.status}`);
+  const served = await response.json();
+  const listed = new Set(served.apps.flatMap((app) => app.versions.map((version) => `${app.id}@${version.version}`)));
+  const missing = index.apps.flatMap((app) => app.versions.map((version) => `${app.id}@${version.version}`)).filter((ref) => !listed.has(ref));
+  if (missing.length > 0) fail(`下载站对外的目录里没有这一趟写的 ${missing.join(', ')}`);
+  log(served.apps.map((app) => `${app.id}@${app.versions.map((version) => version.version).join(',')}`).join('\n') || '(empty)');
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean', default: false }, dir: { type: 'string', default: 'apps' } } });
-  await sync({ client: ossClient(), dir: values.dir, dryRun: values['dry-run'] });
+  const index = await sync({ client: ossClient(), dir: values.dir, dryRun: values['dry-run'] });
+  if (!values['dry-run']) await readBack({ index, nonce: `${process.env.GITHUB_RUN_ID ?? 'local'}-${Date.now()}` });
 }

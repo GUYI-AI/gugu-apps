@@ -9,7 +9,7 @@ import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { loadClientContract } from './client-contract.mjs';
 import { inspectAppDir, packDir, sha256 } from './lib.mjs';
-import { INDEX_KEY, putObject, sync } from './sync.mjs';
+import { INDEX_KEY, putObject, readBack, sync } from './sync.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'gugu-apps-test-'));
 const sources = join(work, 'sources');
@@ -441,4 +441,21 @@ test('sync:下载站上同名文件字节不同 → 报红,❌ 覆盖', async ()
   await assert.rejects(sync({ client: oss, dir: join(index, 'apps'), log: () => {} }), /字节不同/);
   assert.equal(oss.objects.get(key).toString(), 'somebody else');
   assert.equal(oss.objects.has(INDEX_KEY), false);
+});
+
+test('readBack:绕过缓存读源站;这一趟写的版本都在才绿,缺一个就红', async () => {
+  const written = { apps: [{ id: 'a', versions: [{ version: '1.0.0' }, { version: '1.1.0' }] }] };
+  const asked = [];
+  const site = (apps) => async (url, init) => {
+    asked.push({ url, cacheControl: init.headers['Cache-Control'] });
+    return { ok: true, status: 200, json: async () => ({ apps }) };
+  };
+  await readBack({ index: written, fetch: site(written.apps), url: 'https://site/market/index.json', nonce: 'run-1', log: () => {} });
+  assert.deepEqual(asked, [{ url: 'https://site/market/index.json?readback=run-1', cacheControl: 'no-cache' }]);
+  const stale = [{ id: 'a', versions: [{ version: '1.0.0' }] }];
+  await assert.rejects(readBack({ index: written, fetch: site(stale), url: 'https://site/market/index.json', log: () => {} }), /没有这一趟写的 a@1\.1\.0/);
+  await assert.rejects(
+    readBack({ index: written, fetch: async () => ({ ok: false, status: 503 }), url: 'https://site/market/index.json', log: () => {} }),
+    /HTTP 503/
+  );
 });
