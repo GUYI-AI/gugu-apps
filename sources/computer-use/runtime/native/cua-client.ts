@@ -54,7 +54,7 @@ const LANE_IDLE_MS = 10 * 60_000
 const SLOW_MS = 10_000
 /** Leave time for provider image conversion and publishing before host abort. */
 const RETURN_RESERVE_MS = 500
-const INPUTS = new Set(['click', 'double_click', 'right_click', 'drag', 'scroll', 'type_text', 'press_key', 'hotkey', 'set_value', 'set_window_frame', 'invoke_menu', 'run_steps'])
+const OBSERVE_AFTER = new Set(['click', 'double_click', 'right_click', 'drag', 'scroll', 'type_text', 'press_key', 'hotkey', 'set_value', 'set_window_frame', 'invoke_menu', 'run_steps'])
 
 // 给人(和 agent)看的只说下一步怎么办;退出码、stderr、系统报错原文一律进日志。
 const START_FAILED = '电脑控制没能启动：请重启 Computer Use App；还不行就重新安装这个 App'
@@ -562,7 +562,7 @@ export function createCuaClient(options: {
         const revived = await send(key, 'start_session', { session }, budgetOptions)
         options.log?.info({ tool: name, session, revived: revived?.isError !== true }, 'cua session had ended; started it again')
         if (revived?.isError === true) return result
-        if (INPUTS.has(name) || 'element_token' in args || 'since' in args || 'capture_id' in args) {
+        if (name === 'run_steps' || cuaMutates(name, args) || 'element_token' in args || 'since' in args || 'capture_id' in args) {
           // It is a new snapshot lifecycle; the caller must re-read, not resend an old target.
           const message = 'The Computer Use session reopened. Read the target window again for fresh element tokens before choosing the next action. This action was not replayed.'
           return { ...result, content: [...(result.content ?? []), { type: 'text', text: message }],
@@ -571,7 +571,7 @@ export function createCuaClient(options: {
         result = await send(key, name, args, budgetOptions)
       }
       if (result.isError === true && !(name === 'get_window_state' && needsObservation.has(key) && transientObservationError(result))) return result
-      if (result.isError !== true && INPUTS.has(name)) needsObservation.add(key)
+      if (result.isError !== true && OBSERVE_AFTER.has(name)) needsObservation.add(key)
       const state = name === 'run_steps' ? batchObservation(result) : null
       const batch = name === 'run_steps' ? batchObservationArgs(result, args) : null
       const subsequentRead = name === 'get_window_state' && args.include_screenshot !== false && args.display_only !== true

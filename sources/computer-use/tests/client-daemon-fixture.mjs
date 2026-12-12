@@ -27,7 +27,7 @@ if (mode === 'serve') {
   event('serve-start');
   if (phase === 'socket') { process.stdin.resume(); }
   else {
-    let owners = 0;
+    let owners = 0, revived = false;
     const server = net.createServer(connection => {
       sockets.add(connection);
       let owner;
@@ -44,6 +44,11 @@ if (mode === 'serve') {
           event('call', { name: request.name });
           if (phase === 'stale-revision' && request.name === 'click') {
             answer(connection, { isError: true, content: [{ type: 'text', text: 'Re-read the changed window.' }], structuredContent: { refusal: { code: 'stale_revision', reason: 'changed' } } });
+          } else if (phase === 'session-ended-once' && !revived && request.name !== 'start_session') {
+            answer(connection, { isError: true, structuredContent: { refusal: { code: 'session_ended' } } });
+          } else if (phase === 'session-ended-once' && request.name === 'start_session') {
+            revived = true;
+            answer(connection, { structuredContent: { ok: true } });
           } else if (phase.startsWith('session-refusal:') && request.name === 'click') {
             answer(connection, { isError: true, content: [{ type: 'text', text: 'session has ended (fixture ownership text)' }], structuredContent: { refusal: { code: phase.split(':')[1] } } });
           } else answer(connection, { content: [], structuredContent: { ok: true } });

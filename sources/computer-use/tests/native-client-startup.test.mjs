@@ -93,3 +93,22 @@ test('only a structured session-ended refusal starts a fresh session; old input 
     if (code === 'session_ended') assert.match(result.structuredContent.hint, /fresh element tokens/);
   }
 });
+
+test('an ended session retries safe reads only, never mutation or old observation handles', async t => {
+  for (const [name, args, retry] of [
+    ['move_cursor', {}, false], ['bring_to_front', {}, false], ['launch_app', {}, false], ['kill_app', {}, false],
+    ['run_steps', { steps: [{ click: { pid: 44, window_id: 3 } }] }, false],
+    ['run_steps', { steps: [{ wait_for: { name: 'fixture' } }] }, false],
+    ['get_window_state', { since: 's123' }, false],
+    ['list_apps', {}, true],
+  ]) {
+    const { client, events } = await host(t, 'session-ended-once');
+    const result = await client.callTool(name, { ...args, session: 'owner' });
+    const expected = retry ? [name, 'start_session', name] : [name, 'start_session'];
+    await until(() => events.filter(value => value.type === 'call').length >= expected.length, 'received expected calls');
+    assert.deepEqual(events.filter(value => value.type === 'call').map(value => value.name), expected);
+    if (retry) assert.equal(result.structuredContent.ok, true);
+    else assert.equal(result.structuredContent.refusal.code, 'session_ended');
+    client.dispose();
+  }
+});

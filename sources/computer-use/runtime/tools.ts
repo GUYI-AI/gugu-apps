@@ -160,7 +160,14 @@ export function createComputerTools(input: {
         const forward = object(definition.schema.properties) && 'session' in definition.schema.properties ? { ...forwardArgs, session: lane } : forwardArgs
         const result = await input.cua.callTool(name, forward, { signal, lane, ...(caller.remainingMs ? { remainingMs: caller.remainingMs } : {}), timeoutMs: caller.preview ? 10_000 : tool.timeoutMs?.(args) ?? 60_000 })
         if (handle?.signal.aborted) return failure('revoked', String(handle.signal.reason))
-        if (staleRevision(result, name, forwardArgs) && pid !== undefined && windowId !== undefined && !signal?.aborted) {
+        const failedIndex = result.structuredContent?.failed_step
+        const refreshTarget = name === 'run_steps'
+          ? typeof failedIndex === 'number' && Number.isSafeInteger(failedIndex) && failedIndex >= 0
+            ? target.recoverableStepTargets?.[failedIndex] : undefined
+          : target
+        if (staleRevision(result, name, forwardArgs) && refreshTarget?.pid !== undefined
+          && refreshTarget.windowId !== undefined && !signal?.aborted) {
+          const { pid, windowId } = refreshTarget
           // A fresh read changes the plan, not the result of the old action.
           // Never reuse an element index or resend a batch that may have partially run.
           const readArgs = { pid, window_id: windowId, include_screenshot: false, session: lane }

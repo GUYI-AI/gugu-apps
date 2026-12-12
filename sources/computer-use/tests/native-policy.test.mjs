@@ -287,3 +287,27 @@ test('only individual supported actions accept a non-negative integer tree revis
   await tools.call('run_steps', { ...click, steps: [{ click: { ui_tree_revision: 0 } }], observe: true }, caller);
   assert.equal(calls[0].args.steps[0].click.ui_tree_revision, 0);
 });
+
+for (const ids of [[3, 4], [4, 4, 7], [3, undefined, 7]]) {
+  test(`failed batch step refreshes only its own authorized window: ${JSON.stringify(ids)}`, async () => {
+    const receipt = { ok: true, action: { delivery: 'background', effect: 'confirmed' } };
+    const calls = [];
+    const reports = [receipt, { ok: false, phase: 'action', code: 'stale_revision' }];
+    const { tools } = fixture({ cua: { async callTool(name, args) {
+      if (name === 'check_permissions') return { structuredContent: { accessibility: true, screen_recording: true } };
+      calls.push({ name, args });
+      if (name === 'run_steps') return { isError: true, structuredContent: { failed_step: 1, total: ids.length, executed: 2, steps: reports } };
+      return { structuredContent: { pid: args.pid, window_id: args.window_id, ui_tree_revision: 24 } };
+    } } });
+    const steps = ids.map(window_id => ({ click: window_id === undefined
+      ? { element_token: 'unresolved:1', ui_tree_revision: 23 }
+      : { pid: 44, window_id, ui_tree_revision: 23 } }));
+    const result = await tools.call('run_steps', { steps }, caller);
+    assert.equal(result.isError, true);
+    assert.deepEqual(result.structuredContent.steps, reports);
+    assert.equal(result.structuredContent.executed, 2);
+    assert.deepEqual(calls.map(call => [call.name, call.args.window_id]), ids[1] === undefined
+      ? [['run_steps', undefined]]
+      : [['run_steps', undefined], ['get_window_state', 4]]);
+  });
+}

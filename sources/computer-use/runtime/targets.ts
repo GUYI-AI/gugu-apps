@@ -63,14 +63,32 @@ export async function resolveCallTargets(input: {
     }
     return { pid: input.apps.pidOf(input.owner, args), windowId: input.apps.windowOf(input.owner, args) }
   }
-  const targets = input.name === 'run_steps'
-    ? await Promise.all(stepsOf(input.args).flatMap(step => step?.tool ? [targetOf(
-      ['target', 'pid', 'app', 'element_token'].some(key => step.args[key] !== undefined)
-        ? step.args : { ...input.args, ...step.args })] : []))
-    : [await targetOf(input.args)]
+  const batch = input.name === 'run_steps' ? stepsOf(input.args) : null
+  const hasOwnTarget = (args: Args) => ['target', 'pid', 'app', 'element_token'].some(key => args[key] !== undefined)
+  const stepTargets = batch ? await Promise.all(batch.map(step => step?.tool ? targetOf(
+    hasOwnTarget(step.args) ? step.args : { ...input.args, ...step.args },
+  ) : undefined)) : null
+  const targets = stepTargets ? stepTargets.filter((target): target is Target => target !== undefined) : [await targetOf(input.args)]
+  // The driver can change which window later steps inherit. Preserve the original
+  // indices and recover only from an exact step target, not a guess from a later step.
+  let canInheritBatchWindow = true
+  const recoverableStepTargets = batch?.map((step, index) => {
+    const args = step?.args
+    const target = stepTargets?.[index]
+    const exact = args && !args.app && !args.window && (typeof args.element_token === 'string'
+      || (record(args.target) && number(args.target.pid) && isWindowId(args.target.window_id))
+      || (number(args.pid) && isWindowId(args.window_id)))
+    const exactDefault = args && canInheritBatchWindow && !hasOwnTarget(args) && args.window === undefined && args.window_id === undefined
+      && !input.args.app && !input.args.window && number(input.args.pid) && isWindowId(input.args.window_id)
+    if (step && (step.checks.length || (args && (hasOwnTarget(args) || args.window !== undefined || args.window_id !== undefined)))) {
+      canInheritBatchWindow = false
+    }
+    return (exact || exactDefault) && target && number(target.pid) && isWindowId(target.windowId) ? target : undefined
+  })
   const first = targets[0]
   const app = first && targets.every(other => other.pid === first.pid) ? first : undefined
   return {
+    recoverableStepTargets,
     pid: app?.pid ?? (launching ? input.apps.pidOf(input.owner, { app: input.args.name ?? input.args.bundle_id }) : undefined),
     windowId: app && targets.every(other => other.windowId === app.windowId) ? app.windowId : undefined,
     targetPids: [...new Set(targets.flatMap(target => target.pid !== undefined ? [target.pid] : []))],

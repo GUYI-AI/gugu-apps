@@ -411,7 +411,7 @@ var READY_MS = 15e3;
 var LANE_IDLE_MS = 10 * 6e4;
 var SLOW_MS = 1e4;
 var RETURN_RESERVE_MS = 500;
-var INPUTS = /* @__PURE__ */ new Set(["click", "double_click", "right_click", "drag", "scroll", "type_text", "press_key", "hotkey", "set_value", "set_window_frame", "invoke_menu", "run_steps"]);
+var OBSERVE_AFTER = /* @__PURE__ */ new Set(["click", "double_click", "right_click", "drag", "scroll", "type_text", "press_key", "hotkey", "set_value", "set_window_frame", "invoke_menu", "run_steps"]);
 var START_FAILED = "\u7535\u8111\u63A7\u5236\u6CA1\u80FD\u542F\u52A8\uFF1A\u8BF7\u91CD\u542F Computer Use App\uFF1B\u8FD8\u4E0D\u884C\u5C31\u91CD\u65B0\u5B89\u88C5\u8FD9\u4E2A App";
 var CRASHED = "\u7535\u8111\u63A7\u5236\u610F\u5916\u505C\u4E86\uFF1A\u518D\u8C03\u4E00\u6B21\u4F1A\u81EA\u52A8\u91CD\u65B0\u542F\u52A8";
 var DISCONNECTED = "\u7535\u8111\u63A7\u5236\u7684\u8FDE\u63A5\u65AD\u4E86\uFF1A\u518D\u8C03\u4E00\u6B21\u4F1A\u81EA\u52A8\u91CD\u65B0\u8FDE\u4E0A";
@@ -859,7 +859,7 @@ function createCuaClient(options) {
         const revived = await send(key, "start_session", { session }, budgetOptions);
         options.log?.info({ tool: name, session, revived: revived?.isError !== true }, "cua session had ended; started it again");
         if (revived?.isError === true) return result;
-        if (INPUTS.has(name) || "element_token" in args || "since" in args || "capture_id" in args) {
+        if (name === "run_steps" || cuaMutates(name, args) || "element_token" in args || "since" in args || "capture_id" in args) {
           const message = "The Computer Use session reopened. Read the target window again for fresh element tokens before choosing the next action. This action was not replayed.";
           return {
             ...result,
@@ -870,7 +870,7 @@ function createCuaClient(options) {
         result = await send(key, name, args, budgetOptions);
       }
       if (result.isError === true && !(name === "get_window_state" && needsObservation.has(key) && transientObservationError(result))) return result;
-      if (result.isError !== true && INPUTS.has(name)) needsObservation.add(key);
+      if (result.isError !== true && OBSERVE_AFTER.has(name)) needsObservation.add(key);
       const state = name === "run_steps" ? batchObservation(result) : null;
       const batch = name === "run_steps" ? batchObservationArgs(result, args) : null;
       const subsequentRead = name === "get_window_state" && args.include_screenshot !== false && args.display_only !== true && args.screenshot_format !== "jpeg" && needsObservation.has(key);
@@ -1966,12 +1966,27 @@ async function resolveCallTargets(input) {
     }
     return { pid: input.apps.pidOf(input.owner, args), windowId: input.apps.windowOf(input.owner, args) };
   };
-  const targets = input.name === "run_steps" ? await Promise.all(stepsOf(input.args).flatMap((step) => step?.tool ? [targetOf(
-    ["target", "pid", "app", "element_token"].some((key) => step.args[key] !== void 0) ? step.args : { ...input.args, ...step.args }
-  )] : [])) : [await targetOf(input.args)];
+  const batch = input.name === "run_steps" ? stepsOf(input.args) : null;
+  const hasOwnTarget = (args) => ["target", "pid", "app", "element_token"].some((key) => args[key] !== void 0);
+  const stepTargets = batch ? await Promise.all(batch.map((step) => step?.tool ? targetOf(
+    hasOwnTarget(step.args) ? step.args : { ...input.args, ...step.args }
+  ) : void 0)) : null;
+  const targets = stepTargets ? stepTargets.filter((target) => target !== void 0) : [await targetOf(input.args)];
+  let canInheritBatchWindow = true;
+  const recoverableStepTargets = batch?.map((step, index) => {
+    const args = step?.args;
+    const target = stepTargets?.[index];
+    const exact = args && !args.app && !args.window && (typeof args.element_token === "string" || record3(args.target) && number3(args.target.pid) && isWindowId(args.target.window_id) || number3(args.pid) && isWindowId(args.window_id));
+    const exactDefault = args && canInheritBatchWindow && !hasOwnTarget(args) && args.window === void 0 && args.window_id === void 0 && !input.args.app && !input.args.window && number3(input.args.pid) && isWindowId(input.args.window_id);
+    if (step && (step.checks.length || args && (hasOwnTarget(args) || args.window !== void 0 || args.window_id !== void 0))) {
+      canInheritBatchWindow = false;
+    }
+    return (exact || exactDefault) && target && number3(target.pid) && isWindowId(target.windowId) ? target : void 0;
+  });
   const first = targets[0];
   const app = first && targets.every((other) => other.pid === first.pid) ? first : void 0;
   return {
+    recoverableStepTargets,
     pid: app?.pid ?? (launching ? input.apps.pidOf(input.owner, { app: input.args.name ?? input.args.bundle_id }) : void 0),
     windowId: app && targets.every((other) => other.windowId === app.windowId) ? app.windowId : void 0,
     targetPids: [...new Set(targets.flatMap((target) => target.pid !== void 0 ? [target.pid] : []))],
@@ -2103,8 +2118,11 @@ function createComputerTools(input) {
         const forward = object2(definition.schema.properties) && "session" in definition.schema.properties ? { ...forwardArgs, session: lane } : forwardArgs;
         const result = await input.cua.callTool(name, forward, { signal, lane, ...caller.remainingMs ? { remainingMs: caller.remainingMs } : {}, timeoutMs: caller.preview ? 1e4 : tool.timeoutMs?.(args) ?? 6e4 });
         if (handle?.signal.aborted) return failure("revoked", String(handle.signal.reason));
-        if (staleRevision(result, name, forwardArgs) && pid !== void 0 && windowId !== void 0 && !signal?.aborted) {
-          const readArgs = { pid, window_id: windowId, include_screenshot: false, session: lane };
+        const failedIndex = result.structuredContent?.failed_step;
+        const refreshTarget = name === "run_steps" ? typeof failedIndex === "number" && Number.isSafeInteger(failedIndex) && failedIndex >= 0 ? target.recoverableStepTargets?.[failedIndex] : void 0 : target;
+        if (staleRevision(result, name, forwardArgs) && refreshTarget?.pid !== void 0 && refreshTarget.windowId !== void 0 && !signal?.aborted) {
+          const { pid: pid2, windowId: windowId2 } = refreshTarget;
+          const readArgs = { pid: pid2, window_id: windowId2, include_screenshot: false, session: lane };
           try {
             const fresh = await input.cua.callTool("get_window_state", readArgs, {
               signal,
@@ -2113,7 +2131,7 @@ function createComputerTools(input) {
               ...caller.remainingMs ? { remainingMs: caller.remainingMs } : {}
             });
             const state = fresh.structuredContent;
-            if (!signal?.aborted && !fresh.isError && state?.pid === pid && state.window_id === windowId && typeof state.ui_tree_revision === "number") {
+            if (!signal?.aborted && !fresh.isError && state?.pid === pid2 && state.window_id === windowId2 && typeof state.ui_tree_revision === "number") {
               apps.learn(owner, state, readArgs);
               return {
                 ...result,
