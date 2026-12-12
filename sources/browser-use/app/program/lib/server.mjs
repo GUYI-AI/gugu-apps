@@ -18343,7 +18343,7 @@ function createBrowserUse({ playwright: playwright2, gugu, dataDir, settings, lo
       return refused("This Gugu version cannot lend a named tab to Browser Use. Update Gugu; without tab_id the tools act on the page you are on.");
     }
     if (params.name === "browser_close") return closePage(sessionId, meta2, tab);
-    const workspace = typeof meta2["gugu/workspace"] === "string" && meta2["gugu/workspace"] ? meta2["gugu/workspace"] : null;
+    const workspace = typeof meta2["gugu/workspaceRoot"] === "string" && meta2["gugu/workspaceRoot"] ? meta2["gugu/workspaceRoot"] : null;
     return gugu.withCall(meta2, async () => {
       const browser = await browserOf(sessionId, workspace, tab);
       try {
