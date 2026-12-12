@@ -36,20 +36,65 @@ class SentenceFilterTest(unittest.TestCase):
             ("Word. word. Word!", "Word. word. Word!"),
             ("", ""), (None, None),
         ]
+        self.check_rows(rows)
+
+    def test_ambiguous_boundaries_keep_distinct_sentences(self):
+        originals = [
+            "Dr. Li arrived. Prof. Li arrived.",
+            "Dr. Li left. Dr. Wu stayed.",
+            "请找 Dr. Li。请找 Dr. Wu。",
+            "今天找 Dr. Li。明天找 Dr. Li。",
+            "Use e.g. blue. Use e.g. red.",
+            "Ask J. Doe. Ask J. Wu.",
+            "The U.S. market rose. The U.S. market fell.",
+            '"Go!" said Amy. "Go!" said Bob.',
+            "“走！”他说。 “走！”她说。",
+            '"Go! Run!" said Amy. "Go! Run!" said Bob.',
+            "“走！快走！”他说。 “走！快走！”她说。",
+            "「答案。是。」他说。「答案。否。」她说。",
+            "I... agree. I... disagree.",
+            "I… agree. I… disagree.",
+            "等等……来了。等等……走了。",
+            "See https://a.co?q=one. See https://a.co?q=two.",
+            "See https://a.co/x!a. See https://a.co/x!b.",
+            "值为 3.14。值为 3.15。",
+            "The price is 2.75. The price is 2.85.",
+        ]
+        self.check_rows([(value, value) for value in originals])
+
+    def test_complete_repeats(self):
+        self.check_rows([
+            ("等等……等等……", "等等……"),
+            ("Wait… Wait…", "Wait…"),
+            ("Wait... Wait...", "Wait..."),
+            ("等…… 等…… 等……", "等……"),
+            ("「OK.」「OK.」", "「OK.」"),
+            ("“停……”“停……”", "“停……”"),
+            ("Wait… Wait…  ", "Wait…  "),
+            ("I'm here. I'm here.", "I'm here."),
+            ('"Ready." "Ready."', '"Ready."'),
+            ("Dr. Li left. Dr. Li left.", "Dr. Li left."),
+            ("See https://a.co?q=one. See https://a.co?q=one.", "See https://a.co?q=one."),
+            ("开始。OK! 开始。OK!", "开始。OK!"),
+        ])
+
+    def check_rows(self, rows):
         source, expected = map(list, zip(*rows))
-        for target in ("clean", None):
-            with self.subTest(target=target):
+        frame = pd.DataFrame({"id": range(len(rows)), "text": source, "meta": [f"row-{i}" for i in range(len(rows))]})
+        for target, replace in (("clean", False), ("clean", True), (None, False)):
+            with self.subTest(target=target, replace=replace):
                 storage = Mock()
-                original = pd.DataFrame({"id": range(len(rows)), "text": source})
+                original = frame.copy()
+                if replace:
+                    original["clean"] = "old"
                 storage.read.return_value = original
                 op = self.registry.op_obj_map[self.name]()
                 self.assertEqual(op.run(storage, "text", target), [target or "text"])
                 storage.write.assert_called_once()
                 result = storage.write.call_args.args[0]
-                self.assertEqual(result["id"].tolist(), list(range(len(rows))))
-                self.assertEqual(result[target or "text"].tolist(), expected)
-                if target:
-                    self.assertEqual(result["text"].tolist(), source)
+                wanted = frame.copy()
+                wanted[target or "text"] = expected
+                pd.testing.assert_frame_equal(result, wanted, check_exact=True)
 
 
 if __name__ == "__main__":
