@@ -23,6 +23,16 @@ body { margin: 0; }
 .pr .state.merged { color: var(--em-foreground-info); }
 .pr .state.closed { color: var(--em-foreground-destructive); }
 .pr .state.draft { color: var(--em-foreground-muted); }
+/* Five full-size actions need 382px. Both the spacer and a blocked merge's reason separate
+   the two groups. The empty flex line contributes two half-gaps to the fixed-height card. */
+@media (width < 382px) {
+  .pr:not(.tab) .title { -webkit-line-clamp: 1; }
+  .pr:not(.tab) .meta { display: none; }
+  .pr:not(.tab) .actions { flex-wrap: wrap; row-gap: var(--em-spacing-xs); }
+  .pr:not(.tab) .actions > :is(.spacer, .reason) { flex: 0 0 100%; height: 0; }
+  .pr:not(.tab) .actions > .spacer:is(:first-child, :last-child) { display: none; }
+  .pr:not(.tab) .actions > :is(.spacer, .reason) + button { margin-inline-start: auto; }
+}
 /* the diff and confirm dialogs */
 .dlg { margin: 0; padding: var(--em-spacing-lg); }
 .dlg .bar { display: flex; align-items: center; gap: var(--em-spacing-sm); }
