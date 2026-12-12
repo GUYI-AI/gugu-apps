@@ -14,7 +14,7 @@ assert.ok(appPath, 'Set DATAFLOW_TEST_APP_VUE to the patched upstream frontend/s
 const sfc = readFileSync(appPath, 'utf8');
 const script = sfc.match(/<script>([\s\S]*?)<\/script>/)[1]
   .replace(/^import .*$/gm, '').replace('export default', 'component =');
-function run(locale, response) {
+function run(locale, response, mount = false) {
   const env = { mapActions: () => ({}), useAppConfig: undefined, useTheme: undefined,
     // The client's language decides, not the browser engine's.
     navigator: { language: 'fr-FR' }, window: { gugu: { getContext: async () => ({ locale }) } } };
@@ -39,6 +39,20 @@ function run(locale, response) {
   // Old code has no catch and returns void. Let the test observe that without
   // reporting an asynchronous process-global unhandled error.
   const method = env.component.methods.getConfig;
+  if (mount) {
+    let context, pending;
+    env.window.gugu.onContextChanged = (listen) => {
+      context = listen;
+      return () => { context = undefined; };
+    };
+    state.getConfig = () => { pending = method.call(state); };
+    state.i18nInit = state.timerInit = state.clearTimer = () => {};
+    env.component.mounted.call(state);
+    return {
+      state, calls, result: pending, notify: (layout) => context?.({ layout }), settled: () => pending,
+      unmount: () => env.component.beforeUnmount.call(state), subscribed: () => Boolean(context),
+    };
+  }
   const result = method.call(state);
   return { state, calls, result: result ?? handled };
 }
@@ -64,6 +78,52 @@ try {
         'the notice gives the command with the path on this computer');
       assert.deepEqual(calls, ['preferences']);
     }
+  });
+  test('the retained market page retries only failed starts on a hidden-to-visible transition', async () => {
+    const retry = Promise.withResolvers();
+    let attempt = 0;
+    const env = run('en-US', () => {
+      if (++attempt === 1) throw new Error(processFailure.stderr.trim());
+      return retry.promise;
+    }, true);
+    await env.result;
+    assert.ok(env.state.startupFailure.command);
+    env.notify({ visible: true });
+    env.notify({ visible: true, width: 405 });
+    assert.equal(env.calls.length, 1);
+    env.notify({ visible: false });
+    env.notify(undefined);
+    env.notify({ visible: true });
+    assert.equal(env.state.startupFailure, null);
+    assert.equal(env.state.ready, false);
+    env.notify({ visible: false });
+    env.notify({ visible: true });
+    assert.equal(env.calls.length, 2, 'do not start a second request during initialization');
+    retry.resolve({ code: 200, data: {} });
+    await env.settled();
+    assert.equal(env.state.ready, true);
+    env.notify({ visible: false });
+    env.notify({ visible: true });
+    assert.equal(env.calls.length, 2, 'a working canvas keeps its state');
+    env.unmount();
+    assert.equal(env.subscribed(), false);
+  });
+  test('the hint returns when setup is still missing and the following reopen recovers', async () => {
+    let installed = false;
+    const env = run('zh-CN', () => {
+      if (!installed) throw new Error(processFailure.stderr.trim());
+      return { code: 200, data: {} };
+    }, true);
+    await env.result;
+    for (installed of [false, true]) {
+      env.notify({ visible: false });
+      env.notify({ visible: true });
+      await env.settled();
+      assert.equal(env.state.ready, installed);
+      assert.equal(Boolean(env.state.startupFailure?.command), !installed);
+    }
+    assert.equal(env.calls.length, 3);
+    env.unmount();
   });
   test('a different rejection is visible, not misdiagnosed or raw stderr', async () => {
     const { state, calls, result } = run('en-US', () => { throw new Error('Permission refused: PRIVATE-FIXTURE'); });

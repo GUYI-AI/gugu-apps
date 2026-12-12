@@ -1,5 +1,5 @@
 diff --git a/frontend/src/App.vue b/frontend/src/App.vue
-index 8fee5f8..0a1d500 100644
+index 8fee5f8..fad9974 100644
 --- a/frontend/src/App.vue
 +++ b/frontend/src/App.vue
 @@ -1,6 +1,16 @@
@@ -55,7 +55,7 @@ index 8fee5f8..0a1d500 100644
              timer: {
                  screenWidth: null
              }
-@@ -23,6 +57,11 @@ export default {
+@@ -23,6 +57,19 @@ export default {
          $route() { }
      },
      mounted() {
@@ -64,10 +64,18 @@ index 8fee5f8..0a1d500 100644
 +                ? { title: '正在启动 DataFlow', hint: '首次启动可能要几分钟' }
 +                : { title: 'Starting DataFlow', hint: 'The first launch may take a few minutes' }
 +        })
++        // The market keeps this page mounted when it closes. Only a failed launch needs another attempt.
++        let hidden = false
++        this.stopContext = window.gugu.onContextChanged(({ layout }) => {
++            if (!layout) return
++            const reopened = hidden && layout.visible
++            hidden = !layout.visible
++            if (reopened && this.startupFailure) this.getConfig()
++        })
          this.getConfig()
          this.i18nInit()
          this.timerInit()
-@@ -36,17 +75,20 @@ export default {
+@@ -36,17 +83,21 @@ export default {
          ...mapActions(useTheme, {
              reviseTheme: 'reviseTheme'
          }),
@@ -83,6 +91,7 @@ index 8fee5f8..0a1d500 100644
 -                }
 -            })
 +        async getConfig() {
++            this.startupFailure = null
 +            try {
 +                const deadline = Date.now() + 10 * 60_000
 +                let res
@@ -99,7 +108,17 @@ index 8fee5f8..0a1d500 100644
          },
          i18nInit() {
              this.reviseI18N(i18n)
-@@ -85,6 +127,57 @@ body {
+@@ -63,7 +114,8 @@ export default {
+             }
+         }
+     },
+-    beforeDestroy() {
++    beforeUnmount() {
++        this.stopContext()
+         this.clearTimer()
+     }
+ }
+@@ -85,6 +137,58 @@ body {
      overflow: hidden;
  }
  
@@ -149,6 +168,7 @@ index 8fee5f8..0a1d500 100644
 +.startup-notice code {
 +    display: block;
 +    margin-top: 8px;
++    padding: 8px 12px;
 +    font-family: ui-monospace, monospace;
 +    overflow-wrap: anywhere;
 +    user-select: all;
