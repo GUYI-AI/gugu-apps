@@ -61,10 +61,12 @@ test('put makes the board in the App data folder, names the caller, and remember
   assert.deepEqual(await readdir(path.join(dir, 'chats')), [CHAT])
 })
 
-test('a merge blocked by a PR ahead is an error to the agent and stays on the board', async () => {
+test('a merge blocked by a PR ahead is answered as REFUSED, not thrown, and stays on the board', async () => {
   await line.run({ chat: CHAT, task: '团队面板', action: 'put', pr: 'gugu#5134', title: 'panel' }, LANE)
   await line.run({ chat: CHAT, task: '团队面板', action: 'put', pr: 'gugu#5148', title: 'read tools' }, READER)
-  await assert.rejects(line.run({ chat: CHAT, task: '团队面板', action: 'set', pr: 'gugu#5148', status: 'merged' }, READER), /not set to merged: 1 PR ahead of it on the line is not merged: gugu#5134/)
+  const answer = await line.run({ chat: CHAT, task: '团队面板', action: 'set', pr: 'gugu#5148', status: 'merged' }, READER)
+  assert.match(answer, /^REFUSED\. gugu#5148 was not set to merged: 1 PR ahead of it on the line is not merged: gugu#5134/)
+  assert.match(answer, /BLOCKED: gugu#5148/)
   const task = Object.values(boardOf().tasks)[0]
   assert.equal(task.stop.pr, 'gugu#5148')
   assert.equal(task.stop.name, '团队只读工具')

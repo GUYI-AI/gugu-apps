@@ -24,7 +24,7 @@ Add `say` (one sentence on where the task stands, 120 characters at most) and `l
 ## Merging
 
 Merging happens in the terminal, as always. Afterwards set the PR to `merged` here. That is **refused** while a PR
-ahead of it on the line is not merged, and the answer names them. Then either merge those first, or, when the order
+ahead of it on the line is not merged: the answer starts with `REFUSED` and names them. It is not an App error. Then either merge those first, or, when the order
 on the line was wrong, `move` this PR ahead of them with the reason and `set` it again. The refusal is shown on the
 board until you do, so a PR left behind is seen at once.
 
