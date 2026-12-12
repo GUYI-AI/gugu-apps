@@ -60,6 +60,17 @@ export function createComputerTools(input: {
     if (!object(schema) || schema.type !== 'object' || !object(schema.properties)) throw new Error(`Invalid native tool schema: ${tool.cua}`)
     const properties = { ...schema.properties }
     delete properties.session
+    // The upgraded driver can opt into input while the OS session is locked.
+    // The App does not expose unverified input, even for a confirmed call.
+    delete properties.locked_input
+    if (input.platform === 'linux') {
+      // Linux retains the earlier driver; its tool schema has no revision.
+      delete properties.ui_tree_revision
+      delete properties.post_action_wait
+      delete properties.literal
+      delete properties.screenshot_format
+      delete properties.screenshot_quality
+    }
     if (tool.confirm) properties.confirmed = { type: 'boolean', description: 'Set true only after the person explicitly approved this foreground or destructive action through the agent’s existing conversation. This flag is not approval by the App.' }
     const required = Array.isArray(schema.required) ? schema.required.filter(key => key !== 'session' && (tool.cua !== 'get_window_state' || key !== 'window_id')) : []
     return [tool.cua, { tool, native, schema, public: { name: tool.cua, description: descriptionOf(tool, native), inputSchema: { ...schema, properties, required }, annotations: { readOnlyHint: tool.kind === 'look', destructiveHint: tool.cua === 'kill_app' } } }] as const

@@ -78,6 +78,7 @@ export function cuaEnvironment(input: { home: string; hostBundleId?: string; sou
     CUA_DRIVER_PERMISSION_MODE: 'standard',
     CUA_DRIVER_RS_TELEMETRY_ENABLED: 'false',
     CUA_DRIVER_RS_UPDATE_CHECK: 'false',
+    CUA_DRIVER_FAST_PATH: 'off',
     CUA_DRIVER_RS_HOME: input.home,
     ...(input.hostBundleId ? { CUA_DRIVER_HOST_BUNDLE_ID: input.hostBundleId } : {}),
   }
@@ -547,6 +548,10 @@ export function createCuaClient(options: {
       const session = typeof args.session === 'string' && args.session ? args.session : null
       const key = session ?? callOptions.lane ?? ''
       let result = await send(key, name, args, budgetOptions)
+      // Stale revision is a native no-delivery refusal, not a session failure.
+      // Return it unchanged so the caller can re-read and choose the next action.
+      const refusal = result.structuredContent?.refusal
+      if (result.isError === true && refusal && typeof refusal === 'object' && 'code' in refusal && refusal.code === 'stale_revision') return result
       if (session && sessionEnded(result)) {
         const revived = await send(key, 'start_session', { session }, budgetOptions)
         options.log?.info({ tool: name, session, revived: revived?.isError !== true }, 'cua session had ended; started it again')

@@ -42,7 +42,9 @@ if (mode === 'serve') {
           if (phase !== 'session' && !(phase === 'first-session' && owners++ === 0)) answer(connection, { session_begin: true });
         } else if (request.method === 'call') {
           event('call', { name: request.name });
-          answer(connection, { content: [], structuredContent: { ok: true } });
+          if (phase === 'stale-revision' && request.name === 'click') {
+            answer(connection, { isError: true, content: [{ type: 'text', text: 'Re-read the changed window.' }], structuredContent: { refusal: { code: 'stale_revision', reason: 'changed' } } });
+          } else answer(connection, { content: [], structuredContent: { ok: true } });
         }
       });
     });

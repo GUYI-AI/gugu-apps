@@ -446,6 +446,7 @@ function cuaEnvironment(input) {
     CUA_DRIVER_PERMISSION_MODE: "standard",
     CUA_DRIVER_RS_TELEMETRY_ENABLED: "false",
     CUA_DRIVER_RS_UPDATE_CHECK: "false",
+    CUA_DRIVER_FAST_PATH: "off",
     CUA_DRIVER_RS_HOME: input.home,
     ...input.hostBundleId ? { CUA_DRIVER_HOST_BUNDLE_ID: input.hostBundleId } : {}
   };
@@ -838,6 +839,8 @@ function createCuaClient(options) {
       const session = typeof args.session === "string" && args.session ? args.session : null;
       const key = session ?? callOptions.lane ?? "";
       let result = await send(key, name, args, budgetOptions);
+      const refusal2 = result.structuredContent?.refusal;
+      if (result.isError === true && refusal2 && typeof refusal2 === "object" && "code" in refusal2 && refusal2.code === "stale_revision") return result;
       if (session && sessionEnded(result)) {
         const revived = await send(key, "start_session", { session }, budgetOptions);
         options.log?.info({ tool: name, session, revived: revived?.isError !== true }, "cua session had ended; started it again");
@@ -1161,6 +1164,7 @@ function refusal(tool, args, self, inherited = {}) {
     if (self.names.has(lower(args[key]))) return "That is \u5495\u5495 itself: \u5495\u5495 does not let an agent operate its own windows.";
   }
   if (!INPUT_TOOLS.has(tool)) return null;
+  if (args.locked_input === true) return "The App does not send input to a locked system session.";
   if (isDesktop(args)) return "Desktop-wide input moves the person's real pointer / acts on whatever they are using: \u5495\u5495 refuses it. Target one window (pid and window_id, or an element_token).";
   if (tool === "move_cursor") return null;
   const hasWindow = pid !== void 0 || typeof args.element_token === "string" || (inherited.app ?? str(args, "app")) !== "";
@@ -1557,7 +1561,7 @@ async function regular(file) {
 }
 function environment(home) {
   const names = ["PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "SystemRoot", "windir", "USERPROFILE", "TEMP", "TMP", "DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XDG_SESSION_TYPE", "DBUS_SESSION_BUS_ADDRESS"];
-  return { ...Object.fromEntries(names.filter((key) => process.env[key] !== void 0).map((key) => [key, process.env[key]])), CUA_DRIVER_EMBEDDED: "1", CUA_DRIVER_RS_TELEMETRY_ENABLED: "false", CUA_DRIVER_RS_UPDATE_CHECK: "false", CUA_DRIVER_RS_HOME: home };
+  return { ...Object.fromEntries(names.filter((key) => process.env[key] !== void 0).map((key) => [key, process.env[key]])), CUA_DRIVER_EMBEDDED: "1", CUA_DRIVER_RS_TELEMETRY_ENABLED: "false", CUA_DRIVER_RS_UPDATE_CHECK: "false", CUA_DRIVER_FAST_PATH: "off", CUA_DRIVER_RS_HOME: home };
 }
 async function verifyExecutable(file, release, dataDir, signal) {
   if (release.platform === "darwin") await execute("/usr/bin/codesign", ["--verify", "--strict", file], { signal, timeout: 15e3 });
@@ -1921,6 +1925,14 @@ function createComputerTools(input) {
     if (!object2(schema) || schema.type !== "object" || !object2(schema.properties)) throw new Error(`Invalid native tool schema: ${tool.cua}`);
     const properties = { ...schema.properties };
     delete properties.session;
+    delete properties.locked_input;
+    if (input.platform === "linux") {
+      delete properties.ui_tree_revision;
+      delete properties.post_action_wait;
+      delete properties.literal;
+      delete properties.screenshot_format;
+      delete properties.screenshot_quality;
+    }
     if (tool.confirm) properties.confirmed = { type: "boolean", description: "Set true only after the person explicitly approved this foreground or destructive action through the agent\u2019s existing conversation. This flag is not approval by the App." };
     const required = Array.isArray(schema.required) ? schema.required.filter((key) => key !== "session" && (tool.cua !== "get_window_state" || key !== "window_id")) : [];
     return [tool.cua, { tool, native, schema, public: { name: tool.cua, description: descriptionOf(tool, native), inputSchema: { ...schema, properties, required }, annotations: { readOnlyHint: tool.kind === "look", destructiveHint: tool.cua === "kill_app" } } }];

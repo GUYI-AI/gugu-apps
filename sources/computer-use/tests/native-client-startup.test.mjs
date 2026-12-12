@@ -71,3 +71,12 @@ test('retiring one initializing owner preserves another live owner and its daemo
   assert.equal(children[0].child.exitCode, null, 'another live owner retains the daemon');
   assert.equal((await client.callTool('list_apps', {}, { lane: 'b' })).structuredContent.ok, true);
 });
+
+test('stale tree revision is returned without reviving the session or replaying input', async t => {
+  const { client, events } = await host(t, 'stale-revision');
+  const result = await client.callTool('click', { pid: 44, window_id: 3, session: 'owner', ui_tree_revision: 23 }, { lane: 'owner' });
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.refusal.code, 'stale_revision');
+  await until(() => events.some(value => value.type === 'call'), 'fixture received the original action');
+  assert.deepEqual(events.filter(value => value.type === 'call').map(value => value.name), ['click']);
+});

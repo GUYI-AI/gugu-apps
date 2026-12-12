@@ -81,7 +81,7 @@ describe('environment', () => {
     expect(cuaEnvironment({ home: '/gugu', source: {} })).not.toHaveProperty('CUA_LOG')
     expect(cuaEnvironment({ home: '/gugu', source: { CUA_LOG: 'cua_driver_core::tool=info' } }).CUA_LOG).toBe('cua_driver_core::tool=info')
   })
-  it('supplies only system variables and embedded/standard driver settings, disables telemetry/updates and isolates its data directory', () => {
+  it('supplies only system variables and embedded/standard driver settings, disables telemetry, updates and fast path and isolates its data directory', () => {
     const env = cuaEnvironment({ home: '/gugu/cua-driver', hostBundleId: 'com.gugu.app', source: { PATH: '/bin', HOME: '/Users/a', OPENAI_API_KEY: 'sk-secret', GUGU_SUPABASE_ANON_KEY: 'x', CUA_DRIVER_PERCEPTION_CATALOG: '/agpl' } })
     expect(env).toEqual({
       PATH: '/bin',
@@ -90,6 +90,7 @@ describe('environment', () => {
       CUA_DRIVER_PERMISSION_MODE: 'standard',
       CUA_DRIVER_RS_TELEMETRY_ENABLED: 'false',
       CUA_DRIVER_RS_UPDATE_CHECK: 'false',
+      CUA_DRIVER_FAST_PATH: 'off',
       CUA_DRIVER_RS_HOME: '/gugu/cua-driver',
       CUA_DRIVER_HOST_BUNDLE_ID: 'com.gugu.app',
     })

@@ -61,10 +61,10 @@ test('dispose aborts in-flight work and refuses later work; pausing one target l
   const final = shown; control.stop(); control.resume(); assert.equal(shown, final, 'late page commands cannot resurrect a disposed control');
   assert(control.stoppedFor(44));
 });
-test('the native environment keeps system variables and disables telemetry and updates', () => {
-  const value = cuaEnvironment({ home: '/app-data/driver', source: { PATH: '/bin', HOME: '/person', OPENAI_API_KEY: 'secret', GUGU_MCP_TOKEN: 'secret' } });
+test('the native environment keeps system variables and disables telemetry, updates and fast path', () => {
+  const value = cuaEnvironment({ home: '/app-data/driver', source: { PATH: '/bin', HOME: '/person', OPENAI_API_KEY: 'secret', GUGU_MCP_TOKEN: 'secret', CUA_DRIVER_FAST_PATH: 'on' } });
   assert.equal(value.CUA_DRIVER_RS_HOME, '/app-data/driver'); assert.equal(value.CUA_DRIVER_RS_UPDATE_CHECK, 'false');
-  assert.equal(value.CUA_DRIVER_RS_TELEMETRY_ENABLED, 'false'); assert.equal(value.OPENAI_API_KEY, undefined); assert.equal(value.GUGU_MCP_TOKEN, undefined);
+  assert.equal(value.CUA_DRIVER_RS_TELEMETRY_ENABLED, 'false'); assert.equal(value.CUA_DRIVER_FAST_PATH, 'off'); assert.equal(value.OPENAI_API_KEY, undefined); assert.equal(value.GUGU_MCP_TOKEN, undefined);
 });
 
 test('both batch step forms require explicit approval for foreground fallback', async () => {
@@ -181,4 +181,24 @@ test('a Gugu started over SSH uses its own account screen, never another user', 
   assert.deepEqual(linuxScreen({}, { uid: 7, fs: files({ '/tmp/.X11-unix/X0': socket(1), '/run/user/7/wayland-0': socket(7) }) }),
     { WAYLAND_DISPLAY: 'wayland-0', XDG_RUNTIME_DIR: '/run/user/7' });
   assert.deepEqual(linuxScreen({}, { uid: 7, fs: files({ '/tmp/.X11-unix/X0': socket(1) }) }), {});
+});
+
+test('locked system input is not exposed or forwarded, including within a batch', async () => {
+  const specs = TOOLS.map(tool => ({ name: tool.cua, input_schema: {
+    type: 'object', properties: { pid: { type: 'integer' }, locked_input: { type: 'boolean' }, ui_tree_revision: { type: 'integer' } },
+  } }));
+  const { tools, calls } = fixture({ specs });
+  const type = tools.list().find(tool => tool.name === 'type_text');
+  assert.equal(type.inputSchema.properties.locked_input, undefined);
+  assert.equal(type.inputSchema.properties.ui_tree_revision.type, 'integer');
+  for (const [name, args] of [
+    ['type_text', { pid: 44, window_id: 3, text: 'test', locked_input: true }],
+    ['run_steps', { steps: [{ type_text: { pid: 44, window_id: 3, text: 'test', locked_input: true } }] }],
+    ['run_steps', { steps: [{ tool: 'press_key', args: { pid: 44, window_id: 3, key: 'Return', locked_input: true } }] }],
+  ]) {
+    assert.equal((await tools.call(name, { ...args, confirmed: true }, caller)).structuredContent.code, 'invalid_args');
+  }
+  assert.equal(calls.length, 0);
+  await tools.call('type_text', { pid: 44, window_id: 3, text: 'test', ui_tree_revision: 1_789_876_543_210_000 }, caller);
+  assert.equal(calls[0].args.ui_tree_revision, 1_789_876_543_210_000);
 });

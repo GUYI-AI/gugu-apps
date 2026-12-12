@@ -132,6 +132,7 @@ function refusal(tool: string, args: Args, self: SelfApp, inherited: { pid?: num
     if (self.names.has(lower(args[key]))) return 'That is 咕咕 itself: 咕咕 does not let an agent operate its own windows.'
   }
   if (!INPUT_TOOLS.has(tool)) return null
+  if (args.locked_input === true) return 'The App does not send input to a locked system session.'
   if (isDesktop(args)) return 'Desktop-wide input moves the person\'s real pointer / acts on whatever they are using: 咕咕 refuses it. Target one window (pid and window_id, or an element_token).'
   if (tool === 'move_cursor') return null
   const hasWindow = pid !== undefined || typeof args.element_token === 'string' || (inherited.app ?? str(args, 'app')) !== ''

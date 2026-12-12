@@ -155,7 +155,7 @@ async function regular(file) {
 }
 function environment(home) {
   const names = ['PATH', 'HOME', 'USER', 'LOGNAME', 'TMPDIR', 'SystemRoot', 'windir', 'USERPROFILE', 'TEMP', 'TMP', 'DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'XDG_SESSION_TYPE', 'DBUS_SESSION_BUS_ADDRESS'];
-  return { ...Object.fromEntries(names.filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]])), CUA_DRIVER_EMBEDDED: '1', CUA_DRIVER_RS_TELEMETRY_ENABLED: 'false', CUA_DRIVER_RS_UPDATE_CHECK: 'false', CUA_DRIVER_RS_HOME: home };
+  return { ...Object.fromEntries(names.filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]])), CUA_DRIVER_EMBEDDED: '1', CUA_DRIVER_RS_TELEMETRY_ENABLED: 'false', CUA_DRIVER_RS_UPDATE_CHECK: 'false', CUA_DRIVER_FAST_PATH: 'off', CUA_DRIVER_RS_HOME: home };
 }
 async function verifyExecutable(file, release, dataDir, signal) {
   if (release.platform === 'darwin') await execute('/usr/bin/codesign', ['--verify', '--strict', file], { signal, timeout: 15_000 });
