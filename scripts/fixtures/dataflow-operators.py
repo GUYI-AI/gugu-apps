@@ -119,6 +119,43 @@ class SentenceFilterTest(unittest.TestCase):
             ("Select item A.  Select item A.  Select item A.", "Select item A."),
         ])
 
+    def test_adjacent_units_leave_a_different_tail(self):
+        rows = [
+            ("", "Hello Bob.", " ", " Goodbye!"),
+            ("Come here. ", "We met Kim.", " ", " We all left."),
+            ("This morning we met. ", "I like Bob.", " ", " She likes Kim."),
+            ("", "请查 https://example.org/a?q=test。", "", "完。"),
+            ("请准备。", "查 https://a.co/a?b=1#x。", "", "结束。"),
+            ("", "请看 https://a.co/帮助！", "", ""),
+            ("", "查看 www.example.org！", "", ""),
+            ("", "访问 https://a.co/p!q?item=x！", "", ""),
+            ("", "Read https://example.org/a?q=x!a.", " ", " Continue!"),
+            ("", "Pick B.", " ", " That is all."),
+            ("", "Really…", " ", " Yes!"),
+            ("前言。", "All clear.", " ", "后记。"),
+            ("", "她说：“出发！”", "", "他同意了。"),
+            ("", "“Ready? Yes!”", " ", " Thank you."),
+        ]
+        self.check_rows([(prefix + unit + sep + unit + tail, prefix + unit + tail)
+                         for prefix, unit, sep, tail in rows])
+
+    def test_incomplete_copies_are_not_repeats(self):
+        distinct = [
+            "打开 https://example.org/第一！甲。打开 https://example.org/第一！乙。",
+            "看 https://a.co/甲！看 https://a.co/甲！乙。",
+            "Read Chap. 1. Read Chap. 2.",
+            "No. No. 5 was sold.",
+            "Dr. Dr. Li",
+            "Try 3. Try 3.14.",
+            "Wait… Wait… maybe.",
+            '“Go!” “Go!” said Bob.',
+            "What? What?!",
+            "“出发！出发！”",
+            "“明白了！”甲说。“明白了！”乙说。",
+            "她说“停！她说“停！再来",
+        ]
+        self.check_rows([(value, value) for value in distinct])
+
     def check_rows(self, rows):
         source, expected = map(list, zip(*rows))
         frame = pd.DataFrame({"id": range(len(rows)), "text": source, "meta": [f"row-{i}" for i in range(len(rows))]})

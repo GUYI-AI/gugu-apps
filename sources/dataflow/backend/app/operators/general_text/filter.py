@@ -13,59 +13,96 @@ _END = re.compile(
     r"""|(?P<quote>“[^“”\r\n]*”|‘[^‘’\r\n]*’|「[^「」\r\n]*」|『[^『』\r\n]*』|"[^"\r\n]*"|(?<!\w)'[^'\r\n]*'(?!\w))"""
     r"""|(?P<unclosed>[“‘「『]|(?<!\w)["'](?=\S))[^\r\n]*"""
     r"|(?P<word>(?<![a-z])[a-z]{1,5})\.(?=[^\S\r\n])"
+    r"|(?P<ellipsis>…+|\.{2,})"
     r"""|(?P<stop>[。！？!?]+|(?<!\.)\.(?!\.))(?P<close>["'”’」』】）》)\]]*)"""
     r"|(?=\r|(?<!\r)\n)|\Z",
     re.IGNORECASE,
 )
 _ABBREVIATIONS = frozenset("mr mrs ms mx dr prof rev sr jr st gen col lt capt dept fig vol vs etc inc ltd ave".split())
 _SPACES = re.compile(r"[^\S\r\n]*")
-_REPEAT = re.compile(r"(?P<unit>\S.*?(?:\.(?=\s)|。|…))(?:\s*(?P=unit))+")
+_URL_PUNCTUATION = re.compile(r"[。！？]+")
 
 
-def _sentence_ends(text):
-    first = _SPACES.match(text).end()
+def _stops(text):
     for mark in _END.finditer(text):
         if mark["unclosed"]:
             continue
         end = mark.end()
-        word = mark["word"]
-        if word:
-            # Short words inside a phrase can be unlisted abbreviations. A short
-            # standalone sentence such as "One." still gets its own boundary.
-            following = _SPACES.match(text, end).end()
-            word_lower = word.lower()
-            if len(word) == 1 or word_lower in _ABBREVIATIONS or not any(c in "aeiouy" for c in word_lower):
+        if mark["url"]:
+            # A full-width stop may be part of the path. Inside the token only
+            # an exact repeat can confirm it, never a shared prefix alone.
+            for stop in _URL_PUNCTUATION.finditer(text, mark.start(), end):
+                if stop.end() < end:
+                    yield mark, stop.end()
+            if text[end - 1] not in ".!?。！？":
                 continue
-            if following < len(text) and (text[following].isdigit() or text[following].islower()):
-                continue
-            if mark.start() > first and word[0].isupper():
-                continue
-        if mark["url"] and text[end - 1] not in ".!?。！？":
-            continue
         if mark["quote"] and text[end - 2] not in ".!?。！？…":
             continue
-        if mark["quote"] or mark["close"]:
-            # A speech tag still belongs to the quote. Only separate adjacent quotations.
-            following = _SPACES.match(text, end).end()
-            if following < len(text) and text[following] not in "\"'“‘「『\r\n":
-                continue
-        elif mark["stop"] and mark["stop"].isascii() and end < len(text) and not text[end].isspace():
+        if mark["stop"] and mark["stop"].isascii() and not mark["close"] and end < len(text) and not text[end].isspace():
             continue
-        first = _SPACES.match(text, end).end()
-        yield end
+        yield mark, end
 
 
-def _collapse_repeated_utterance(part):
-    # A title or ellipsis may also end an utterance. Never discard a shared prefix:
-    # the same complete unit must account for the entire span, including the last word.
-    content = part.strip()
-    if not content.endswith(("…", ".", "。")):
-        return part
-    repeated = _REPEAT.fullmatch(content)
-    if not repeated:
-        return part
-    start = len(part) - len(part.lstrip())
-    return part[:start] + repeated["unit"] + part[start + len(content):]
+def _boundary(mark, first, end):
+    text = mark.string
+    if mark["ellipsis"] or end < mark.end():
+        return False
+    following = _SPACES.match(text, end).end()
+    if mark["quote"] or mark["close"]:
+        # A speech tag still belongs to the quote.
+        return following == len(text) or text[following] in "\"'“‘「『\r\n"
+    word = mark["word"]
+    if not word:
+        return True
+    # Short words inside a phrase can be unlisted abbreviations.
+    lower = word.lower()
+    if len(word) == 1 or lower in _ABBREVIATIONS or not any(c in "aeiouy" for c in lower):
+        return False
+    if following < len(text) and (text[following].isdigit() or text[following].islower()):
+        return False
+    return mark.start() == first or not word[0].isupper()
+
+
+def _repeat_end(mark, first, end):
+    # Match complete copies from a sentence start, including their punctuation.
+    # The text after the last copy is still needed to disambiguate its stop.
+    text = mark.string
+    size = end - first
+    last = end
+    while size > 0:
+        pos = _SPACES.match(text, last).end()
+        if pos + size > len(text) or text[pos] != text[first] or not text.startswith(text[first:end], pos):
+            break
+        last = pos + size
+
+    if last == end or last == len(text):
+        return last
+    if not text[last].isspace():
+        # A longer stop, a decimal, or a continuation of a URL is not a match.
+        if text[last] in ".!?。！？…" or (mark["url"] and text[end - 1] in "！？"):
+            return end
+        if text[end - 1] in ".!?" and not "\u3400" <= text[last] <= "\u9fff":
+            return end
+    following = _SPACES.match(text, last).end()
+    if following < len(text) and (mark["word"] or mark["ellipsis"] or mark["quote"]):
+        if text[following].isdigit() or text[following].islower():
+            return end
+        if mark["word"] and mark.start() == first and mark["word"].lower() in _ABBREVIATIONS:
+            return end
+    return last
+
+
+def _sentences(text):
+    start = 0
+    first = _SPACES.match(text).end()
+    for mark, end in _stops(text):
+        if end <= start:
+            continue
+        last = _repeat_end(mark, first, end)
+        if last > end or _boundary(mark, first, end):
+            yield text[start:end]
+            start = last
+            first = _SPACES.match(text, start).end()
 
 
 def unique_sentences(text):
@@ -73,10 +110,7 @@ def unique_sentences(text):
         return text
     seen = set()
     kept = []
-    start = 0
-    for end in _sentence_ends(text):
-        part = _collapse_repeated_utterance(text[start:end])
-        start = end
+    for part in _sentences(text):
         key = part.strip()
         if not key or key not in seen:
             kept.append(part)
