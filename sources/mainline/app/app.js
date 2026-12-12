@@ -54,9 +54,9 @@ async function remind(agent, names, button) {
 const mention = (agent, fallback) =>
   g.dispatch(`@[${nameOf(agent, fallback)}](aid:${agent.replace(/^user:/, '')}) `, { draft: true, to: { chat: ctx.chat.id } })
     .catch((error) => note(`没放进输入框：${error.message}`))
-// Icon buttons beside an agent's name: the bell asks it to update its line now, the @ puts a mention of it in the composer.
+// Icon buttons beside an agent's name: the bell asks it to update its line now, the speech bubble puts an @ of it in the composer.
 const icon = (name) => h('gugu-icon', { name })
-const atButton = (agent, fallback) => h('button', { 'aria-label': `@ ${nameOf(agent, fallback)}`, title: '把 @ 放进输入框', onclick: () => mention(agent, fallback) }, icon('at-sign'))
+const atButton = (agent, fallback) => h('button', { 'aria-label': `@ ${nameOf(agent, fallback)}`, title: '在输入框里 @ 它', onclick: () => mention(agent, fallback) }, icon('message-square'))
 const buttons = (agent, fallback, names, primary) => { // primary: its update is long overdue, the bell takes the stale colour
   const done = ui.reminded.has(agent)
   return [
