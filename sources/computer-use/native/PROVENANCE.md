@@ -10,7 +10,7 @@ Migrated from OpenDCAI/gugu commit `1f8cd5f3a81df091d25a81f6838f186c33504a95`:
 - `apps/desktop/native/cua-driver/`: maintained macOS source patch, provenance, MIT license and third-party notices.
 - `scripts/build-cua-driver-patched-macos.mjs`: reproducible maintained-driver build procedure.
 
-The driver remains cua-driver 0.36.0, with macOS maintained revision 0.36.0-gugu.1. Windows retains the original 0.36.0 release. Do not silently substitute an unpatched macOS driver or enable native telemetry/updates.
+The macOS App pins the [0.73.7-gugu.1 universal release](https://github.com/GUYI-AI/cua/releases/tag/gugu/0.73.7-gugu.1), built from maintenance commit `904c0eac09016b17ad2f899ee463c8a5bcf7a504` on upstream `fb3fb6b9a05ac64c9a3775e226814aab2718a0c9`. The Darwin tool schema is captured from that exact executable; Windows and Linux retain the original 0.36.0 release and previous schema. The earlier source maintenance patches remain paired with their own metadata; the published archive, not an App-side intermediate patch, determines the App pin. Do not substitute an unpatched macOS driver or enable native telemetry, updates or fast path.
 
 The native layer is now connected to the App-owned 0.5.0 command manifest through Gugu API 36. This worktree is not a published or installed market release. Shared projection, generic surfaces and program revocation come from the #1607 foundation; App installation acceptance precedes host removal. Tools that need a person return immediately with the blocker; the agent uses its existing conversation or AskUserQuestion. No additional human-request/wait interface is introduced. The old native-host implementation is removed from the client once the App is connected; it is not a fallback for the migrated App.
 

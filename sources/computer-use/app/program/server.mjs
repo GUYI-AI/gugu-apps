@@ -5,14 +5,15 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { startComputerStdio, createProgramNative, createProtectedHost, createComputerSurfaceView } from "./program-core.mjs";
-import { createComputerControl } from "./native-runtime.mjs";
+import { createComputerControl, DRIVER_RELEASES } from "./native-runtime.mjs";
 try {
   const dataDir = process.env.GUGU_EXTENSION_DATA_DIR;
   if (process.env.GUGU_EXTENSION_ID !== "computer-use" || !path.isAbsolute(dataDir ?? "")) throw new Error("The host must supply the Computer Use App identity and data directory.");
   const bundle = path.dirname(fileURLToPath(import.meta.url));
   const manifest = JSON.parse(await readFile(path.join(bundle, "..", "manifest.json"), "utf8"));
-  const document = JSON.parse(await readFile(path.join(bundle, "tool-specs.json"), "utf8"));
-  if (document.version !== "0.36.0" || !Array.isArray(document.tools)) throw new Error("The bundled Computer Use tool documentation is invalid.");
+  const document = JSON.parse(await readFile(path.join(bundle, process.platform === "darwin" ? "tool-specs-darwin.json" : "tool-specs.json"), "utf8"));
+  const release = DRIVER_RELEASES[`${process.platform}-${process.arch}`];
+  if (!release || document.version !== release.version || process.platform === "darwin" && document.revision !== release.revision || !Array.isArray(document.tools)) throw new Error("The bundled Computer Use tool documentation is invalid.");
   const log = { info(fields, message) {
     process.stderr.write(JSON.stringify({ message, fields }) + "\n");
   }, warn(fields, message) {

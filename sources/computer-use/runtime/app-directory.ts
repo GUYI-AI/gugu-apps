@@ -1,3 +1,4 @@
+import { isWindowId, type WindowId } from './types'
 // Migrated from computer.ts: per-owner snapshot and window identity tracking.
 import { str, type Args } from './types'
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -10,8 +11,8 @@ export function createAppDirectory() {
   const titles = new Map<number, string>()
   const fileNames = new Map<number, string>()
   const listed = new Map<number, string>()
-  const snapshots = new Map<string, { pid: number; windowId?: number }>()
-  const current = new Map<string, { pid: number; windowId: number }>()
+  const snapshots = new Map<string, { pid: number; windowId?: WindowId }>()
+  const current = new Map<string, { pid: number; windowId: WindowId }>()
   const appPids = new Map<string, number>()
   const askedWindows = new Set<number>()
   const askedDescription = new Set<number>()
@@ -35,20 +36,20 @@ export function createAppDirectory() {
       const snapshot = token.includes(':') ? token.slice(0, token.lastIndexOf(':')) : ''
       return snapshot ? snapshots.get(`${session}|${snapshot}`)?.pid : appPids.get(`${session}|${lower(args.app)}`)
     },
-    windowOf(session: string, args: Args): number | undefined {
+    windowOf(session: string, args: Args): WindowId | undefined {
       const target = isRecord(args.target) ? args.target : args
-      if (isNum(target.window_id)) return target.window_id
+      if (isWindowId(target.window_id)) return target.window_id
       const token = typeof args.element_token === 'string' ? args.element_token : ''
       const snapshot = token.includes(':') ? token.slice(0, token.lastIndexOf(':')) : ''
       const known = snapshots.get(`${session}|${snapshot}`)
       return known && (targetPid(args) === undefined || targetPid(args) === known.pid) ? known.windowId : undefined
     },
-    currentWindowOf(owner: string, pid: unknown): number | undefined {
+    currentWindowOf(owner: string, pid: unknown): WindowId | undefined {
       const window = current.get(owner)
       return window && window.pid === pid ? window.windowId : undefined
     },
-    rememberCurrentWindow(owner: string, pid: number, windowId: number) {
-      if (Number.isSafeInteger(pid) && pid > 0 && Number.isSafeInteger(windowId) && windowId > 0) current.set(owner, { pid, windowId })
+    rememberCurrentWindow(owner: string, pid: number, windowId: WindowId) {
+      if (Number.isSafeInteger(pid) && pid > 0 && isWindowId(windowId)) current.set(owner, { pid, windowId })
     },
     clearCurrentWindows: () => current.clear(),
     nameOf: (pid: number) => described.get(pid) ?? windowNames.get(pid) ?? titles.get(pid) ?? fileNames.get(pid) ?? listed.get(pid),
@@ -63,7 +64,7 @@ export function createAppDirectory() {
       if (!isRecord(data)) return
       const pid = isNum(data.pid) ? data.pid : targetPid(args)
       const target = isRecord(args.target) ? args.target : args
-      const windowId = isNum(data.window_id) ? data.window_id : isNum(target.window_id) ? target.window_id : undefined
+      const windowId = isWindowId(data.window_id) ? data.window_id : isWindowId(target.window_id) ? target.window_id : undefined
       if (pid !== undefined && typeof data.snapshot_id === 'string') snapshots.set(`${session}|${data.snapshot_id}`, { pid, ...(windowId !== undefined ? { windowId } : {}) })
       const remember = (entry: unknown, aliases: unknown[] = []) => {
         if (!isRecord(entry) || !isNum(entry.pid) || entry.pid <= 0) return

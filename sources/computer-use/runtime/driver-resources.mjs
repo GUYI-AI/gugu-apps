@@ -13,11 +13,16 @@ const MAX_NATIVE = 256 * 1024 * 1024;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const active = new Map();
 
-// The first migration retains these immutable upstream/maintained source bytes.
-// Publishing the App's own immutable assets is a separate release operation.
+// Both macOS architectures share one signed, checksum-pinned universal archive.
+const MAC_RELEASE = {
+  platform: 'darwin', version: '0.73.7', revision: '0.73.7-gugu.1',
+  format: 'tar.gz', member: 'cua-driver',
+  sha256: '92a62a393bf6d6206317dec4b336c88370bd2a3c00aec9533e1f3ba42f05f659',
+  url: 'https://github.com/GUYI-AI/cua/releases/download/gugu/0.73.7-gugu.1/cua-driver-rs-0.73.7-gugu.1-darwin-universal-binary.tar.gz',
+};
 export const DRIVER_RELEASES = Object.freeze({
-  'darwin-arm64': { platform: 'darwin', arch: 'arm64', version: '0.36.0', revision: '0.36.0-gugu.2', format: 'tar.gz', member: 'cua-driver', sha256: '6b513935bdd6f7972e1a51485bf2b1243d559763c64606d096b686a93ebea312', url: 'https://github.com/GUYI-AI/cua/releases/download/cua-driver-rs-v0.36.0-gugu.2/cua-driver-rs-0.36.0-gugu.2-darwin-universal-binary.tar.gz' },
-  'darwin-x64': { platform: 'darwin', arch: 'x64', version: '0.36.0', revision: '0.36.0-gugu.2', format: 'tar.gz', member: 'cua-driver', sha256: '6b513935bdd6f7972e1a51485bf2b1243d559763c64606d096b686a93ebea312', url: 'https://github.com/GUYI-AI/cua/releases/download/cua-driver-rs-v0.36.0-gugu.2/cua-driver-rs-0.36.0-gugu.2-darwin-universal-binary.tar.gz' },
+  'darwin-arm64': { ...MAC_RELEASE, arch: 'arm64' },
+  'darwin-x64': { ...MAC_RELEASE, arch: 'x64' },
   'win32-x64': { platform: 'win32', arch: 'x64', version: '0.36.0', revision: '0.36.0', format: 'zip', member: 'cua-driver.exe', sha256: 'f8c47024b626f4e0e70f8428d2998df39e4879110c5722a29d5fd03e367353ad', url: 'https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.36.0/cua-driver-rs-0.36.0-windows-x86_64-binary.zip' },
   'win32-arm64': { platform: 'win32', arch: 'arm64', version: '0.36.0', revision: '0.36.0', format: 'zip', member: 'cua-driver.exe', sha256: '520ea584cf11c074bccc4fd2328e8f2b34ec43de9328d97afb7fd03f761b55ee', url: 'https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.36.0/cua-driver-rs-0.36.0-windows-arm64-binary.zip' },
   'linux-x64': { platform: 'linux', arch: 'x64', version: '0.36.0', revision: '0.36.0', format: 'tar.gz', member: 'cua-driver', sha256: '05dae2160c86bdf4855c279d30898213d7a150edb1992b7470afdd69f0df4064', url: 'https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.36.0/cua-driver-rs-0.36.0-linux-x86_64-binary.tar.gz' },
@@ -155,7 +160,7 @@ async function regular(file) {
 }
 function environment(home) {
   const names = ['PATH', 'HOME', 'USER', 'LOGNAME', 'TMPDIR', 'SystemRoot', 'windir', 'USERPROFILE', 'TEMP', 'TMP', 'DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'XDG_SESSION_TYPE', 'DBUS_SESSION_BUS_ADDRESS'];
-  return { ...Object.fromEntries(names.filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]])), CUA_DRIVER_EMBEDDED: '1', CUA_DRIVER_RS_TELEMETRY_ENABLED: 'false', CUA_DRIVER_RS_UPDATE_CHECK: 'false', CUA_DRIVER_RS_HOME: home };
+  return { ...Object.fromEntries(names.filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]])), CUA_DRIVER_EMBEDDED: '1', CUA_DRIVER_RS_TELEMETRY_ENABLED: 'false', CUA_DRIVER_RS_UPDATE_CHECK: 'false', CUA_DRIVER_FAST_PATH: 'off', CUA_DRIVER_RS_HOME: home };
 }
 async function verifyExecutable(file, release, dataDir, signal) {
   if (release.platform === 'darwin') await execute('/usr/bin/codesign', ['--verify', '--strict', file], { signal, timeout: 15_000 });

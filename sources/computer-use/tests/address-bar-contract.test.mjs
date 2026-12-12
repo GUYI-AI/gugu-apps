@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createComputerProgram} from '../app/program/program-core.mjs';
 import {DRIVER_RELEASES} from '../runtime/driver-resources.mjs';
-const specs=JSON.parse(await readFile(new URL('../app/program/tool-specs.json',import.meta.url))).tools;
+const specs=JSON.parse(await readFile(new URL('../app/program/tool-specs-darwin.json',import.meta.url))).tools;
 const meta={'gugu/agent':'user:33333333-3333-4333-8333-333333333333','gugu/sessionId':'11111111-1111-4111-8111-111111111111'};
 function fixture(){
  const calls=[];const receipt={content:[{type:'text',text:'native accessibility result'}],structuredContent:{effect:'confirmed',route:'accessibility',delivery:{mode:'background'},evidence:[{kind:'value_readback',detail:'native control read back'}]}};
@@ -31,9 +31,17 @@ test('location foreground delivery retains the explicit consent boundary',async(
   assert.deepEqual(await f.call('hotkey',{...args,confirmed:true}),f.receipt);assert.equal(f.calls.at(-1).args.delivery_mode,'foreground');assert.equal('confirmed' in f.calls.at(-1).args,false);
  }finally{f.program.dispose();}
 });
-test('the App pins the maintained fork revision that contains the location fix',async()=>{
- const metadata=JSON.parse(await readFile(new URL('../native/driver/patched-macos.json',import.meta.url)));
- assert.equal(metadata.maintainedRepository,'https://github.com/GUYI-AI/cua.git');assert.equal(metadata.revision,'0.36.0-gugu.2');
- for(const arch of ['arm64','x64']){const release=DRIVER_RELEASES['darwin-'+arch];assert.equal(release.revision,metadata.revision);assert.match(release.url,/^https:\/\/github\.com\/GUYI-AI\/cua\/releases\/download\//);assert(release.url.includes(metadata.revision));}
- assert.equal(DRIVER_RELEASES['win32-x64'].revision,'0.36.0');
+test('both macOS architectures use the verified universal package and matching tool schema', async () => {
+ const metadata=JSON.parse(await readFile(new URL('../native/tool-specs-darwin.json',import.meta.url)));
+ assert.equal(metadata.revision,'0.73.7-gugu.1');
+ assert.equal(metadata.executableSha256,'e928a898678819e904c91a14cf82211acd6e6c3fc11f54ee0f85fc8282091631');
+ for(const arch of ['arm64','x64']){
+  const release=DRIVER_RELEASES['darwin-'+arch];
+  assert.equal(release.version,metadata.version);
+  assert.equal(release.revision,metadata.revision);
+  assert.equal(release.sha256,'92a62a393bf6d6206317dec4b336c88370bd2a3c00aec9533e1f3ba42f05f659');
+  assert.match(release.url,/^https:\/\/github\.com\/GUYI-AI\/cua\/releases\/download\/gugu\/0\.73\.7-gugu\.1\//);
+ }
+ assert.equal(DRIVER_RELEASES['darwin-arm64'].url,DRIVER_RELEASES['darwin-x64'].url);
+ for(const platform of ['win32','linux']) for(const arch of ['arm64','x64']) assert.equal(DRIVER_RELEASES[platform+'-'+arch].version,'0.36.0');
 });

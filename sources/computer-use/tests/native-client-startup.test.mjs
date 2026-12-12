@@ -71,3 +71,44 @@ test('retiring one initializing owner preserves another live owner and its daemo
   assert.equal(children[0].child.exitCode, null, 'another live owner retains the daemon');
   assert.equal((await client.callTool('list_apps', {}, { lane: 'b' })).structuredContent.ok, true);
 });
+
+test('stale tree revision is returned without reviving the session or replaying input', async t => {
+  const { client, events } = await host(t, 'stale-revision');
+  const result = await client.callTool('click', { pid: 44, window_id: 3, session: 'owner', ui_tree_revision: 23 }, { lane: 'owner' });
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.refusal.code, 'stale_revision');
+  await until(() => events.some(value => value.type === 'call'), 'fixture received the original action');
+  assert.deepEqual(events.filter(value => value.type === 'call').map(value => value.name), ['click']);
+});
+
+test('only a structured session-ended refusal starts a fresh session; old input is never replayed', async t => {
+  for (const [code, expected] of [
+    ['session_ended', ['click', 'start_session']], ['session_owned_by_other_transport', ['click']],
+  ]) {
+    const { client, events } = await host(t, `session-refusal:${code}`);
+    const result = await client.callTool('click', { pid: 44, window_id: 3, session: 'owner', element_token: 's123:1' });
+    assert.equal(result.structuredContent.refusal.code, code);
+    await until(() => events.filter(value => value.type === 'call').length >= expected.length, 'received expected calls');
+    assert.deepEqual(events.filter(value => value.type === 'call').map(value => value.name), expected);
+    if (code === 'session_ended') assert.match(result.structuredContent.hint, /fresh element tokens/);
+  }
+});
+
+test('an ended session retries safe reads only, never mutation or old observation handles', async t => {
+  for (const [name, args, retry] of [
+    ['move_cursor', {}, false], ['bring_to_front', {}, false], ['launch_app', {}, false], ['kill_app', {}, false],
+    ['run_steps', { steps: [{ click: { pid: 44, window_id: 3 } }] }, false],
+    ['run_steps', { steps: [{ wait_for: { name: 'fixture' } }] }, false],
+    ['get_window_state', { since: 's123' }, false],
+    ['list_apps', {}, true],
+  ]) {
+    const { client, events } = await host(t, 'session-ended-once');
+    const result = await client.callTool(name, { ...args, session: 'owner' });
+    const expected = retry ? [name, 'start_session', name] : [name, 'start_session'];
+    await until(() => events.filter(value => value.type === 'call').length >= expected.length, 'received expected calls');
+    assert.deepEqual(events.filter(value => value.type === 'call').map(value => value.name), expected);
+    if (retry) assert.equal(result.structuredContent.ok, true);
+    else assert.equal(result.structuredContent.refusal.code, 'session_ended');
+    client.dispose();
+  }
+});
