@@ -114,7 +114,7 @@ export function mount(stage, room) {
     if (!dead) player(...pos, f.presence.self.color || PAL.me)
     if (practice) {
       const cleared = targets.length - Object.keys(B().bricks).length
-      const hint = t.local + ' · ' + leg + '/2 · ' + t.goal.bomber + ' · ' + t.progress.bomber(cleared)
+      const hint = t.local + ' · ' + t.stage(leg) + ' · ' + t.goal.bomber + ' · ' + t.progress.bomber(cleared)
       if (line.textContent !== hint) line.textContent = hint
       if (dead) room.finish(t.finished)
       else if (cleared === targets.length && !ownBombs() && !flames.length) {
