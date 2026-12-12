@@ -19,6 +19,9 @@ h1 { margin: 0 0 var(--em-spacing-md); font-size: var(--em-font-heading); line-h
 .meta .who gugu-avatar { flex: 0 1 auto; min-width: 0; }
 .btns { display: flex; flex: none; gap: 4px; }
 .btns button.late, .acts2 button.late { color: var(--em-foreground-warning); }
+/* The @ is drawn by the page, so it takes the look gugu gives a button holding one of its own icons. */
+button.at { display: inline-grid; place-items: center; width: var(--em-control-h-md); height: var(--em-control-h-md); padding: 0; border-color: transparent; color: var(--em-foreground-passive); }
+@media (hover: hover) { button.at:hover { color: var(--em-foreground-muted); } }
 .old { color: var(--em-foreground-warning); font-weight: 600; }
 
 .stop { margin: 0 0 var(--em-spacing-lg); padding: var(--em-spacing-md); border-radius: var(--em-radius-control); background: var(--em-background-destructive); color: var(--em-foreground-destructive); }

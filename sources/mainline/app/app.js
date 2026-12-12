@@ -54,9 +54,20 @@ async function remind(agent, names, button) {
 const mention = (agent, fallback) =>
   g.dispatch(`@[${nameOf(agent, fallback)}](aid:${agent.replace(/^user:/, '')}) `, { draft: true, to: { chat: ctx.chat.id } })
     .catch((error) => note(`没放进输入框：${error.message}`))
-// Icon buttons beside an agent's name: the bell asks it to update its line now, the speech bubble puts an @ of it in the composer.
+// Icon buttons beside an agent's name: the bell asks it to update its line now, the @ puts a mention of it in the composer.
 const icon = (name) => h('gugu-icon', { name })
-const atButton = (agent, fallback) => h('button', { 'aria-label': `@ ${nameOf(agent, fallback)}`, title: '在输入框里 @ 它', onclick: () => mention(agent, fallback) }, icon('message-square'))
+/** The @ as lucide draws it (ISC): a plain at sign, in the same stroke as gugu's icons. */
+function atIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  for (const [key, value] of Object.entries({ viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(key, value)
+  const circle = document.createElementNS(svg.namespaceURI, 'circle')
+  for (const [key, value] of Object.entries({ cx: 12, cy: 12, r: 4 })) circle.setAttribute(key, value)
+  const path = document.createElementNS(svg.namespaceURI, 'path')
+  path.setAttribute('d', 'M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8')
+  svg.append(circle, path)
+  return svg
+}
+const atButton = (agent, fallback) => h('button', { 'aria-label': `@ ${nameOf(agent, fallback)}`, title: '在输入框里 @ 它', class: 'at', onclick: () => mention(agent, fallback) }, atIcon())
 const buttons = (agent, fallback, names, primary) => { // primary: its update is long overdue, the bell takes the stale colour
   const done = ui.reminded.has(agent)
   return [
