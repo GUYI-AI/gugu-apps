@@ -1,4 +1,5 @@
 """Run with the Python environment installed by DataFlow's setup-runtime.sh."""
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -24,6 +25,36 @@ class SentenceFilterTest(unittest.TestCase):
         self.assertEqual(details["type"], {"level_1": "general_text", "level_2": "filter"})
         self.assertEqual([p["name"] for p in details["parameter"]["run"]], ["storage", "input_key", "output_key"])
         self.assertIn(self.name, [op["name"] for op in self.registry.get_op_list("en")])
+
+    def test_full_sentence_replay(self):
+        fixture = Path(__file__).with_name("dataflow-sentences.jsonl")
+        cases = [json.loads(line) for line in fixture.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(cases), 164)
+        self.assertEqual(len({case["label"] for case in cases}), len(cases))
+        self.check_rows([(case["input"], case["expected"]) for case in cases])
+
+    def test_fragment_boundaries(self):
+        # Vary the initials, separators, sentence position and number of copies.
+        rows = []
+        for prefix in ("L. L.", "Ph. Ph.", "Ch. Ch.", "S. T. S. T.", "Dr. Dr.", "G.G.", "É. É.", "A.\tA."):
+            name = prefix + " Rivera"
+            line = name + " was here."
+            rows.extend([
+                (name, name),
+                (prefix + "\n" + prefix, prefix + "\n" + prefix),
+                ("Next! " + line, "Next! " + line),
+                (line + " " + prefix + " Smith left.", line + " " + prefix + " Smith left."),
+                (" ".join([line] * 3) + " Next!", line + " Next!"),
+            ])
+        self.check_rows(rows)
+
+    def test_sentence_content_does_not_require_an_uppercase_start(self):
+        self.check_rows([
+            (unit + " " + unit + " " + unit + " Next!", unit + " Next!")
+            for unit in ("go.", "all done.", "123 go.", "hello.", "Pick B.")
+        ] + [
+            (text, text) for text in ("We chose No. We chose No. 5.", "we said. we heard.")
+        ])
 
     def test_per_row_order_and_output_column(self):
         rows = [

@@ -18,91 +18,100 @@ _END = re.compile(
     r"|(?=\r|(?<!\r)\n)|\Z",
     re.IGNORECASE,
 )
-_ABBREVIATIONS = frozenset("mr mrs ms mx dr prof rev sr jr st gen col lt capt dept fig vol vs etc inc ltd ave".split())
+# A lone letter, a short consonant cluster or a conventional abbreviation
+# can introduce a name. Use the same vocabulary for internal and leading stops.
+_ABBREVIATION = r"(?:[^\W\d_]|[b-df-hj-np-tv-xz]{2,5}|prof|rev|gen|col|capt|dept|fig|vol|etc|inc|ave)"
+_ABBREVIATIONS = re.compile(rf"(?:{_ABBREVIATION}\.[^\S\r\n]*)+", re.IGNORECASE)
 _SPACES = re.compile(r"[^\S\r\n]*")
+_LEADING = re.compile(r"\s*")
 _URL_PUNCTUATION = re.compile(r"[。！？]+")
 
 
 def _stops(text):
+    # Only complete tokens supply candidate stops. The outer scanner owns the
+    # whole quote or URL, so a decimal or question mark inside it cannot split it.
     for mark in _END.finditer(text):
         if mark["unclosed"]:
             continue
         end = mark.end()
         if mark["url"]:
-            # A full-width stop may be part of the path. Inside the token only
-            # an exact repeat can confirm it, never a shared prefix alone.
             for stop in _URL_PUNCTUATION.finditer(text, mark.start(), end):
                 if stop.end() < end:
-                    yield mark, stop.end()
+                    yield stop.end(), mark
             if text[end - 1] not in ".!?。！？":
                 continue
         if mark["quote"] and text[end - 2] not in ".!?。！？…":
             continue
-        if mark["stop"] and mark["stop"].isascii() and not mark["close"] and end < len(text) and not text[end].isspace():
-            continue
-        yield mark, end
+        if mark["stop"] and mark["stop"].isascii() and not mark["close"] and end < len(text):
+            if not text[end].isspace() and not "\u3400" <= text[end] <= "\u9fff":
+                continue
+        yield end, mark
 
 
-def _boundary(mark, first, end):
-    text = mark.string
-    if mark["ellipsis"] or end < mark.end():
+def _continues(mark, end):
+    # A speech tag, a label followed by its number, or a path suffix can
+    # continue the last copy. Case alone never rules out two identical units.
+    if mark["url"]:
+        return end < mark.end() and mark.string[end - 1] in "！？"
+    if not (mark["word"] or mark["quote"] or mark["ellipsis"]):
         return False
-    following = _SPACES.match(text, end).end()
+    following = _SPACES.match(mark.string, end).end()
+    return following < len(mark.string) and (mark.string[following].isdigit() or mark.string[following].islower())
+
+
+def _certain(mark, first, end):
+    if mark["ellipsis"] or end < mark.end() or _continues(mark, end):
+        return False
     if mark["quote"] or mark["close"]:
         # A speech tag still belongs to the quote.
-        return following == len(text) or text[following] in "\"'“‘「『\r\n"
+        following = _SPACES.match(mark.string, end).end()
+        return following == len(mark.string) or mark.string[following] in "\"'“‘「『\r\n"
     word = mark["word"]
     if not word:
         return True
-    # Short words inside a phrase can be unlisted abbreviations.
-    lower = word.lower()
-    if len(word) == 1 or lower in _ABBREVIATIONS or not any(c in "aeiouy" for c in lower):
-        return False
-    if following < len(text) and (text[following].isdigit() or text[following].islower()):
-        return False
-    return mark.start() == first or not word[0].isupper()
+    return not _ABBREVIATIONS.fullmatch(mark[0]) and (mark.start() == first or not word[0].isupper())
 
 
-def _repeat_end(mark, first, end):
-    # Match complete copies from a sentence start, including their punctuation.
-    # The text after the last copy is still needed to disambiguate its stop.
-    text = mark.string
-    size = end - first
-    last = end
-    while size > 0:
-        pos = _SPACES.match(text, last).end()
-        if pos + size > len(text) or text[pos] != text[first] or not text.startswith(text[first:end], pos):
-            break
-        last = pos + size
+def _body_start(text, first):
+    # Initials and titles introduce a sentence but cannot constitute one.
+    prefix = _ABBREVIATIONS.match(text, first)
+    return prefix.end() if prefix else first
 
-    if last == end or last == len(text):
-        return last
-    if not text[last].isspace():
-        # A longer stop, a decimal, or a continuation of a URL is not a match.
-        if text[last] in ".!?。！？…" or (mark["url"] and text[end - 1] in "！？"):
-            return end
-        if text[end - 1] in ".!?" and not "\u3400" <= text[last] <= "\u9fff":
-            return end
-    following = _SPACES.match(text, last).end()
-    if following < len(text) and (mark["word"] or mark["ellipsis"] or mark["quote"]):
-        if text[following].isdigit() or text[following].islower():
-            return end
-        if mark["word"] and mark.start() == first and mark["word"].lower() in _ABBREVIATIONS:
-            return end
-    return last
+
+def _adjacent(text, stops, first, end, previous):
+    # Each copy needs its own stop. The last one must also end cleanly.
+    # It never discards text. The same per-record comparison handles all spans.
+    following = _SPACES.match(text, end).end()
+    other_end = following + end - first
+    if other_end in stops and text.startswith(text[first:end], following):
+        return True
+    return (previous is not None and end - first == len(previous)
+            and text.startswith(previous, first) and not _continues(stops[end], end))
 
 
 def _sentences(text):
+    stops = dict(_stops(text))
     start = 0
-    first = _SPACES.match(text).end()
-    for mark, end in _stops(text):
+    first = _LEADING.match(text).end()
+    body = _body_start(text, first)
+    previous = None
+    for end, mark in stops.items():
         if end <= start:
             continue
-        last = _repeat_end(mark, first, end)
-        if last > end or _boundary(mark, first, end):
-            yield text[start:end]
-            start = last
-            first = _SPACES.match(text, start).end()
+        if end <= body:
+            if end < len(text) and text[end] not in "\r\n":
+                continue
+            key = None  # Pass a line of fragments through without indexing it.
+        else:
+            if not _certain(mark, first, end) and not _adjacent(text, stops, first, end, previous):
+                continue
+            key = text[first:end].rstrip()
+        yield text[start:end], key
+        previous = key
+        start = end
+        if start > first:
+            first = _LEADING.match(text, start).end()
+            body = _body_start(text, first)
 
 
 def unique_sentences(text):
@@ -110,11 +119,12 @@ def unique_sentences(text):
         return text
     seen = set()
     kept = []
-    for part in _sentences(text):
-        key = part.strip()
-        if not key or key not in seen:
-            kept.append(part)
+    for part, key in _sentences(text):
+        if key:
+            if key in seen:
+                continue
             seen.add(key)
+        kept.append(part)
     return "".join(kept)
 
 

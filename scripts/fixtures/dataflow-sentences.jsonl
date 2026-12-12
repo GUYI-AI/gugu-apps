@@ -1,0 +1,164 @@
+{"label": "original/zh-order", "input": "甲。乙。甲。", "expected": "甲。乙。"}
+{"label": "original/zh-distinct", "input": "甲。乙。丙。", "expected": "甲。乙。丙。"}
+{"label": "original/en-order", "input": "Stop!  Hello? Stop!", "expected": "Stop!  Hello?"}
+{"label": "original/en-distinct", "input": "Word. word. Word!", "expected": "Word. word. Word!"}
+{"label": "original/mixed", "input": "开始。OK! 开始。OK!", "expected": "开始。OK!"}
+{"label": "original/mixed-distinct", "input": "开始。OK! 完成。OK?", "expected": "开始。OK! 完成。OK?"}
+{"label": "original/quote-zh", "input": "“再见！”“再见！”", "expected": "“再见！”"}
+{"label": "original/quote-en", "input": "\"Ready.\" \"Ready.\"", "expected": "\"Ready.\""}
+{"label": "original/quote-distinct", "input": "“走！”他说。 “走！”她说。", "expected": "“走！”他说。 “走！”她说。"}
+{"label": "original/quote-en-distinct", "input": "\"Go!\" said Amy. \"Go!\" said Bob.", "expected": "\"Go!\" said Amy. \"Go!\" said Bob."}
+{"label": "original/quote-cjk", "input": "「OK.」「OK.」", "expected": "「OK.」"}
+{"label": "original/ascii-ellipsis", "input": "Wait... Wait...", "expected": "Wait..."}
+{"label": "original/ascii-ellipsis-distinct", "input": "I... agree. I... disagree.", "expected": "I... agree. I... disagree."}
+{"label": "original/zh-ellipsis", "input": "等等……等等……", "expected": "等等……"}
+{"label": "original/en-ellipsis", "input": "Wait… Wait…", "expected": "Wait…"}
+{"label": "original/decimal", "input": "Pi is 3.14. Pi is 3.14.", "expected": "Pi is 3.14."}
+{"label": "original/decimal-distinct", "input": "值为 3.14。值为 3.15。", "expected": "值为 3.14。值为 3.15。"}
+{"label": "original/abbr-equal", "input": "Dr. Li left. Dr. Li left.", "expected": "Dr. Li left."}
+{"label": "original/abbr-distinct", "input": "Dr. Li left. Dr. Wu stayed.", "expected": "Dr. Li left. Dr. Wu stayed."}
+{"label": "original/abbr-suffix", "input": "Dr. Li arrived. Prof. Li arrived.", "expected": "Dr. Li arrived. Prof. Li arrived."}
+{"label": "original/abbr-eg", "input": "Use e.g. blue. Use e.g. red.", "expected": "Use e.g. blue. Use e.g. red."}
+{"label": "original/mixed-abbr", "input": "请找 Dr. Li。请找 Dr. Wu。", "expected": "请找 Dr. Li。请找 Dr. Wu。"}
+{"label": "original/lf", "input": "One\nTwo\nOne", "expected": "One\nTwo"}
+{"label": "original/crlf", "input": "One\r\nTwo\r\nOne", "expected": "One\r\nTwo"}
+{"label": "original/null", "input": null, "expected": null}
+{"label": "original/empty", "input": "", "expected": ""}
+{"label": "original/non-string", "input": 42, "expected": 42}
+{"label": "original/independent-row", "input": "甲。", "expected": "甲。"}
+{"label": "original/url-distinct", "input": "See https://a.co?q=one. See https://a.co?q=two.", "expected": "See https://a.co?q=one. See https://a.co?q=two."}
+{"label": "original/url-equal", "input": "See https://a.co?q=one. See https://a.co?q=one.", "expected": "See https://a.co?q=one."}
+{"label": "original/han-ellipsis-distinct", "input": "等等……来了。等等……走了。", "expected": "等等……来了。等等……走了。"}
+{"label": "original/en-ellipsis-distinct", "input": "I… agree. I… disagree.", "expected": "I… agree. I… disagree."}
+{"label": "original/quoted-repeat", "input": "“甲。” “甲。”", "expected": "“甲。”"}
+{"label": "original/quoted-standalone-different", "input": "“甲。” “乙。”", "expected": "“甲。” “乙。”"}
+{"label": "original/en-decimal-distinct", "input": "The price is 2.75. The price is 2.85.", "expected": "The price is 2.75. The price is 2.85."}
+{"label": "original/mixed-ordinal", "input": "今天找 Dr. Li。明天找 Dr. Li。", "expected": "今天找 Dr. Li。明天找 Dr. Li。"}
+{"label": "extra/abbr-eg", "input": "Try e.g. pears. Try e.g. plums.", "expected": "Try e.g. pears. Try e.g. plums."}
+{"label": "extra/abbr-mt", "input": "Visit Mt. Fuji. Visit Mt. Everest.", "expected": "Visit Mt. Fuji. Visit Mt. Everest."}
+{"label": "extra/abbr-no", "input": "Take No. 5 east. Take No. 6 west.", "expected": "Take No. 5 east. Take No. 6 west."}
+{"label": "extra/abbr-ave", "input": "Turn on Maple Ave. north. Turn on Maple Ave. south.", "expected": "Turn on Maple Ave. north. Turn on Maple Ave. south."}
+{"label": "extra/abbr-jan", "input": "On Jan. 1 he arrived. On Jan. 2 she left.", "expected": "On Jan. 1 he arrived. On Jan. 2 she left."}
+{"label": "extra/abbr-decimal", "input": "See Fig. 3.1. See Fig. 3.2.", "expected": "See Fig. 3.1. See Fig. 3.2."}
+{"label": "extra/abbr-mt-repeat", "input": "Visit Mt. Fuji. Visit Mt. Fuji.", "expected": "Visit Mt. Fuji."}
+{"label": "extra/abbr-no-repeat", "input": "Choose No. 5. Choose No. 5.", "expected": "Choose No. 5."}
+{"label": "extra/abbr-eg-repeat", "input": "Try e.g. plums. Try e.g. plums.", "expected": "Try e.g. plums."}
+{"label": "extra/en-multi", "input": "\"Ready? Go!\" shouted Amy. \"Ready? Go!\" shouted Bob.", "expected": "\"Ready? Go!\" shouted Amy. \"Ready? Go!\" shouted Bob."}
+{"label": "extra/zh-multi", "input": "「停！等等。」他说。「停！等等。」她说。", "expected": "「停！等等。」他说。「停！等等。」她说。"}
+{"label": "extra/inside-quote", "input": "“等等！等等！为什么？”甲问。“等等！等等！怎么了？”乙问。", "expected": "“等等！等等！为什么？”甲问。“等等！等等！怎么了？”乙问。"}
+{"label": "extra/nest", "input": "“他说‘等等！’又问‘好了吗？’”甲记。“他说‘等等！’又问‘好了吗？’”乙记。", "expected": "“他说‘等等！’又问‘好了吗？’”甲记。“他说‘等等！’又问‘好了吗？’”乙记。"}
+{"label": "extra/quote-close-missing", "input": "“Run! Fast,” Amy said. “Run! Faster, Bob said.", "expected": "“Run! Fast,” Amy said. “Run! Faster, Bob said."}
+{"label": "extra/quote-unmatched", "input": "前面说“停！甲先走。后面说“停！乙先走。", "expected": "前面说“停！甲先走。后面说“停！乙先走。"}
+{"label": "extra/quote-unmatched-common", "input": "她说“等等！别走。她说“等等！回来。", "expected": "她说“等等！别走。她说“等等！回来。"}
+{"label": "extra/quote-unmatched-right", "input": "“Open!” said A. Open!” said B.", "expected": "“Open!” said A. Open!” said B."}
+{"label": "extra/quote-apos", "input": "Don't panic! Don't run!", "expected": "Don't panic! Don't run!"}
+{"label": "extra/quoted-en", "input": "\"First. Second!\" \"First. Second!\"", "expected": "\"First. Second!\""}
+{"label": "extra/quoted-zh", "input": "“停！听我说。”“停！听我说。”", "expected": "“停！听我说。”"}
+{"label": "extra/quote-with-tag", "input": "“停！听我说。”他说。“停！听我说。”他说。", "expected": "“停！听我说。”他说。"}
+{"label": "extra/url-end", "input": "See https://a.co/u?q=x!a. See https://a.co/u?q=x!a.", "expected": "See https://a.co/u?q=x!a."}
+{"label": "extra/url-end-zh", "input": "查看 https://a.co/u?q=x!a。查看 https://a.co/u?q=x!a。", "expected": "查看 https://a.co/u?q=x!a。"}
+{"label": "extra/url-query", "input": "See https://a.co/u?q=x!a. See https://a.co/u?q=y!b.", "expected": "See https://a.co/u?q=x!a. See https://a.co/u?q=y!b."}
+{"label": "extra/url-ascii", "input": "More: https://a.co/p!q?x. More: https://a.co/p!q?y.", "expected": "More: https://a.co/p!q?x. More: https://a.co/p!q?y."}
+{"label": "extra/url-cjk-boundary", "input": "链接 https://a.co/u?q=one。链接 https://a.co/u?q=two。", "expected": "链接 https://a.co/u?q=one。链接 https://a.co/u?q=two。"}
+{"label": "extra/url-path-cjk", "input": "Open https://a.co/你好！甲. Open https://a.co/你好！乙.", "expected": "Open https://a.co/你好！甲. Open https://a.co/你好！乙."}
+{"label": "extra/mixed-title", "input": "选择 Mt. Fuji。选择 Mt. Everest。", "expected": "选择 Mt. Fuji。选择 Mt. Everest。"}
+{"label": "extra/mixed-clean", "input": "请看 No. 1 号。请看 No. 2 号。", "expected": "请看 No. 1 号。请看 No. 2 号。"}
+{"label": "extra/mixed-cn-after-en", "input": "OK!回家。OK!回家。", "expected": "OK!回家。"}
+{"label": "extra/mixed-en-after-cn", "input": "出发。Go! 出发。Go!", "expected": "出发。Go!"}
+{"label": "extra/mixed-abbr", "input": "请见 Fig. 3。请见 Fig. 3。", "expected": "请见 Fig. 3。"}
+{"label": "extra/true-cjk", "input": "收到了。收到了。", "expected": "收到了。"}
+{"label": "extra/true-english", "input": "The server is ready. The server is ready.", "expected": "The server is ready."}
+{"label": "extra/true-letter", "input": "Select item A. Select item A.", "expected": "Select item A."}
+{"label": "extra/true-listed", "input": "We met at Acme Inc. We met at Acme Inc.", "expected": "We met at Acme Inc."}
+{"label": "extra/true-etc", "input": "I bought bread, eggs, etc. I bought bread, eggs, etc.", "expected": "I bought bread, eggs, etc."}
+{"label": "extra/true-initial", "input": "I agree with Dr. K. I agree with Dr. K.", "expected": "I agree with Dr. K."}
+{"label": "extra/ellipsis", "input": "听我说……听我说……", "expected": "听我说……"}
+{"label": "extra/ellipsis-medial", "input": "Well... maybe. Well... definitely.", "expected": "Well... maybe. Well... definitely."}
+{"label": "extra/ellipsis-not-whole", "input": "One… Two… One…", "expected": "One… Two… One…"}
+{"label": "extra/repeat-after-other", "input": "Here. There. Here.", "expected": "Here. There."}
+{"label": "extra/mixed-nonadjacent", "input": "甲。OK! 乙。OK!", "expected": "甲。OK! 乙。"}
+{"label": "third/adjacent/simple", "input": "All checks passed. All checks passed.", "expected": "All checks passed."}
+{"label": "third/adjacent/sandwich", "input": "Start! All checks passed. All checks passed. Finish!", "expected": "Start! All checks passed. Finish!"}
+{"label": "third/adjacent/triple", "input": "Save now! Save now! Save now!", "expected": "Save now!"}
+{"label": "third/adjacent/middle", "input": "This morning we met. I like Bob. I like Bob. She likes Kim.", "expected": "This morning we met. I like Bob. She likes Kim."}
+{"label": "third/adjacent/suffix", "input": "We are ready. Select input B. Select input B. Continue.", "expected": "We are ready. Select input B. Continue."}
+{"label": "third/adjacent/abbr", "input": "We work for Acme Inc. We work for Acme Inc. I like it.", "expected": "We work for Acme Inc. I like it."}
+{"label": "third/adjacent/start-initial", "input": "Dr. Chen left. Dr. Chen left. Nobody noticed.", "expected": "Dr. Chen left. Nobody noticed."}
+{"label": "third/adjacent/month", "input": "Very well! Meet me in Jan. Meet me in Jan.", "expected": "Very well! Meet me in Jan."}
+{"label": "third/adjacent/number", "input": "Use version 3.14. Use version 3.14. Done.", "expected": "Use version 3.14. Done."}
+{"label": "third/adjacent/ellipsis", "input": "Really… Really… Yes!", "expected": "Really… Yes!"}
+{"label": "third/adjacent/initial", "input": "Pick B. Pick B. That is all.", "expected": "Pick B. That is all."}
+{"label": "third/adjacent/one-word", "input": "Go. Go. Stop.", "expected": "Go. Stop."}
+{"label": "third/adjacent/repeat-pair", "input": "All clear. OK!\nAll clear. OK!", "expected": "All clear. OK!"}
+{"label": "third/adjacent/tabs", "input": "Time to go!\tTime to go!", "expected": "Time to go!"}
+{"label": "third/adjacent/leading", "input": "前言。All clear. All clear.后记。", "expected": "前言。All clear.后记。"}
+{"label": "third/mixed/zh-en", "input": "运行 test passed。运行 test passed。", "expected": "运行 test passed。"}
+{"label": "third/mixed/en-zh", "input": "Hello! Check 标题! Check 标题! 好的。", "expected": "Hello! Check 标题! 好的。"}
+{"label": "third/mixed/zh-abbr", "input": "请找 Dr. Chen。请找 Dr. Chen。结束。", "expected": "请找 Dr. Chen。结束。"}
+{"label": "third/mixed/zh-title", "input": "开始。请找 Mr. Wang。请找 Mr. Wang。", "expected": "开始。请找 Mr. Wang。"}
+{"label": "third/mixed/zh-ordinal", "input": "选择 Plan A. 选择 Plan A. 下一步。", "expected": "选择 Plan A. 下一步。"}
+{"label": "third/mixed/zh-end", "input": "先确认。序号是 No. 3。序号是 No. 3。好。", "expected": "先确认。序号是 No. 3。好。"}
+{"label": "third/mixed/compact", "input": "支付 USD 1.99。支付 USD 1.99。支付 USD 1.99。", "expected": "支付 USD 1.99。"}
+{"label": "third/mixed/module", "input": "打开 App。打开 App。继续。", "expected": "打开 App。继续。"}
+{"label": "third/mixed/mixed-crlf", "input": "Hello，世界。\r\nHello，世界。\r\n完。", "expected": "Hello，世界。\r\n完。"}
+{"label": "third/mixed/mixed-abbr-after", "input": "先检查。选择 B. 选择 B. 完成。", "expected": "先检查。选择 B. 完成。"}
+{"label": "third/url/simple", "input": "Visit https://example.org/a?q=test. Visit https://example.org/a?q=test.", "expected": "Visit https://example.org/a?q=test."}
+{"label": "third/url/context", "input": "See this. Visit https://example.org/a?q=test. Visit https://example.org/a?q=test. Thank you.", "expected": "See this. Visit https://example.org/a?q=test. Thank you."}
+{"label": "third/url/embedded", "input": "Visit https://example.org/a?q=test for details. Visit https://example.org/a?q=test for details. Thanks!", "expected": "Visit https://example.org/a?q=test for details. Thanks!"}
+{"label": "third/url/end-zh", "input": "请查 https://example.org/a?q=test。请查 https://example.org/a?q=test。", "expected": "请查 https://example.org/a?q=test。"}
+{"label": "third/url/end-zh-tail", "input": "请查 https://example.org/a?q=test。请查 https://example.org/a?q=test。完。", "expected": "请查 https://example.org/a?q=test。完。"}
+{"label": "third/url/mid-zh", "input": "开始。读 https://example.org/a?q=test 的说明。读 https://example.org/a?q=test 的说明。完。", "expected": "开始。读 https://example.org/a?q=test 的说明。完。"}
+{"label": "third/url/inside-cjk", "input": "看 https://example.org/你好！甲。看 https://example.org/你好！甲。", "expected": "看 https://example.org/你好！甲。"}
+{"label": "third/url/fragment", "input": "Read https://a.co/topic#p2. Read https://a.co/topic#p2. Thanks.", "expected": "Read https://a.co/topic#p2. Thanks."}
+{"label": "third/url/punctuation", "input": "Read https://example.org/a?q=x!a. Read https://example.org/a?q=x!a. Continue!", "expected": "Read https://example.org/a?q=x!a. Continue!"}
+{"label": "third/url/angle", "input": "Begin. See <https://example.org/a?q=test>. See <https://example.org/a?q=test>.", "expected": "Begin. See <https://example.org/a?q=test>."}
+{"label": "third/url/parens", "input": "See (https://example.org/a?q=test). See (https://example.org/a?q=test). End.", "expected": "See (https://example.org/a?q=test). End."}
+{"label": "third/url/cjk-fragment", "input": "请准备。查 https://a.co/a?b=1#x。查 https://a.co/a?b=1#x。结束。", "expected": "请准备。查 https://a.co/a?b=1#x。结束。"}
+{"label": "third/quote/short-zh", "input": "“知道了。”“知道了。”", "expected": "“知道了。”"}
+{"label": "third/quote/short-en", "input": "“Done.” “Done.”", "expected": "“Done.”"}
+{"label": "third/quote/closed-separate", "input": "“Ready? Yes!” “Ready? Yes!” Thank you.", "expected": "“Ready? Yes!” Thank you."}
+{"label": "third/quote/zh-tail", "input": "「好的！」「好的！」结束。", "expected": "「好的！」结束。"}
+{"label": "third/quote/repeated-speaker", "input": "她说：“可以了。”她说：“可以了。”他同意了。", "expected": "她说：“可以了。”他同意了。"}
+{"label": "third/quote/quoted-speaker", "input": "开始。“可以了。”她说。“可以了。”她说。结束。", "expected": "开始。“可以了。”她说。结束。"}
+{"label": "third/quote/english", "input": "We waited. \"Yes!\" she said. \"Yes!\" she said. We left.", "expected": "We waited. \"Yes!\" she said. We left."}
+{"label": "third/quote/quoted-abbr", "input": "\"Dr. Lee has arrived.\" \"Dr. Lee has arrived.\" All settled.", "expected": "\"Dr. Lee has arrived.\" All settled."}
+{"label": "third/quote/nested", "input": "“他说‘好。’然后走了。”“他说‘好。’然后走了。”结束。", "expected": "“他说‘好。’然后走了。”结束。"}
+{"label": "third/quote/standalone-url", "input": "“打开 https://example.org/a?q=test。”“打开 https://example.org/a?q=test。”结束。", "expected": "“打开 https://example.org/a?q=test。”结束。"}
+{"label": "third/quote/mixed-pair", "input": "「好！」“OK!”「好！」“OK!”", "expected": "「好！」“OK!”"}
+{"label": "third/preserve/different-speakers", "input": "“明白了！”甲说。“明白了！”乙说。", "expected": "“明白了！”甲说。“明白了！”乙说。"}
+{"label": "third/preserve/different-url", "input": "打开 https://example.org/第一！甲。打开 https://example.org/第一！乙。", "expected": "打开 https://example.org/第一！甲。打开 https://example.org/第一！乙。"}
+{"label": "third/preserve/different-abbr", "input": "Read Chap. 1. Read Chap. 2.", "expected": "Read Chap. 1. Read Chap. 2."}
+{"label": "third/preserve/different-quotes", "input": "She said “Help!” twice. She said “Help!” again.", "expected": "She said “Help!” twice. She said “Help!” again."}
+{"label": "third/preserve/unclosed", "input": "She said “Wait! Wait! Now listen.", "expected": "She said “Wait! Wait! Now listen."}
+{"label": "third/quote/en-colon", "input": "She said: \"Go!\" She said: \"Go!\"", "expected": "She said: \"Go!\""}
+{"label": "third/quote/zh-colon", "input": "她说：“出发！”她说：“出发！”", "expected": "她说：“出发！”"}
+{"label": "third/quote/zh-multisat", "input": "她提醒：“小心！慢走。”她提醒：“小心！慢走。”", "expected": "她提醒：“小心！慢走。”"}
+{"label": "third/quote/en-speech", "input": "He said “We are ready.” He said “We are ready.”", "expected": "He said “We are ready.”"}
+{"label": "third/quote/jp-speech", "input": "老师说：「好！」老师说：「好！」", "expected": "老师说：「好！」"}
+{"label": "third/quote/zh-close-centered", "input": "前言。“好！”“好！”后记。", "expected": "前言。“好！”后记。"}
+{"label": "third/mixed/zh-quoted-en", "input": "他说：“Hello!”他说：“Hello!”", "expected": "他说：“Hello!”"}
+{"label": "third/mixed/en-quoted-zh", "input": "He said “你好。” He said “你好。”", "expected": "He said “你好。”"}
+{"label": "third/url/cjk-exclamation", "input": "请看 https://a.co/帮助！请看 https://a.co/帮助！", "expected": "请看 https://a.co/帮助！"}
+{"label": "third/url/cjk-question", "input": "请访问 https://example.org/docs 吗？请访问 https://example.org/docs 吗？", "expected": "请访问 https://example.org/docs 吗？"}
+{"label": "third/url/quoted", "input": "The message reads: “See https://example.org/help.” The message reads: “See https://example.org/help.”", "expected": "The message reads: “See https://example.org/help.”"}
+{"label": "third/url/www-exclamation", "input": "查看 www.example.org！查看 www.example.org！", "expected": "查看 www.example.org！"}
+{"label": "third/url/mid-path-exclamation", "input": "访问 https://a.co/p!q?item=x！访问 https://a.co/p!q?item=x！", "expected": "访问 https://a.co/p!q?item=x！"}
+{"label": "third/adjacent/short-clause", "input": "Hello Bob. Hello Bob. Goodbye!", "expected": "Hello Bob. Goodbye!"}
+{"label": "third/adjacent/third-party", "input": "Come here. We met Kim. We met Kim. We all left.", "expected": "Come here. We met Kim. We all left."}
+{"label": "third/adjacent/stub-title", "input": "Opening words. Read Vol. 3. Read Vol. 3. Now go.", "expected": "Opening words. Read Vol. 3. Now go."}
+{"label": "third/preserve/distinct-zh-voices", "input": "她说：“出发！”她说：“再见！”", "expected": "她说：“出发！”她说：“再见！”"}
+{"label": "third/preserve/distinct-url-exclamation", "input": "看 https://a.co/甲！看 https://a.co/乙！", "expected": "看 https://a.co/甲！看 https://a.co/乙！"}
+{"label": "initials/name-start", "input": "J. J. Abrams directed the movie.", "expected": "J. J. Abrams directed the movie."}
+{"label": "initials/name-mid", "input": "Next! A. A. Milne wrote the book.", "expected": "Next! A. A. Milne wrote the book."}
+{"label": "initials/name-only", "input": "A. A. Milne", "expected": "A. A. Milne"}
+{"label": "initials/name-complete-repeat", "input": "A. A. Milne wrote the book. A. A. Milne wrote the book.", "expected": "A. A. Milne wrote the book."}
+{"label": "initials/name-repeat-tail", "input": "J. J. Abrams directed it. J. J. Abrams directed it. Please check!", "expected": "J. J. Abrams directed it. Please check!"}
+{"label": "initials/name-end-init", "input": "Pick B. Pick B. That is all.", "expected": "Pick B. That is all."}
+{"label": "initials/name-end-init-2", "input": "Select item A. Select item A.", "expected": "Select item A."}
+{"label": "initials/name-diff", "input": "A. A. Milne wrote the book. A. A. Gill reviewed it.", "expected": "A. A. Milne wrote the book. A. A. Gill reviewed it."}
+{"label": "initials/name-two", "input": "J. J. Abrams and A. A. Milne.", "expected": "J. J. Abrams and A. A. Milne."}
+{"label": "initials/name-at-start-no-inits", "input": "J. K. Rowling wrote the book.", "expected": "J. K. Rowling wrote the book."}
+{"label": "initials/name-inline", "input": "We read A. A. Milne.", "expected": "We read A. A. Milne."}
+{"label": "initials/name-repeated-initial-en", "input": "A. A. 的两个字母相同。", "expected": "A. A. 的两个字母相同。"}
+{"label": "abbreviation/abbreviation-single", "input": "Ph. Ph. Miller", "expected": "Ph. Ph. Miller"}
+{"label": "abbreviation/abbreviation-repeat", "input": "Ph. Ph. Miller wrote it. Ph. Ph. Miller wrote it.", "expected": "Ph. Ph. Miller wrote it."}
