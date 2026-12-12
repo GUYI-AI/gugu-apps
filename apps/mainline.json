@@ -1,0 +1,16 @@
+{
+  "id": "mainline",
+  "unlisted": false,
+  "deprecated": null,
+  "versions": [
+    {
+      "version": "0.1.0",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/mainline/app",
+      "commit": "7061e74c0862a10380ccb08574db72717c267ce3",
+      "sha256": "04063f84ef557e8476894f4abaf67bca31e3668856c0489e18ec6e23d970bf19",
+      "bytes": 30622,
+      "yanked": null
+    }
+  ]
+}
