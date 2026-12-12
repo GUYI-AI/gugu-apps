@@ -8,9 +8,11 @@ import { fileURLToPath } from 'node:url'
 import { prepareMaintainedSource } from './maintained-source.mjs'
 
 const metadataDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'driver')
-const metadata = JSON.parse(fs.readFileSync(path.join(metadataDir, 'patched-macos.json'), 'utf8'))
 const arg = name => process.argv[process.argv.indexOf(name) + 1]
-if (!process.argv.includes('--source') || !process.argv.includes('--out')) throw new Error('Usage: build-cua-driver-patched-macos.mjs --source <clean cua checkout> --out <binary> [--arch arm64|x64] [--toolchain nightly]')
+if (!process.argv.includes('--source') || !process.argv.includes('--out')) throw new Error('Usage: build-cua-driver-patched-macos.mjs --source <clean cua checkout> --out <binary> [--arch arm64|x64] [--toolchain <version>] [--revision <revision>]')
+const revision = process.argv.includes('--revision') ? arg('--revision') : undefined
+if (revision && !/^\d+\.\d+\.\d+-gugu\.\d+$/.test(revision)) throw new Error('Invalid maintained driver revision')
+const metadata = JSON.parse(fs.readFileSync(path.join(metadataDir, revision ? `patched-macos-${revision}.json` : 'patched-macos.json'), 'utf8'))
 if (process.platform !== 'darwin') throw new Error('The patched macOS driver must be built on macOS')
 const source = path.resolve(arg('--source'))
 const out = path.resolve(arg('--out'))

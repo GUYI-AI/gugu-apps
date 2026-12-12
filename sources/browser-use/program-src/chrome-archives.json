@@ -1,0 +1,10 @@
+{
+  "comment": "Chrome for Testing archives Gugu's standalone browser installs, pinned by the sha256 and size of the official download (storage.googleapis.com/chrome-for-testing-public/<version>/<path>). browserVersion and revision must equal the chromium entry of playwright-core's browsers.json (build.mjs checks); update them together.",
+  "browserVersion": "155.0.8059.12",
+  "revision": "1247",
+  "archives": {
+    "win64/chrome-win64.zip": { "sha256": "48e66b6d93271398c68564ac8ca081b862cb7b78851ec3eae376a9a8d1941a15", "bytes": 207283631 },
+    "mac-arm64/chrome-mac-arm64.zip": { "sha256": "d64771a096fffd48b49a65e481dda50ae43a7de55fb93acfa6aece26ec3b10db", "bytes": 192946713 },
+    "mac-x64/chrome-mac-x64.zip": { "sha256": "580b3ea6231df5cb9760e27a889dfde21f391adbd58429d72be4684f789e8682", "bytes": 203267451 }
+  }
+}

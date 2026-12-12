@@ -26,7 +26,7 @@ for (const [entry, target] of files) {
     }
   }
 }
-for (const [source, target] of [['../native/tool-specs.json', 'tool-specs.json'], ['../node_modules/@modelcontextprotocol/sdk/LICENSE', 'MCP-SDK-LICENSE'], ['../node_modules/pngjs/LICENSE', 'PNGJS-LICENSE']]) {
+for (const [source, target] of [['../native/tool-specs.json', 'tool-specs.json'], ['../native/tool-specs-darwin.json', 'tool-specs-darwin.json'], ['../node_modules/@modelcontextprotocol/sdk/LICENSE', 'MCP-SDK-LICENSE'], ['../node_modules/pngjs/LICENSE', 'PNGJS-LICENSE']]) {
   const bytes = await readFile(new URL(source, import.meta.url));
   const url = new URL('../app/program/' + target, import.meta.url);
   if (check) { if (!(await readFile(url)).equals(bytes)) throw new Error('Rebuild the Computer Use program resources.'); }

@@ -1,10 +1,11 @@
 import { build } from 'esbuild';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * One esbuild bundle of the program with @playwright/mcp and playwright-core inside (an App ships no node_modules).
+ * One esbuild bundle of the program with @playwright/mcp and playwright-core inside (an App ships no node_modules):
+ * `lib/server.mjs` (the agent tools) and `lib/install-browser.mjs` (the host's Chrome installer) share one chunk.
  * playwright-core finds itself at `__dirname/..`: the bundle sits in `app/program/lib/` next to its package.json and
  * browsers.json, exactly as in its own package. `--check` fails when the committed program is stale.
  */
@@ -14,7 +15,9 @@ const out = path.join(here, '..', 'app', 'program');
 const modules = path.join(here, '..', 'node_modules');
 
 const result = await build({
-  entryPoints: [path.join(here, 'main.mjs')], platform: 'node', format: 'esm', target: 'node24', bundle: true, write: false, metafile: true,
+  entryPoints: { server: path.join(here, 'main.mjs'), 'install-browser': path.join(here, 'install-browser.mjs') },
+  outdir: path.join(out, 'lib'), splitting: true, chunkNames: 'chunk-[hash]', outExtension: { '.js': '.mjs' },
+  platform: 'node', format: 'esm', target: 'node24', bundle: true, write: false, metafile: true,
   legalComments: 'none',
   // WebDriver BiDi is never used: this program only connects over CDP.
   external: ['chromium-bidi/*'],
@@ -28,8 +31,14 @@ const result = await build({
   ].join(' ') },
 });
 
-const files = new Map([['lib/server.mjs', Buffer.from(result.outputFiles[0].text)]]);
+const files = new Map(result.outputFiles.map((file) => [path.relative(out, file.path).replaceAll('\\', '/'), Buffer.from(file.contents)]));
 const core = JSON.parse(await readFile(path.join(modules, 'playwright-core', 'package.json'), 'utf8'));
+// The installer's pinned archives belong to one Chrome build: a Playwright update must bring new pins.
+const chromium = JSON.parse(await readFile(path.join(modules, 'playwright-core', 'browsers.json'), 'utf8')).browsers.find((browser) => browser.name === 'chromium');
+const pins = JSON.parse(await readFile(path.join(here, 'chrome-archives.json'), 'utf8'));
+if (pins.browserVersion !== chromium.browserVersion || pins.revision !== chromium.revision) {
+  throw new Error(`chrome-archives.json pins Chrome ${pins.browserVersion} (${pins.revision}); playwright-core installs ${chromium.browserVersion} (${chromium.revision})`);
+}
 // playwright-core reads only these two files of its package at runtime.
 files.set('package.json', Buffer.from(JSON.stringify({ name: core.name, version: core.version, license: core.license }, null, 2) + '\n'));
 files.set('browsers.json', await readFile(path.join(modules, 'playwright-core', 'browsers.json')));
@@ -66,7 +75,14 @@ for (const [name, bytes] of files) {
     await writeFile(target, bytes);
   }
 }
-if (!check) console.log(`Browser Use program: ${(files.get('lib/server.mjs').length / 1024 / 1024).toFixed(1)} MiB, ${packages.size} bundled packages`);
+// A chunk from an earlier build would ship unused bytes.
+for (const name of await readdir(path.join(out, 'lib'))) {
+  if (files.has(`lib/${name}`)) continue;
+  if (check) throw new Error(`Rebuild the Browser Use program (lib/${name} is left over): npm run build:program`);
+  await rm(path.join(out, 'lib', name));
+}
+const libBytes = [...files].filter(([name]) => name.startsWith('lib/')).reduce((sum, [, bytes]) => sum + bytes.length, 0);
+if (!check) console.log(`Browser Use program: ${(libBytes / 1024 / 1024).toFixed(1)} MiB, ${packages.size} bundled packages`);
 
 // Reuse Computer Use's migrated MotionPlayer verbatim; this is one source, not a second cursor implementation.
 for (const [source, target] of [['app/cursor.js', 'cursor.js'], ['vendor/cua-cursor-motion/LICENSE', 'CURSOR-LICENSE']]) {

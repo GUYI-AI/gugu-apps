@@ -122,6 +122,33 @@
       "sha256": "bbc1a609cd7aa206e91bd1fd2e1d34cea19bec655ab751dd0a34256e5a087ed9",
       "bytes": 1468216,
       "yanked": null
+    },
+    {
+      "version": "0.4.5",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/browser-use/app",
+      "commit": "8c127f73c355f623769799335a94df349cff3305",
+      "sha256": "bffe6fa3f67734ec5ae3077cb38a6dd2614c2b22e2e373968f2397bbcfa51a7c",
+      "bytes": 1472087,
+      "yanked": null
+    },
+    {
+      "version": "0.4.6",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/browser-use/app",
+      "commit": "3ed4fd434288fc1cbd64759590e56bc20b289217",
+      "sha256": "621abb275d7b3c1f0309245a81ba808ec787c381dd595952fdfb772527749341",
+      "bytes": 1472592,
+      "yanked": null
+    },
+    {
+      "version": "0.4.7",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/browser-use/app",
+      "commit": "e2876d37e6e73d106aec17f6e6193b74e9725002",
+      "sha256": "281613ab9bd20bd80781cf314011db84ad83f7c1f1ed843fa19e846258f953b4",
+      "bytes": 1472670,
+      "yanked": null
     }
   ]
 }
