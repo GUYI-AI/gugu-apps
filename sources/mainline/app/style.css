@@ -10,12 +10,15 @@ body { margin: 0; }
 .tasks { display: none; }
 #task { width: 100%; height: var(--em-control-h-touch); font-size: var(--em-font-title); font-weight: 600; margin-bottom: var(--em-spacing-lg); }
 h1 { margin: 0 0 var(--em-spacing-md); font-size: var(--em-font-heading); line-height: var(--em-lh-heading); }
-.meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0 0 14px; }
+.meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; align-items: baseline; margin: 0 0 var(--em-spacing-2xl); }
 .meta dt { color: var(--em-foreground-muted); }
 .meta dd { margin: 0; min-width: 0; }
 .meta dd > * { display: block; }
+.meta .who + .who { margin-top: 10px; }
+.meta .who gugu-avatar { display: flex; }
+.btns { display: flex; gap: 6px; margin-top: 4px; }
+.btns button, .acts2 button { min-height: 0; height: 28px; padding: 0 10px; font-size: var(--em-font-caption); }
 .old { color: var(--em-foreground-warning); font-weight: 600; }
-.acts { display: flex; gap: var(--em-spacing-sm); margin: 0 0 var(--em-spacing-2xl); }
 
 .stop { margin: 0 0 var(--em-spacing-lg); padding: var(--em-spacing-md); border-radius: var(--em-radius-control); background: var(--em-background-destructive); color: var(--em-foreground-destructive); }
 .stop b { font-weight: 600; }

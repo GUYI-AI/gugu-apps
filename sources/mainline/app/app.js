@@ -54,9 +54,11 @@ async function remind(agent, names, button) {
 const mention = (agent, fallback) =>
   g.dispatch(`@[${nameOf(agent, fallback)}](aid:${agent.replace(/^user:/, '')}) `, { draft: true, to: { chat: ctx.chat.id } })
     .catch((error) => note(`没放进输入框：${error.message}`))
+// What each button does is in its words: one asks this agent to update its line now, one puts an @ of it in the composer.
+const atButton = (agent, fallback) => h('button', { onclick: () => mention(agent, fallback) }, '@ 它')
 const buttons = (agent, fallback, names, primary) => [
-  h('button', { class: primary ? 'primary' : null, disabled: ui.reminded.has(agent), onclick: (event) => remind(agent, names, event.currentTarget) }, ui.reminded.has(agent) ? '已提醒' : '提醒'),
-  h('button', { 'aria-label': `@ ${nameOf(agent, fallback)}`, onclick: () => mention(agent, fallback) }, '@'),
+  h('button', { class: primary ? 'primary' : null, disabled: ui.reminded.has(agent), onclick: (event) => remind(agent, names, event.currentTarget) }, ui.reminded.has(agent) ? '已提醒' : '提醒它更新'),
+  atButton(agent, fallback),
 ]
 
 const prRow = (pr, extra = []) => h('div', { class: 'pr' },
@@ -76,7 +78,7 @@ function linePage() {
   const stale = (t) => !taskDone(t) && isStale(updatedAt(t), every(), now)
   const { open, merged } = lineOf(task)
   const doing = Object.entries(task.who ?? {}).sort(([, a], [, b]) => String(b.at).localeCompare(String(a.at)))
-  const first = doing[0]
+  const agentStale = (who) => !taskDone(task) && isStale(who.at, every(), now)
   return h('div', { class: 'layout' },
     h('nav', { class: 'tasks', 'aria-label': '任务' }, all.map((t) => h('button', { 'aria-current': String(t.id === task.id), onclick: () => { ui.task = t.id; draw() } },
       t.name, h('small', {}, counts(t), stale(t) ? [' · ', h('span', { class: 'old' }, time(updatedAt(t)))] : null)))),
@@ -85,11 +87,10 @@ function linePage() {
         all.map((t) => h('option', { value: t.id, selected: t.id === task.id }, `${t.name}　${counts(t)}`))),
       h('h1', {}, task.name),
       h('dl', { class: 'meta' },
-        h('dt', {}, '谁在干'), h('dd', {}, doing.map(([id, who]) => face(id, who.name))),
-        h('dt', {}, '总管'), h('dd', {}, task.lead ? face(task.lead.id) : h('span', { class: 'muted' }, '还没人写')),
+        h('dt', {}, '谁在干'), h('dd', {}, doing.map(([id, who]) => h('div', { class: 'who' }, face(id, who.name), h('span', { class: 'btns' }, buttons(id, who.name, [task.name], agentStale(who)))))),
+        h('dt', {}, '总管'), h('dd', {}, task.lead ? h('div', { class: 'who' }, face(task.lead.id), h('span', { class: 'btns' }, atButton(task.lead.id))) : h('span', { class: 'muted' }, '还没人写')),
         h('dt', {}, '最近更新'), h('dd', { class: stale(task) ? 'old' : null }, time(updatedAt(task))),
         task.say?.text ? [h('dt', {}, '报告'), h('dd', {}, task.say.text)] : null),
-      first ? h('div', { class: 'acts' }, buttons(first[0], first[1].name, [task.name], stale(task))) : null,
       task.stop ? h('div', { class: 'stop', role: 'alert' },
         h('b', {}, `${nameOf(task.stop.by, task.stop.name)} 想把 ${task.stop.pr} 改成「已合」，没改成。`),
         h('small', {}, `它前面还有 ${task.stop.ahead.length} 个没合：${task.stop.ahead.join('、')}。要先调位置，才能改。 · `, time(task.stop.at))) : null,
