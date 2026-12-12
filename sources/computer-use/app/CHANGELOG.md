@@ -2,8 +2,8 @@
 
 ## 0.6.0
 
-- Browser Use is merged into Computer Use. The standalone browser engine's installer moved here unchanged (`program/lib/install-browser.mjs`); Browser Use is off the market.
-- Browser Use 并入 Computer Use。独立浏览器内核的安装程序原样搬到这里（`program/lib/install-browser.mjs`）；Browser Use 从市场下架。
+- Browser Use is merged into Computer Use. The standalone browser engine's installer source moved here unchanged; it now ships as one self-contained file (`program/lib/install-browser.mjs`) that pins the same Chrome build.
+- Browser Use 并入 Computer Use。独立浏览器内核安装程序的源码原样搬到这里，打包成一个自含文件（`program/lib/install-browser.mjs`），钉的 Chrome 版本不变。
 
 ## 0.5.8
 

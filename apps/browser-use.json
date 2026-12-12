@@ -1,6 +1,7 @@
 {
   "id": "browser-use",
-  "unlisted": true,
+  "firstRun": true,
+  "unlisted": false,
   "deprecated": null,
   "versions": [
     {
