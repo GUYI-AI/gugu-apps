@@ -2,7 +2,7 @@
 
 ## 0.4.5
 
-- `program/lib/install-browser.mjs`: the installer Gugu runs to set up its standalone browser engine (`info`, `install --dir`, `remove --dir`; one JSON object per stdout line). It installs the Chrome for Testing build of the bundled playwright-core through Playwright's own download child, from the npmmirror copy first and Playwright's address second, and keeps it only if the archive matches the sha256 and size pinned from the official download. Agents' tools are unchanged; the program and the installer share one bundled chunk.
+- `program/lib/install-browser.mjs`: the installer Gugu runs to set up its standalone browser engine (`info`, `install --dir`, `remove --dir`; one JSON object per stdout line). It installs the Chrome for Testing build of the bundled playwright-core through Playwright's own download child, from the npmmirror copy first and Playwright's address second, and keeps it only if the archive matches the sha256 and size pinned from the official download. An installed Chrome is kept (`alreadyInstalled`, no download); `remove` first to repair one. One install or remove at a time per folder (`busy` otherwise), and the host stops every Chrome it started from the folder before `remove`. Agents' tools are unchanged; the program and the installer share one bundled chunk.
 
 ## 0.4.4
 

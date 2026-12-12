@@ -69,7 +69,7 @@ test('installs from the first address that serves the pinned archive, staging no
     const done = await installChrome({ dir, download: download([`${server.origin}/missing.zip`, `${server.origin}/good.zip`]), emit: (line) => lines.push(line) });
     assert.deepEqual({ ...done, diskBytes: undefined }, {
       event: 'done', directory: path.join(dir, 'chromium-7'), executablePath: path.join(dir, 'chromium-7', 'chrome-test', 'chrome'),
-      browserVersion: '1.0', revision: '7', sha256: sha256(archive), diskBytes: undefined,
+      browserVersion: '1.0', revision: '7', sha256: sha256(archive), diskBytes: undefined, alreadyInstalled: false,
     });
     assert.ok(done.diskBytes >= 4096);
     assert.deepEqual(await readdir(dir), ['chromium-7']);
@@ -107,7 +107,7 @@ for (const [name, served, overrides] of [
   });
 }
 
-test('the staging of an interrupted run is removed; a reinstall replaces the Chrome folder', async () => {
+test('the staging of an interrupted run is removed; an incomplete Chrome folder is replaced', async () => {
   const server = await serve({ '/good.zip': archive });
   const dir = await folder();
   try {
@@ -118,6 +118,29 @@ test('the staging of an interrupted run is removed; a reinstall replaces the Chr
     await installChrome({ dir, download: download([`${server.origin}/good.zip`]), emit: () => {} });
     assert.deepEqual(await readdir(dir), ['chromium-7']);
     assert.deepEqual((await readdir(path.join(dir, 'chromium-7'))).sort(), ['INSTALLATION_COMPLETE', 'chrome-test']);
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a completed install is kept, not downloaded again; a second installer in the folder is refused', async () => {
+  const server = await serve({ '/good.zip': archive });
+  const dir = await folder();
+  try {
+    const url = `${server.origin}/good.zip`;
+    const first = await installChrome({ dir, download: download([url]), emit: () => {} });
+    const again = await installChrome({ dir, download: download([url]), emit: () => {} });
+    assert.deepEqual(again, { ...first, alreadyInstalled: true });
+    assert.deepEqual(server.requests, ['/good.zip']);
+    // The test runner's parent stands in for another installer that is still running.
+    await writeFile(path.join(dir, '.lock'), String(process.ppid));
+    await assert.rejects(installChrome({ dir, download: download([url]), emit: () => {} }), (error) => error.code === 'busy');
+    await assert.rejects(removeChrome({ dir }), (error) => error.code === 'busy');
+    // A lock left by an installer that was ended is taken over.
+    await writeFile(path.join(dir, '.lock'), '999999999');
+    assert.equal((await removeChrome({ dir })).removed.length, 1);
+    assert.deepEqual(await readdir(dir), []);
   } finally {
     await server.close();
     await rm(dir, { recursive: true, force: true });

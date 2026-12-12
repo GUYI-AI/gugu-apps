@@ -1,7 +1,7 @@
 import { execFile, fork } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { access, lstat, mkdir, readdir, rename, rm } from 'node:fs/promises';
+import { createReadStream, rmSync } from 'node:fs';
+import { access, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -17,13 +17,19 @@ import pinned from './chrome-archives.json' with { type: 'json' };
  * Playwright's own download child (`registry.runOopDownloadBrowserMain`) downloads and extracts, but into a
  * staging folder and from an archive path this program owns: the archive's sha256 and size are checked against
  * `chrome-archives.json` (taken from the official download) before the folder becomes `chromium-<revision>`.
- * Playwright's own `install` deletes the archive right after extracting, so it could not be checked.
+ * Playwright's own `install` deletes the archive right after extracting, so it could not be checked. The child
+ * extracts before the check (its extractor keeps every entry inside the staging folder); nothing there runs before it.
+ *
+ * `install` keeps a Chrome that is already installed (`alreadyInstalled: true`, no download); to repair one, `remove`
+ * first. One `install` or `remove` at a time per folder: a second one is refused with `busy` (`.lock` holds the pid).
+ * The host must stop every Chrome it started from the folder, and wait for its process tree to exit, before `remove`.
  */
 
 const MIRROR = 'https://cdn.npmmirror.com/binaries/playwright';
 const PLAYWRIGHT_CDN = 'https://cdn.playwright.dev';
 const ATTEMPTS_PER_URL = 2;
 const STAGING = '.staging-';
+const LOCK = '.lock';
 const self = fileURLToPath(import.meta.url);
 
 export class InstallError extends Error {
@@ -106,6 +112,27 @@ function downloadOnce({ url, zipPath, staging, executablePath, emit, children })
   });
 }
 
+/** One install or remove per folder; a lock whose process is gone (ended by the host) is taken over. */
+async function lockFolder(dir) {
+  const lock = path.join(dir, LOCK);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await writeFile(lock, String(process.pid), { flag: 'wx' });
+      return () => rmSync(lock, { force: true });
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      const owner = Number(await readFile(lock, 'utf8').catch(() => ''));
+      if (owner && owner !== process.pid && alive(owner)) throw new InstallError('busy', `Another installer (pid ${owner}) is working in ${dir}.`);
+      await rm(lock, { force: true });
+    }
+  }
+  throw new InstallError('busy', `Could not lock ${dir}.`);
+}
+
+function alive(pid) {
+  try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; }
+}
+
 /** Leftovers of an interrupted run in the host's folder. */
 async function removeStaging(dir) {
   for (const name of await readdir(dir).catch(() => [])) if (name.startsWith(STAGING)) await remove(path.join(dir, name));
@@ -113,7 +140,19 @@ async function removeStaging(dir) {
 
 export async function installChrome({ dir, download = chromeDownload(), emit, children = new Set() }) {
   await mkdir(dir, { recursive: true });
+  const unlock = await lockFolder(dir);
+  try { return await installLocked({ dir, download, emit, children }); } finally { unlock(); }
+}
+
+async function installLocked({ dir, download, emit, children }) {
   await removeStaging(dir);
+  const target = path.join(dir, download.folder);
+  const done = async (sha256, alreadyInstalled) => ({
+    event: 'done', directory: target, executablePath: path.join(target, download.executable),
+    browserVersion: download.browserVersion, revision: download.revision, sha256, diskBytes: await diskBytes(target), alreadyInstalled,
+  });
+  // A tab may be using it: replacing it would pull files from under a running Chrome.
+  if (await exists(path.join(target, 'INSTALLATION_COMPLETE'))) return done(download.sha256, true);
   const staging = path.join(dir, `${STAGING}${process.pid}-${randomUUID().slice(0, 8)}`);
   const zipPath = `${staging}.zip`;
   let failure;
@@ -121,27 +160,25 @@ export async function installChrome({ dir, download = chromeDownload(), emit, ch
     for (let attempt = 1; attempt <= ATTEMPTS_PER_URL; attempt++) {
       const error = await downloadOnce({ url, zipPath, staging, executablePath: path.join(staging, download.executable), emit, children });
       if (!error) {
-        emit({ event: 'progress', phase: 'verify' });
-        const [actual, { size }] = await Promise.all([sha256(zipPath), lstat(zipPath)]);
-        if (actual === download.sha256 && size === download.bytes) {
+        try {
+          emit({ event: 'progress', phase: 'verify' });
+          const [actual, { size }] = await Promise.all([sha256(zipPath), lstat(zipPath)]);
+          if (actual === download.sha256 && size === download.bytes) {
+            await grantAppContainerRead(staging);
+            await remove(target); // an incomplete folder, never a completed one (returned above)
+            await renameRetrying(staging, target);
+            return await done(actual, false);
+          }
+          failure = new InstallError('hash-mismatch', `The archive from ${url} is ${size} bytes with sha256 ${actual}; expected ${download.bytes} bytes with sha256 ${download.sha256}.`);
+        } finally {
+          await remove(staging);
           await remove(zipPath);
-          // Chrome's sandboxed processes run as an AppContainer and must read the executable: without
-          // ALL APPLICATION PACKAGES (S-1-15-2-1) the network service crashes once ("Sandbox cannot access executable").
-          if (process.platform === 'win32') await promisify(execFile)('icacls', [staging, '/grant', '*S-1-15-2-1:(OI)(CI)(RX)', '/T', '/Q']);
-          const target = path.join(dir, download.folder);
-          await remove(target);
-          await renameRetrying(staging, target);
-          return {
-            event: 'done', directory: target, executablePath: path.join(target, download.executable),
-            browserVersion: download.browserVersion, revision: download.revision, sha256: actual, diskBytes: await diskBytes(target),
-          };
         }
-        failure = new InstallError('hash-mismatch', `The archive from ${url} is ${size} bytes with sha256 ${actual}; expected ${download.bytes} bytes with sha256 ${download.sha256}.`);
       } else {
         failure = new InstallError('download-failed', `${url}: ${error.message}`);
+        await remove(staging);
+        await remove(zipPath);
       }
-      await remove(staging);
-      await remove(zipPath);
       emit({ event: 'retry', url, code: failure.code, message: failure.message });
       if (failure.code === 'hash-mismatch') break;
     }
@@ -149,8 +186,25 @@ export async function installChrome({ dir, download = chromeDownload(), emit, ch
   throw failure;
 }
 
+/**
+ * Windows: Chrome's sandboxed processes run as an AppContainer and must read the executable; without
+ * ALL APPLICATION PACKAGES (S-1-15-2-1) Chrome logs "Sandbox cannot access executable" and restarts its network
+ * service. An improvement, not a precondition: a failure is logged and the install goes on.
+ */
+async function grantAppContainerRead(folder) {
+  if (process.platform !== 'win32') return;
+  await promisify(execFile)('icacls', [folder, '/grant', '*S-1-15-2-1:(OI)(CI)(RX)', '/T', '/Q'])
+    .catch((error) => process.stderr.write(`icacls failed, Chrome's sandbox may not read its files: ${error.message}\n`));
+}
+
 /** Every Chrome this program installed into `dir`, of any revision, and leftovers. */
 export async function removeChrome({ dir }) {
+  if (!await exists(dir)) return { event: 'done', removed: [] };
+  const unlock = await lockFolder(dir);
+  try { return await removeLocked({ dir }); } finally { unlock(); }
+}
+
+async function removeLocked({ dir }) {
   const removed = [];
   for (const name of await readdir(dir).catch(() => [])) {
     if (!/^chromium-\d+$/.test(name) && !name.startsWith(STAGING)) continue;
