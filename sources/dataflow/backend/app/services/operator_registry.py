@@ -99,7 +99,7 @@ def _gather_single_operator(
     category = "unknown"
     if hasattr(cls, "__module__"):
         parts = cls.__module__.split(".")
-        if len(parts) >= 3 and parts[0] == "dataflow" and parts[1] == "operators":
+        if len(parts) >= 3 and parts[0] in {"dataflow", "app"} and parts[1] == "operators":
             category = parts[2]
 
     # 2) Description (using staticmethod logic)
@@ -154,15 +154,11 @@ class OperatorRegistry:
 
     def refresh(self):
         from app.gugu_policy import OPERATORS
+        from app.operators.general_text import filter as text_filters
         from dataflow.operators import core_text, general_text
 
-        self.op_obj_map = {}
-        for name in OPERATORS:
-            module = general_text if name in {"ColonEndFilter", "RemoveRepeatSentenceFilter"} else core_text
-            try:
-                self.op_obj_map[name] = getattr(module, name)
-            except AttributeError:
-                continue
+        modules = {"ColonEndFilter": general_text, "RemoveRepeatSentenceFilter": text_filters}
+        self.op_obj_map = {name: getattr(modules.get(name, core_text), name) for name in OPERATORS}
         self.op_to_type = self._op_registry.get_type_of_objects()
         return {"num_ops": len(self.op_obj_map)}
 
