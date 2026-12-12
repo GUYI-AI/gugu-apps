@@ -28,6 +28,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/verify.mjs --base "${{ github.event.before }}"
+      # 写完即读回(scripts/sync.mjs readBack):绕过 CDN 缓存读源站,这一趟写的版本缺一个就红。
       - name: Sync to the download site
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -36,5 +37,3 @@ jobs:
           ALIYUN_OSS_BUCKET: ${{ secrets.ALIYUN_OSS_BUCKET }}
           ALIYUN_OSS_REGION: ${{ secrets.ALIYUN_OSS_REGION }}
         run: node scripts/sync.mjs
-      - name: Read the index back from the download site
-        run: curl -fsS "https://download.gugu.nextmind.space/market/index.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const i=JSON.parse(s);console.log(i.apps.map(a=>a.id+"@"+a.versions.map(v=>v.version).join(",")).join("\n")||"(empty)")})'
