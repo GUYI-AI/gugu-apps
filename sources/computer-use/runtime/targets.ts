@@ -63,9 +63,9 @@ export async function resolveCallTargets(input: {
     return { pid: input.apps.pidOf(input.owner, args), windowId: input.apps.windowOf(input.owner, args) }
   }
   const targets = input.name === 'run_steps'
-    ? await Promise.all(stepsOf(input.args).map(step => targetOf(
+    ? await Promise.all(stepsOf(input.args).flatMap(step => step?.tool ? [targetOf(
       ['target', 'pid', 'app', 'element_token'].some(key => step.args[key] !== undefined)
-        ? step.args : { ...input.args, ...step.args })))
+        ? step.args : { ...input.args, ...step.args })] : []))
     : [await targetOf(input.args)]
   const first = targets[0]
   const app = first && targets.every(other => other.pid === first.pid) ? first : undefined

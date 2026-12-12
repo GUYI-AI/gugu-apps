@@ -144,14 +144,52 @@ function refusal(tool: string, args: Args, self: SelfApp, inherited: { pid?: num
   return null
 }
 
-export function stepsOf(args: Args): Array<{ tool: string; args: Args }> {
-  const steps = Array.isArray(args.steps) ? args.steps : []
-  return steps.flatMap((step): Array<{ tool: string; args: Args }> => {
-    if (!isRecord(step)) return []
-    if (typeof step.tool === 'string') return [{ tool: step.tool, args: isRecord(step.args) ? step.args : {} }]
-    const key = Object.keys(step).find((k) => INPUT_TOOLS.has(k))
-    return key ? [{ tool: key, args: isRecord(step[key]) ? (step[key] as Args) : {} }] : []
-  })
+type BatchStep = { tool?: string; args: Args; checks: Args[] }
+const STEP_KEYS = new Set(['tool', 'args', 'wait_for', 'expect', 'timeout_ms'])
+
+/** Parse the same three step envelopes the driver accepts, before using them for admission. */
+function batchStep(value: unknown): BatchStep | null {
+  if (!isRecord(value)) return null
+  const fields = Object.entries(value).filter(([key]) => !STEP_KEYS.has(key))
+  const checks: Args[] = []
+  if (value.wait_for != null) {
+    if (!isRecord(value.wait_for)) return null
+    checks.push(value.wait_for)
+  }
+  if (value.expect != null) {
+    const expected = Array.isArray(value.expect) ? value.expect : [value.expect]
+    if (expected.length < 1 || expected.length > 4) return null
+    for (const check of expected) {
+      if (!isRecord(check)) return null
+      checks.push(check)
+    }
+  }
+  if ('tool' in value) {
+    if (typeof value.tool !== 'string' || !value.tool) return null
+    if (value.args != null) {
+      if (fields.length || !isRecord(value.args)) return null
+      return { tool: value.tool, args: value.args, checks }
+    }
+    return { tool: value.tool, args: Object.fromEntries(fields), checks }
+  }
+  if ('args' in value || fields.length > 1) return null
+  const entry = fields[0]
+  if (!entry) return checks.length ? { args: {}, checks } : null
+  const [tool, args] = entry
+  return isRecord(args) ? { tool, args, checks } : null
+}
+
+export function stepsOf(args: Args): Array<BatchStep | null> {
+  return Array.isArray(args.steps) ? args.steps.map(batchStep) : []
+}
+
+function suppliedIdentity(args: Args): boolean {
+  return ['session', 'device', 'device_id', 'agent'].some(key => key in args)
+}
+
+function malformedTarget(args: Args): boolean {
+  const ids = [args.pid, ...(isRecord(args.target) ? [args.target.pid] : [])]
+  return ids.some(id => id !== undefined && (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0))
 }
 
 /** Windows 上普通启动的 App 可能自己跳到前台(cua-driver 拦不住,只有 start_minimized 能保证不激活):先问人。 */
@@ -172,13 +210,25 @@ export function checkCall(tool: string, args: Args, self: SelfApp, platform: Nod
     return { refused: refusal(tool, args, self), foreground: (lower(args.delivery_mode) === 'foreground' || args.foreground_fallback === true) }
   }
   const inherited = { ...(isNum(args.pid) ? { pid: args.pid } : {}), ...(typeof args.app === 'string' ? { app: args.app } : {}) }
+  if (malformedTarget(args)) return { refused: 'A target pid must be a positive integer.', foreground: false }
   if (self.names.has(lower(args.app))) return { refused: 'That is 咕咕 itself: 咕咕 does not let an agent operate its own windows.', foreground: false }
   if (inherited.pid !== undefined && self.pids.has(inherited.pid)) return { refused: 'That is 咕咕 itself: 咕咕 does not let an agent operate its own windows.', foreground: false }
   let foreground = lower(args.delivery_mode) === 'foreground' || args.foreground_fallback === true
-  for (const [i, step] of stepsOf(args).entries()) {
-    if (!INPUT_TOOLS.has(step.tool)) return { refused: `Step ${i + 1}: run_steps here only runs ${[...INPUT_TOOLS].join(', ')}.`, foreground }
+  const steps = stepsOf(args)
+  if (steps.length < 1 || steps.length > 64) return { refused: 'Pass 1 to 64 batch steps.', foreground }
+  for (const [i, step] of steps.entries()) {
+    const reject = (message: string) => ({ refused: `Step ${i + 1}: ${message}`, foreground })
+    if (!step) return reject('Use {tool, args}, {tool, ...args}, or {<tool>: args}, with one action per step.')
+    for (const check of step.checks) {
+      if (suppliedIdentity(check) || malformedTarget(check)) return reject('Invalid batch check target.')
+      const problem = refusal('get_window_state', check, self, inherited)
+      if (problem) return reject(problem)
+    }
+    if (!step.tool) continue
+    if (!INPUT_TOOLS.has(step.tool)) return reject(`run_steps here only runs ${[...INPUT_TOOLS].join(', ')}.`)
+    if (suppliedIdentity(step.args) || malformedTarget(step.args)) return reject('Invalid batch action target.')
     const problem = refusal(step.tool, step.args, self, inherited)
-    if (problem) return { refused: `Step ${i + 1}: ${problem}`, foreground }
+    if (problem) return reject(problem)
     if (lower(step.args.delivery_mode) === 'foreground' || step.args.foreground_fallback === true) foreground = true
   }
   if (isRecord(args.observe) && self.pids.has(targetPid(args.observe) ?? -1)) {

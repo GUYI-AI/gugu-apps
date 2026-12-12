@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createAppDirectory } from './app-directory'
-import { TOOLS, checkCall, descriptionOf } from './policy'
+import { TOOLS, checkCall, descriptionOf, stepsOf } from './policy'
 import type { ComputerControl } from './control'
 import type { CuaClient, CuaToolResult } from './native/cua-client'
 import type { Args, SelfApp } from './types'
@@ -14,6 +14,14 @@ export type ToolCaller = { agent: string; session: string; name?: string; taskTi
 // bare code left it unable to tell a missing permission from a broken App, so it fell back to other computer tools.
 const failure = (code: string, message: string): CuaToolResult => ({ isError: true, content: [{ type: 'text', text: message }], structuredContent: { code, message } })
 const object = (v: unknown): v is Args => !!v && typeof v === 'object' && !Array.isArray(v)
+
+function staleRevision(result: CuaToolResult): boolean {
+  const data = result.structuredContent
+  if (!result.isError || !data) return false
+  if (object(data.refusal) && data.refusal.code === 'stale_revision') return true
+  const failed = typeof data.failed_step === 'number' && Array.isArray(data.steps) ? data.steps[data.failed_step] : undefined
+  return object(failed) && failed.code === 'stale_revision'
+}
 
 function permissionState(result: CuaToolResult): Args | null {
   if (result.isError) return null
@@ -35,7 +43,7 @@ function needsScreen(name: string, args: Args): boolean {
     || (name === 'verify_state' && args.include_screenshot === true)
     || (name === 'run_steps' && (
       fileCapture(args.observe) || (object(args.observe) && args.observe.include_screenshot === true)
-      || (Array.isArray(args.steps) && args.steps.some(step => object(step) && Object.values(step).some(fileCapture)))
+      || stepsOf(args).some(step => step !== null && fileCapture(step.args))
     ))
 }
 
@@ -145,6 +153,33 @@ export function createComputerTools(input: {
         const forward = object(definition.schema.properties) && 'session' in definition.schema.properties ? { ...forwardArgs, session: lane } : forwardArgs
         const result = await input.cua.callTool(name, forward, { signal, lane, ...(caller.remainingMs ? { remainingMs: caller.remainingMs } : {}), timeoutMs: caller.preview ? 10_000 : tool.timeoutMs?.(args) ?? 60_000 })
         if (handle?.signal.aborted) return failure('revoked', String(handle.signal.reason))
+        if (staleRevision(result) && pid !== undefined && windowId !== undefined && !signal?.aborted) {
+          // A fresh read changes the plan, not the result of the old action.
+          // Never reuse an element index or resend a batch that may have partially run.
+          const readArgs = { pid, window_id: windowId, include_screenshot: false, session: lane }
+          try {
+            const fresh = await input.cua.callTool('get_window_state', readArgs, {
+              signal, lane, timeoutMs: 5_000, ...(caller.remainingMs ? { remainingMs: caller.remainingMs } : {}),
+            })
+            const state = fresh.structuredContent
+            if (!signal?.aborted && !fresh.isError && state?.pid === pid && state.window_id === windowId
+              && typeof state.ui_tree_revision === 'number') {
+              apps.learn(owner, state, readArgs)
+              return {
+                ...result,
+                content: [
+                  ...(result.content ?? []),
+                  { type: 'text', text: name === 'run_steps'
+                    ? 'Fresh window state follows. Replan the refused step and remaining steps; do not replay steps already reported as run.'
+                    : 'Fresh window state follows. Choose the next action from this new tree and revision.' },
+                  ...(fresh.content ?? []).filter(block => block.type === 'text'),
+                ],
+                structuredContent: { ...result.structuredContent, fresh_window_state: state },
+              }
+            }
+          } catch { /* Keep the original refusal if a fresh exact read is unavailable. */ }
+          if (handle?.signal.aborted) return failure('revoked', String(handle.signal.reason))
+        }
         if (result.isError !== true) {
           // A reused read, display sampling, or listing cannot establish a new current window.
           if (!reuseWindow && !caller.preview && !caller.humanViewer && pid !== undefined && windowId !== undefined) {

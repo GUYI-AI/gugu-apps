@@ -1173,14 +1173,46 @@ function refusal(tool, args, self, inherited = {}) {
   }
   return null;
 }
+var STEP_KEYS = /* @__PURE__ */ new Set(["tool", "args", "wait_for", "expect", "timeout_ms"]);
+function batchStep(value) {
+  if (!isRecord(value)) return null;
+  const fields = Object.entries(value).filter(([key]) => !STEP_KEYS.has(key));
+  const checks = [];
+  if (value.wait_for != null) {
+    if (!isRecord(value.wait_for)) return null;
+    checks.push(value.wait_for);
+  }
+  if (value.expect != null) {
+    const expected = Array.isArray(value.expect) ? value.expect : [value.expect];
+    if (expected.length < 1 || expected.length > 4) return null;
+    for (const check of expected) {
+      if (!isRecord(check)) return null;
+      checks.push(check);
+    }
+  }
+  if ("tool" in value) {
+    if (typeof value.tool !== "string" || !value.tool) return null;
+    if (value.args != null) {
+      if (fields.length || !isRecord(value.args)) return null;
+      return { tool: value.tool, args: value.args, checks };
+    }
+    return { tool: value.tool, args: Object.fromEntries(fields), checks };
+  }
+  if ("args" in value || fields.length > 1) return null;
+  const entry = fields[0];
+  if (!entry) return checks.length ? { args: {}, checks } : null;
+  const [tool, args] = entry;
+  return isRecord(args) ? { tool, args, checks } : null;
+}
 function stepsOf(args) {
-  const steps = Array.isArray(args.steps) ? args.steps : [];
-  return steps.flatMap((step) => {
-    if (!isRecord(step)) return [];
-    if (typeof step.tool === "string") return [{ tool: step.tool, args: isRecord(step.args) ? step.args : {} }];
-    const key = Object.keys(step).find((k) => INPUT_TOOLS.has(k));
-    return key ? [{ tool: key, args: isRecord(step[key]) ? step[key] : {} }] : [];
-  });
+  return Array.isArray(args.steps) ? args.steps.map(batchStep) : [];
+}
+function suppliedIdentity(args) {
+  return ["session", "device", "device_id", "agent"].some((key) => key in args);
+}
+function malformedTarget(args) {
+  const ids = [args.pid, ...isRecord(args.target) ? [args.target.pid] : []];
+  return ids.some((id) => id !== void 0 && (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0));
 }
 function launchQuestion(args) {
   const target = str(args, "name") || path3.win32.basename(str(args, "path") || str(args, "launch_path")) || str(args, "bundle_id") || str(args, "aumid") || "\u8FD9\u4E2A App";
@@ -1195,13 +1227,25 @@ function checkCall(tool, args, self, platform) {
     return { refused: refusal(tool, args, self), foreground: lower(args.delivery_mode) === "foreground" || args.foreground_fallback === true };
   }
   const inherited = { ...isNum(args.pid) ? { pid: args.pid } : {}, ...typeof args.app === "string" ? { app: args.app } : {} };
+  if (malformedTarget(args)) return { refused: "A target pid must be a positive integer.", foreground: false };
   if (self.names.has(lower(args.app))) return { refused: "That is \u5495\u5495 itself: \u5495\u5495 does not let an agent operate its own windows.", foreground: false };
   if (inherited.pid !== void 0 && self.pids.has(inherited.pid)) return { refused: "That is \u5495\u5495 itself: \u5495\u5495 does not let an agent operate its own windows.", foreground: false };
   let foreground = lower(args.delivery_mode) === "foreground" || args.foreground_fallback === true;
-  for (const [i, step] of stepsOf(args).entries()) {
-    if (!INPUT_TOOLS.has(step.tool)) return { refused: `Step ${i + 1}: run_steps here only runs ${[...INPUT_TOOLS].join(", ")}.`, foreground };
+  const steps = stepsOf(args);
+  if (steps.length < 1 || steps.length > 64) return { refused: "Pass 1 to 64 batch steps.", foreground };
+  for (const [i, step] of steps.entries()) {
+    const reject = (message) => ({ refused: `Step ${i + 1}: ${message}`, foreground });
+    if (!step) return reject("Use {tool, args}, {tool, ...args}, or {<tool>: args}, with one action per step.");
+    for (const check of step.checks) {
+      if (suppliedIdentity(check) || malformedTarget(check)) return reject("Invalid batch check target.");
+      const problem2 = refusal("get_window_state", check, self, inherited);
+      if (problem2) return reject(problem2);
+    }
+    if (!step.tool) continue;
+    if (!INPUT_TOOLS.has(step.tool)) return reject(`run_steps here only runs ${[...INPUT_TOOLS].join(", ")}.`);
+    if (suppliedIdentity(step.args) || malformedTarget(step.args)) return reject("Invalid batch action target.");
     const problem = refusal(step.tool, step.args, self, inherited);
-    if (problem) return { refused: `Step ${i + 1}: ${problem}`, foreground };
+    if (problem) return reject(problem);
     if (lower(step.args.delivery_mode) === "foreground" || step.args.foreground_fallback === true) foreground = true;
   }
   if (isRecord(args.observe) && self.pids.has(targetPid(args.observe) ?? -1)) {
@@ -1880,9 +1924,9 @@ async function resolveCallTargets(input) {
     }
     return { pid: input.apps.pidOf(input.owner, args), windowId: input.apps.windowOf(input.owner, args) };
   };
-  const targets = input.name === "run_steps" ? await Promise.all(stepsOf(input.args).map((step) => targetOf(
+  const targets = input.name === "run_steps" ? await Promise.all(stepsOf(input.args).flatMap((step) => step?.tool ? [targetOf(
     ["target", "pid", "app", "element_token"].some((key) => step.args[key] !== void 0) ? step.args : { ...input.args, ...step.args }
-  ))) : [await targetOf(input.args)];
+  )] : [])) : [await targetOf(input.args)];
   const first = targets[0];
   const app = first && targets.every((other) => other.pid === first.pid) ? first : void 0;
   return {
@@ -1896,6 +1940,13 @@ async function resolveCallTargets(input) {
 // runtime/tools.ts
 var failure = (code, message) => ({ isError: true, content: [{ type: "text", text: message }], structuredContent: { code, message } });
 var object2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+function staleRevision(result) {
+  const data = result.structuredContent;
+  if (!result.isError || !data) return false;
+  if (object2(data.refusal) && data.refusal.code === "stale_revision") return true;
+  const failed = typeof data.failed_step === "number" && Array.isArray(data.steps) ? data.steps[data.failed_step] : void 0;
+  return object2(failed) && failed.code === "stale_revision";
+}
 function permissionState(result) {
   if (result.isError) return null;
   if (object2(result.structuredContent)) return result.structuredContent;
@@ -1913,7 +1964,7 @@ function fileCapture(args) {
   return object2(args) && (typeof args.screenshot_out_file === "string" || typeof args.debug_image_out === "string");
 }
 function needsScreen(name, args) {
-  return fileCapture(args) || name === "get_desktop_state" || name === "zoom" || name === "get_window_state" && args.include_screenshot !== false || name === "verify_state" && args.include_screenshot === true || name === "run_steps" && (fileCapture(args.observe) || object2(args.observe) && args.observe.include_screenshot === true || Array.isArray(args.steps) && args.steps.some((step) => object2(step) && Object.values(step).some(fileCapture)));
+  return fileCapture(args) || name === "get_desktop_state" || name === "zoom" || name === "get_window_state" && args.include_screenshot !== false || name === "verify_state" && args.include_screenshot === true || name === "run_steps" && (fileCapture(args.observe) || object2(args.observe) && args.observe.include_screenshot === true || stepsOf(args).some((step) => step !== null && fileCapture(step.args)));
 }
 var hasScreen = (env) => Boolean(env.DISPLAY || env.WAYLAND_DISPLAY);
 function createComputerTools(input) {
@@ -2007,6 +2058,32 @@ function createComputerTools(input) {
         const forward = object2(definition.schema.properties) && "session" in definition.schema.properties ? { ...forwardArgs, session: lane } : forwardArgs;
         const result = await input.cua.callTool(name, forward, { signal, lane, ...caller.remainingMs ? { remainingMs: caller.remainingMs } : {}, timeoutMs: caller.preview ? 1e4 : tool.timeoutMs?.(args) ?? 6e4 });
         if (handle?.signal.aborted) return failure("revoked", String(handle.signal.reason));
+        if (staleRevision(result) && pid !== void 0 && windowId !== void 0 && !signal?.aborted) {
+          const readArgs = { pid, window_id: windowId, include_screenshot: false, session: lane };
+          try {
+            const fresh = await input.cua.callTool("get_window_state", readArgs, {
+              signal,
+              lane,
+              timeoutMs: 5e3,
+              ...caller.remainingMs ? { remainingMs: caller.remainingMs } : {}
+            });
+            const state = fresh.structuredContent;
+            if (!signal?.aborted && !fresh.isError && state?.pid === pid && state.window_id === windowId && typeof state.ui_tree_revision === "number") {
+              apps.learn(owner, state, readArgs);
+              return {
+                ...result,
+                content: [
+                  ...result.content ?? [],
+                  { type: "text", text: name === "run_steps" ? "Fresh window state follows. Replan the refused step and remaining steps; do not replay steps already reported as run." : "Fresh window state follows. Choose the next action from this new tree and revision." },
+                  ...(fresh.content ?? []).filter((block) => block.type === "text")
+                ],
+                structuredContent: { ...result.structuredContent, fresh_window_state: state }
+              };
+            }
+          } catch {
+          }
+          if (handle?.signal.aborted) return failure("revoked", String(handle.signal.reason));
+        }
         if (result.isError !== true) {
           if (!reuseWindow && !caller.preview && !caller.humanViewer && pid !== void 0 && windowId !== void 0) {
             const data = object2(result.structuredContent) ? result.structuredContent : {};

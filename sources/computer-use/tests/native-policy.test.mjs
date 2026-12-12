@@ -202,3 +202,69 @@ test('locked system input is not exposed or forwarded, including within a batch'
   await tools.call('type_text', { pid: 44, window_id: 3, text: 'test', ui_tree_revision: 1_789_876_543_210_000 }, caller);
   assert.equal(calls[0].args.ui_tree_revision, 1_789_876_543_210_000);
 });
+
+test('all three batch envelopes apply the same target, consent and permission checks', async () => {
+  const { tools, calls } = fixture();
+  const batch = { pid: 44, window_id: 3 };
+  const forms = [
+    args => ({ tool: 'click', args }),
+    args => ({ tool: 'click', ...args }),
+    args => ({ click: args }),
+  ];
+  for (const form of forms) {
+    assert.equal((await tools.call('run_steps', { ...batch, steps: [form({ pid: 10 })], confirmed: true }, caller)).structuredContent.code, 'invalid_args');
+    assert.equal((await tools.call('run_steps', { ...batch, steps: [form({ pid: '10' })], confirmed: true }, caller)).structuredContent.code, 'invalid_args');
+    assert.equal((await tools.call('run_steps', { ...batch, steps: [form({ delivery_mode: 'foreground' })] }, caller)).structuredContent.code, 'needs_confirmation');
+    assert.equal(calls.length, 0);
+    const step = form({ pid: 44, window_id: 3, delivery_mode: 'foreground' });
+    await tools.call('run_steps', { ...batch, steps: [step], confirmed: true }, caller);
+    assert.deepEqual(calls.pop().args.steps, [step], 'validated form remains the actual wire form');
+  }
+  for (const step of [
+    { tool: 'click', args: {}, pid: 10 },
+    { click: {}, press_key: { key: 'Return' } },
+    { tool: 'click', args: ['not an object'] },
+    { wait_for: { app: 'gugu', name: 'fixture' } },
+  ]) {
+    assert.equal((await tools.call('run_steps', { ...batch, steps: [step] }, caller)).structuredContent.code, 'invalid_args');
+  }
+  assert.equal(calls.length, 0);
+  const denied = fixture({ permissions: async () => ({ permissions: { accessibility: true, screen: false } }) });
+  for (const form of forms) {
+    const result = await denied.tools.call('run_steps', { ...batch, steps: [form({ screenshot_out_file: '/tmp/fixture.png' })] }, caller);
+    assert.equal(result.structuredContent.code, 'os_permission');
+  }
+  assert.equal(denied.calls.length, 0);
+});
+
+test('stale native refusal rereads the exact window and supplies a new tree without replay', async () => {
+  const calls = [];
+  const fresh = { pid: 44, window_id: 3, snapshot_id: 's00000024', ui_tree_revision: 24 };
+  const { tools } = fixture({ cua: { async callTool(name, args, options) {
+    if (name === 'check_permissions') return { structuredContent: { accessibility: true, screen_recording: true } };
+    calls.push({ name, args, lane: options.lane });
+    if (name === 'get_window_state') return { structuredContent: fresh, content: [{ type: 'text', text: 'fresh tree: [3] Done' }] };
+    return { isError: true, structuredContent: name === 'run_steps'
+      ? { failed_step: 1, steps: [{ ok: true }, { ok: false, code: 'stale_revision' }] }
+      : { refusal: { code: 'stale_revision', expected: 23 } } };
+  } } });
+  const click = { pid: 44, window_id: 3, element_index: 1, ui_tree_revision: 23 };
+  for (const [name, args] of [['click', click], ['run_steps', { pid: 44, window_id: 3, steps: [{ click }, { click }] }]]) {
+    calls.length = 0;
+    const result = await tools.call(name, args, caller);
+    assert.equal(result.isError, true, 'a read never converts a refused action into success');
+    assert.deepEqual(result.structuredContent.fresh_window_state, fresh);
+    assert.deepEqual(calls.map(call => call.name), [name, 'get_window_state']);
+    assert.deepEqual(calls[1].args, { pid: 44, window_id: 3, include_screenshot: false, session: calls[0].args.session });
+    assert.equal(calls[0].lane, calls[1].lane);
+    assert.match(result.content.at(-1).text, /fresh tree/);
+    if (name === 'run_steps') {
+      assert.equal(result.structuredContent.failed_step, 1);
+      assert.match(result.content[0].text, /do not replay/);
+    }
+  }
+  calls.length = 0;
+  const unknown = await tools.call('click', { element_token: 'unrecognized:1', ui_tree_revision: 23 }, caller);
+  assert.equal(unknown.isError, true);
+  assert.deepEqual(calls.map(call => call.name), ['click'], 'unproven token-only target cannot trigger another window read');
+});
