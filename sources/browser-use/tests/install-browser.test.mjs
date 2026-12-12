@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { promises as fs } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import os, { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +49,7 @@ async function serve(routes) {
   const server = createServer((request, response) => {
     requests.push(request.url);
     const body = routes[new URL(request.url, 'http://x').pathname];
+    if (typeof body === 'function') return body(response);
     if (!body) return response.writeHead(404).end('missing');
     response.writeHead(200, { 'content-length': body.length }).end(body);
   });
@@ -77,7 +80,7 @@ test('installs from the first address that serves the pinned archive, staging no
     if (process.platform !== 'win32') assert.equal((await stat(done.executablePath)).mode & 0o111, 0o111);
     assert.deepEqual(lines.filter((line) => line.event === 'retry').map((line) => line.code), ['download-failed', 'download-failed']);
     const phases = lines.filter((line) => line.event === 'progress').map((line) => line.phase);
-    assert.deepEqual([...new Set(phases)], ['download', 'extract', 'verify']);
+    assert.deepEqual([...new Set(phases)], ['download', 'verify', 'extract']);
     assert.deepEqual(lines.findLast((line) => line.phase === 'download'), { event: 'progress', phase: 'download', url: `${server.origin}/good.zip`, receivedBytes: archive.length, totalBytes: archive.length });
   } finally {
     await server.close();
@@ -88,6 +91,7 @@ test('installs from the first address that serves the pinned archive, staging no
 for (const [name, served, overrides] of [
   ['one changed byte', Buffer.concat([archive.subarray(0, 40), Buffer.from([archive[40] ^ 1]), archive.subarray(41)]), {}],
   ['a wrong size', archive, { bytes: archive.length + 1 }],
+  ['an oversized response', archive, { bytes: archive.length - 1 }],
 ]) {
   test(`an archive with ${name} is refused: staging and archive are removed, no Chrome folder appears`, async () => {
     const server = await serve({ '/a.zip': served, '/b.zip': served });
@@ -97,6 +101,7 @@ for (const [name, served, overrides] of [
       await assert.rejects(installChrome({ dir, download: download([`${server.origin}/a.zip`, `${server.origin}/b.zip`], overrides), emit: (line) => lines.push(line) }),
         (error) => error.code === 'hash-mismatch' && error.message.includes('/b.zip'));
       assert.deepEqual(await readdir(dir), []);
+      assert.ok(!lines.some(line => line.phase === 'extract'));
       // A wrong archive is not fetched again from the same address; the next address is tried once.
       assert.deepEqual(server.requests, ['/a.zip', '/b.zip']);
       assert.deepEqual(lines.filter((line) => line.event === 'retry').map((line) => line.code), ['hash-mismatch', 'hash-mismatch']);
@@ -151,15 +156,15 @@ test('downloads go through the proxy the environment names', async () => {
   const server = await serve({ '/good.zip': archive });
   const proxy = await serve({});
   const dir = await folder();
-  const saved = process.env.HTTP_PROXY;
+  const saved = process.env;
+  process.env = { ...saved, HTTP_PROXY: proxy.origin, http_proxy: proxy.origin, NO_PROXY: '', no_proxy: '' };
   try {
     // A forward proxy receives the absolute URL; this one forwards nothing, so the install fails through it.
-    process.env.HTTP_PROXY = proxy.origin;
     await assert.rejects(installChrome({ dir, download: download([`${server.origin}/good.zip`]), emit: () => {} }), (error) => error.code === 'download-failed');
     assert.deepEqual(proxy.requests, [`${server.origin}/good.zip`, `${server.origin}/good.zip`]);
     assert.deepEqual(server.requests, []);
   } finally {
-    if (saved === undefined) delete process.env.HTTP_PROXY; else process.env.HTTP_PROXY = saved;
+    process.env = saved;
     await server.close();
     await proxy.close();
     await rm(dir, { recursive: true, force: true });
@@ -204,9 +209,107 @@ test('the shipped installer answers info without downloading and refuses a bad c
   const program = fileURLToPath(new URL('../app/program/lib/install-browser.mjs', import.meta.url));
   const { stdout } = await promisify(execFile)(process.execPath, [program, 'info']);
   const info = JSON.parse(stdout);
-  if (['win32', 'darwin'].includes(process.platform)) assert.equal(info.supported, true, stdout);
+  const supported = process.platform === 'win32' ? process.arch === 'x64'
+    : process.platform === 'darwin' && Number(os.release().split('.')[0]) >= 23;
+  if (supported) assert.equal(info.supported, true, stdout);
   else assert.deepEqual(Object.keys(info), ['event', 'supported', 'reason']);
   const refused = await promisify(execFile)(process.execPath, [program, 'install', '--dir', 'relative']).catch((error) => error);
   assert.equal(refused.code, 1);
   assert.equal(JSON.parse(refused.stdout).code, 'usage');
+});
+
+test('Windows ARM never advertises the x64 archive returned by the registry', () => {
+  const windows = fakeRegistry({ url: `https://cdn.playwright.dev/builds/cft/${pinned.browserVersion}/win64/chrome-win64.zip` });
+  assert.throws(() => chromeDownload(windows, pinned, { platform: 'win32', arch: 'arm64' }), { code: 'unsupported-platform' });
+  assert.ok(chromeDownload(windows, pinned, { platform: 'win32', arch: 'x64' }).bytes > 0);
+});
+
+test('chunked responses report actual bytes against the pin and start over on retry', async () => {
+  const dir = await folder();
+  const server = await serve({
+    '/bad': res => { res.write(archive.subarray(0, 1024)); res.end(); },
+    '/good': res => { res.write(archive.subarray(0, 1024)); res.end(archive.subarray(1024)); },
+  });
+  try {
+    const lines = [];
+    await installChrome({ dir, download: download([server.origin + '/bad', server.origin + '/good']), emit: line => lines.push(line) });
+    const transfers = lines.filter(line => line.phase === 'download');
+    assert.ok(transfers.every(line => line.totalBytes === archive.length));
+    assert.deepEqual(transfers.filter(line => line.url.endsWith('/bad')).map(line => line.receivedBytes), [0, 1024]);
+    const retry = transfers.filter(line => line.url.endsWith('/good'));
+    assert.equal(retry[0].receivedBytes, 0);
+    assert.equal(retry.at(-1).receivedBytes, archive.length);
+  } finally { await server.close(); await rm(dir, { recursive: true, force: true }); }
+});
+
+test('a completion marker alone, a mismatched receipt or a missing executable needs repair', async () => {
+  const dir = await folder();
+  const options = { dir, download: download([]), emit: () => {} };
+  const target = path.join(dir, 'chromium-7');
+  const marker = path.join(target, 'INSTALLATION_COMPLETE');
+  try {
+    await mkdir(path.join(target, 'chrome-test'), { recursive: true });
+    await writeFile(marker, '');
+    await assert.rejects(installChrome(options), { code: 'repair-required' });
+    await writeFile(marker, JSON.stringify(options.download));
+    await assert.rejects(installChrome(options), { code: 'repair-required' });
+    await writeFile(path.join(target, options.download.executable), 'chrome', { mode: 0o755 });
+    for (const field of ['browserVersion', 'revision', 'sha256']) {
+      await writeFile(marker, JSON.stringify({ ...options.download, [field]: 'wrong' }));
+      await assert.rejects(installChrome(options), { code: 'repair-required' });
+    }
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('an indeterminate owner stays locked and a second process cannot remove a live download', async () => {
+  const dir = await folder();
+  const lock = path.join(dir, '.lock');
+  const started = Promise.withResolvers();
+  const server = await serve({ '/wait': res => started.resolve(res) });
+  let installing;
+  try {
+    await writeFile(lock, '');
+    await assert.rejects(removeChrome({ dir }), { code: 'busy' });
+    await rm(lock);
+    installing = installChrome({ dir, download: download([server.origin + '/wait']), emit: () => {} });
+    const response = await Promise.race([started.promise, installing]);
+    const program = fileURLToPath(new URL('../app/program/lib/install-browser.mjs', import.meta.url));
+    try {
+      await assert.rejects(promisify(execFile)(process.execPath, [program, 'remove', '--dir', dir]),
+        e => e.code === 1 && JSON.parse(e.stdout).code === 'busy');
+      await assert.rejects(removeChrome({ dir }), { code: 'busy' });
+    } finally { response.end(archive); }
+    await installing;
+  } finally { await installing?.catch(() => {}); await server.close(); await rm(dir, { recursive: true, force: true }); }
+});
+
+test('an old owner cannot release a replacement lock', async () => {
+  const dir = await folder();
+  const lock = path.join(dir, '.lock');
+  const server = await serve({ '/swap': async res => {
+    await fs.rename(lock, lock + '.old');
+    await writeFile(lock, String(process.ppid));
+    res.end(archive);
+  } });
+  try {
+    await assert.rejects(installChrome({ dir, download: download([server.origin + '/swap']), emit: () => {} }), { code: 'busy' });
+    assert.equal(await fs.readFile(lock, 'utf8'), String(process.ppid));
+  } finally { await server.close(); await rm(dir, { recursive: true, force: true }); }
+});
+
+test('a failed directory read is an error during cleanup and removal', async (t) => {
+  const dir = await folder();
+  const read = fs.readdir;
+  const fault = t.mock.method(fs, 'readdir', async (p, ...args) => {
+    if (p === dir) throw Object.assign(new Error('read failed'), { code: 'EIO' });
+    return read(p, ...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(removeChrome({ dir }), { code: 'EIO' });
+    await assert.rejects(installChrome({ dir, download: download([]), emit: () => {} }), { code: 'EIO' });
+  } finally {
+    fault.mock.restore(); syncBuiltinESMExports();
+    await rm(dir, { recursive: true, force: true });
+  }
 });
