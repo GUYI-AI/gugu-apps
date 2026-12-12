@@ -2,7 +2,7 @@
   "id": "code-reincarnation",
   "name": "輪廻転生",
   "defaultLocale": "zh-CN",
-  "subtitle": "按分类看代码问题、决定做不做",
+  "subtitle": "自举循环提升代码质量",
   "author": "咕咕",
   "version": "0.3.5",
   "apiVersion": 67,
