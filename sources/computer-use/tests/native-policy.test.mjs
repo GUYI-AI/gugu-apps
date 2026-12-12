@@ -245,7 +245,7 @@ test('stale native refusal rereads the exact window and supplies a new tree with
     calls.push({ name, args, lane: options.lane });
     if (name === 'get_window_state') return { structuredContent: fresh, content: [{ type: 'text', text: 'fresh tree: [3] Done' }] };
     return { isError: true, structuredContent: name === 'run_steps'
-      ? { failed_step: 1, steps: [{ ok: true }, { ok: false, code: 'stale_revision' }] }
+      ? { failed_step: 1, steps: [{ ok: true }, { ok: false, phase: 'action', message: 'click refused: the window\'s tree changed since ui_tree_revision 23 (now 24).' }] }
       : { refusal: { code: 'stale_revision', expected: 23 } } };
   } } });
   const click = { pid: 44, window_id: 3, element_index: 1, ui_tree_revision: 23 };
@@ -267,4 +267,23 @@ test('stale native refusal rereads the exact window and supplies a new tree with
   const unknown = await tools.call('click', { element_token: 'unrecognized:1', ui_tree_revision: 23 }, caller);
   assert.equal(unknown.isError, true);
   assert.deepEqual(calls.map(call => call.name), ['click'], 'unproven token-only target cannot trigger another window read');
+});
+
+test('only individual supported actions accept a non-negative integer tree revision', async () => {
+  const { tools, calls } = fixture();
+  const click = { pid: 44, window_id: 3 };
+  for (const [tool, args] of [
+    ['click', { ...click, ui_tree_revision: -1 }],
+    ['click', { ...click, ui_tree_revision: '23' }],
+    ['move_cursor', { x: 1, y: 1, ui_tree_revision: 23 }],
+    ['run_steps', { ...click, steps: [{ click: {} }], ui_tree_revision: 23 }],
+    ['run_steps', { ...click, steps: [{ click: { ui_tree_revision: -1 } }] }],
+    ['run_steps', { ...click, steps: [{ click: {}, timeout_ms: 10_001 }] }],
+    ['run_steps', { ...click, steps: [{ click: {} }], observe: { ui_tree_revision: 23 } }],
+  ]) {
+    assert.equal((await tools.call(tool, args, caller)).structuredContent.code, 'invalid_args');
+  }
+  assert.equal(calls.length, 0);
+  await tools.call('run_steps', { ...click, steps: [{ click: { ui_tree_revision: 0 } }], observe: true }, caller);
+  assert.equal(calls[0].args.steps[0].click.ui_tree_revision, 0);
 });

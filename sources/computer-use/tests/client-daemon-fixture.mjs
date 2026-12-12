@@ -44,6 +44,8 @@ if (mode === 'serve') {
           event('call', { name: request.name });
           if (phase === 'stale-revision' && request.name === 'click') {
             answer(connection, { isError: true, content: [{ type: 'text', text: 'Re-read the changed window.' }], structuredContent: { refusal: { code: 'stale_revision', reason: 'changed' } } });
+          } else if (phase.startsWith('session-refusal:') && request.name === 'click') {
+            answer(connection, { isError: true, content: [{ type: 'text', text: 'session has ended (fixture ownership text)' }], structuredContent: { refusal: { code: phase.split(':')[1] } } });
           } else answer(connection, { content: [], structuredContent: { ok: true } });
         }
       });

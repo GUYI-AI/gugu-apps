@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import type { CuaToolResult } from './cua-client'
 import { sameCuaImageSample } from './cua-image-sample'
 import { programLogger } from '../log'
+import { isWindowId, type WindowId } from '../types'
 
 const log = programLogger('computer-observation')
 
@@ -16,7 +17,7 @@ const number = (value: unknown): value is number => typeof value === 'number' &&
  * never queued on the preview, and long-running batches still have live video. */
 export function createObservationGate() {
   const active = new Map<string, Promise<CuaToolResult>>()
-  const key = (args: Args) => number(args.pid) && number(args.window_id) ? `${args.pid}:${args.window_id}` : null
+  const key = (args: Args) => number(args.pid) && isWindowId(args.window_id) ? `${args.pid}:${args.window_id}` : null
   return {
     following(args: Args): Promise<CuaToolResult> | null { return active.get(key(args) ?? '') ?? null },
     async observe(args: Args, work: () => Promise<CuaToolResult>): Promise<CuaToolResult> {
@@ -51,7 +52,7 @@ function sameFrame(a: ReturnType<typeof frame>, b: NonNullable<ReturnType<typeof
   return a?.fingerprint === b.fingerprint && (a.pixels && b.pixels ? sameCuaImageSample(a.pixels, b.pixels) : !a.pixels && !b.pixels)
 }
 
-function matchesWindow(result: CuaToolResult, bounds: Args, windowId: number): boolean {
+function matchesWindow(result: CuaToolResult, bounds: Args, windowId: WindowId): boolean {
   const windows = result.structuredContent?.windows
   if (result.isError || !Array.isArray(windows)) return false
   const window = windows.find(value => object(value) && value.window_id === windowId) as Args | undefined
@@ -82,7 +83,7 @@ export async function settleCuaWindow(input: ObservationInput): Promise<CuaToolR
 
 async function settleWindow(input: ObservationInput): Promise<CuaToolResult> {
   const { args, read } = input
-  if (!number(args.pid) || !number(args.window_id) || args.include_screenshot === false) return input.initial
+  if (!number(args.pid) || !isWindowId(args.window_id) || args.include_screenshot === false) return input.initial
   const now = input.now ?? Date.now
   const pause = input.pause ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
   const started = now()
@@ -173,7 +174,7 @@ export function batchObservationArgs(result: CuaToolResult, args: Args): Args | 
     return object(target) ? [target] : []
   }) : []
   const target = batchObservation(result) ?? targets.at(-1) ?? args
-  if (!number(target.pid) || !number(target.window_id)) return null
+  if (!number(target.pid) || !isWindowId(target.window_id)) return null
   return { ...observe, pid: target.pid, window_id: target.window_id, include_screenshot: true, ...(args.session ? { session: args.session } : {}) }
 }
 

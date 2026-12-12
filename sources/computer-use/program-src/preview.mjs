@@ -1,6 +1,6 @@
 import { AsyncResource } from 'node:async_hooks';
 import { PNG } from 'pngjs';
-import { cursorOnWindow, resolveComputerWindow } from '../app/program/native-runtime.mjs';
+import { cursorOnWindow, resolveComputerWindow, isWindowId } from '../app/program/native-runtime.mjs';
 import { createPreviewInput, pictureCoordinateKey } from './preview-input.mjs';
 import { computerPresentation, presentationTarget } from './presentation.mjs';
 
@@ -229,10 +229,10 @@ export function createComputerPreview({ projection, native, tools, control, show
       const returned = record(raw.target) ? raw.target : raw;
       const nextPid = positive(returned.pid) ? returned.pid : pid;
       const window = positive(nextPid) ? resolveComputerWindow(raw, { pid: nextPid, windowId }) : null;
-      const nextWindow = positive(returned.window_id) ? returned.window_id : window?.windowId ?? windowId;
+      const nextWindow = isWindowId(returned.window_id) ? returned.window_id : window?.windowId ?? windowId;
       const samePid = nextPid === state.target?.pid;
       const target = positive(nextPid) ? { pid: nextPid,
-        ...(positive(nextWindow) ? { window_id: nextWindow } : samePid && state.target.window_id ? { window_id: state.target.window_id } : {}),
+        ...(isWindowId(nextWindow) ? { window_id: nextWindow } : samePid && state.target.window_id ? { window_id: state.target.window_id } : {}),
         ...((typeof raw.app_name === 'string' || typeof args.app === 'string') ? { app: raw.app_name ?? args.app } : samePid && state.target.app ? { app: state.target.app } : {}) } : null;
       if (target) {
         // A new window is not a failure: the page says, in its own language, that its picture is on the way.
@@ -254,7 +254,7 @@ export function createComputerPreview({ projection, native, tools, control, show
       const target = state?.target ?? null;
       return { session: typeof session === 'string', actions: state?.actions ?? [], target,
         projection: state?.source?.id ?? null, frames: state?.frames ?? [],
-        live: !!(state?.source && positive(target?.pid) && positive(target?.window_id)),
+        live: !!(state?.source && positive(target?.pid) && isWindowId(target?.window_id)),
         paused: !!(target && control?.stoppedFor(target.pid)),
         targetRevision: state?.epoch ?? null,
         liveProblem: state?.problem ?? null,

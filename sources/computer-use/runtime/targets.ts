@@ -1,3 +1,4 @@
+import { isWindowId, type WindowId } from './types'
 import type { AppDirectory } from './app-directory'
 import type { ComputerControl } from './control'
 import type { CuaClient } from './native/cua-client'
@@ -8,7 +9,7 @@ import type { Args } from './types'
 const record = (v: unknown): v is Args => !!v && typeof v === 'object' && !Array.isArray(v)
 const number = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const lower = (v: unknown) => typeof v === 'string' ? v.trim().toLowerCase() : ''
-type Target = { pid?: number; windowId?: number; stopped?: string }
+type Target = { pid?: number; windowId?: WindowId; stopped?: string }
 
 /** Final #1606 target semantics: identify input independently of bar placement. */
 export async function resolveCallTargets(input: {
@@ -34,7 +35,7 @@ export async function resolveCallTargets(input: {
               if (pids.size === 1) {
                 const pid = [...pids][0]!
                 input.apps.learn(input.owner, data, args)
-                const window = resolveComputerWindow(data, { pid, ...(number(args.window_id) ? { windowId: args.window_id } : {}) })
+                const window = resolveComputerWindow(data, { pid, ...(isWindowId(args.window_id) ? { windowId: args.window_id } : {}) })
                 return { pid, ...(window ? { windowId: window.windowId } : {}) }
               }
             }

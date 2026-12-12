@@ -177,13 +177,21 @@ function programLogger(component) {
   return { info: write, warn: write };
 }
 
+// runtime/types.ts
+var str = (args, key) => typeof args[key] === "string" ? args[key].trim() : "";
+var num = (args, key) => typeof args[key] === "number" && Number.isFinite(args[key]) ? args[key] : void 0;
+function isWindowId(value) {
+  if (typeof value === "number") return Number.isSafeInteger(value) && value > 0;
+  return typeof value === "string" && /^[1-9][0-9]{0,19}$/.test(value) && (value.length < 20 || value <= "18446744073709551615");
+}
+
 // runtime/native/cua-observation.ts
 var log = programLogger("computer-observation");
 var object = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 var number = (value) => typeof value === "number" && Number.isFinite(value);
 function createObservationGate() {
   const active2 = /* @__PURE__ */ new Map();
-  const key = (args) => number(args.pid) && number(args.window_id) ? `${args.pid}:${args.window_id}` : null;
+  const key = (args) => number(args.pid) && isWindowId(args.window_id) ? `${args.pid}:${args.window_id}` : null;
   return {
     following(args) {
       return active2.get(key(args) ?? "") ?? null;
@@ -237,7 +245,7 @@ async function settleCuaWindow(input) {
 }
 async function settleWindow(input) {
   const { args, read } = input;
-  if (!number(args.pid) || !number(args.window_id) || args.include_screenshot === false) return input.initial;
+  if (!number(args.pid) || !isWindowId(args.window_id) || args.include_screenshot === false) return input.initial;
   const now = input.now ?? Date.now;
   const pause = input.pause ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const started = now();
@@ -344,7 +352,7 @@ function batchObservationArgs(result, args) {
     return object(target2) ? [target2] : [];
   }) : [];
   const target = batchObservation(result) ?? targets.at(-1) ?? args;
-  if (!number(target.pid) || !number(target.window_id)) return null;
+  if (!number(target.pid) || !isWindowId(target.window_id)) return null;
   return { ...observe, pid: target.pid, window_id: target.window_id, include_screenshot: true, ...args.session ? { session: args.session } : {} };
 }
 function replaceBatchObservation(result, fresh) {
@@ -803,7 +811,13 @@ function createCuaClient(options) {
       else if (lanes.get(key) === lane) touchLane(key, lane);
     }
   };
-  const sessionEnded = (result) => result?.isError === true && (result.content ?? []).some((block) => block.type === "text" && typeof block.text === "string" && block.text.includes("session has ended"));
+  const sessionEnded = (result) => {
+    if (result.isError !== true) return false;
+    const refusal2 = result.structuredContent?.refusal;
+    const code = refusal2 && typeof refusal2 === "object" && "code" in refusal2 ? refusal2.code : result.structuredContent?.code;
+    if (typeof code === "string") return code === "session_ended";
+    return (result.content ?? []).some((block) => block.type === "text" && block.text?.startsWith("session has ended"));
+  };
   return {
     async cursorState(session, signal) {
       const lane = lanes.get(session);
@@ -845,13 +859,21 @@ function createCuaClient(options) {
         const revived = await send(key, "start_session", { session }, budgetOptions);
         options.log?.info({ tool: name, session, revived: revived?.isError !== true }, "cua session had ended; started it again");
         if (revived?.isError === true) return result;
+        if (INPUTS.has(name) || "element_token" in args || "since" in args || "capture_id" in args) {
+          const message = "The Computer Use session reopened. Read the target window again for fresh element tokens before choosing the next action. This action was not replayed.";
+          return {
+            ...result,
+            content: [...result.content ?? [], { type: "text", text: message }],
+            structuredContent: { ...result.structuredContent, hint: message }
+          };
+        }
         result = await send(key, name, args, budgetOptions);
       }
       if (result.isError === true && !(name === "get_window_state" && needsObservation.has(key) && transientObservationError(result))) return result;
       if (result.isError !== true && INPUTS.has(name)) needsObservation.add(key);
       const state = name === "run_steps" ? batchObservation(result) : null;
       const batch = name === "run_steps" ? batchObservationArgs(result, args) : null;
-      const subsequentRead = name === "get_window_state" && args.include_screenshot !== false && args.display_only !== true && needsObservation.has(key);
+      const subsequentRead = name === "get_window_state" && args.include_screenshot !== false && args.display_only !== true && args.screenshot_format !== "jpeg" && needsObservation.has(key);
       if (platform !== "darwin" || !batch && !subsequentRead) return result;
       const budgetMs = Math.min(8e3, remainingMs());
       const readArgs = batch ?? args;
@@ -1063,12 +1085,6 @@ function createComputerControl(input) {
 
 // runtime/policy.ts
 import path3 from "node:path";
-
-// runtime/types.ts
-var str = (args, key) => typeof args[key] === "string" ? args[key].trim() : "";
-var num = (args, key) => typeof args[key] === "number" && Number.isFinite(args[key]) ? args[key] : void 0;
-
-// runtime/policy.ts
 var isRecord = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 var isNum = (v) => typeof v === "number" && Number.isFinite(v);
 var BACKGROUND = "By default, runs in the background: it does not move the person's real pointer or take keyboard focus; an agent cursor drawn on screen shows where it acts.";
@@ -1107,7 +1123,7 @@ var TOOLS = [
     note: `Requires the person's consent; an applicable explicit standing authorization counts. Before activating, record the previous active app with list_apps and restore it after the interactions. ${NOT_GUGU}`
   },
   { cua: "set_window_frame", title: "\u8C03\u6574\u7A97\u53E3\u4F4D\u7F6E\u5927\u5C0F", titleEn: "Move or resize a window", kind: "act", risk: "medium", note: NOT_GUGU },
-  { cua: "invoke_menu", title: "\u70B9\u83DC\u5355", titleEn: "Use an app menu", kind: "act", note: NOT_GUGU },
+  { cua: "invoke_menu", title: "\u70B9\u83DC\u5355", titleEn: "Use an app menu", kind: "act", confirm: "on_conflict", note: NOT_GUGU },
   {
     cua: "kill_app",
     title: "\u5F3A\u5236\u9000\u51FA App",
@@ -1173,9 +1189,16 @@ function refusal(tool, args, self, inherited = {}) {
   }
   return null;
 }
+var REVISION_TOOLS = /* @__PURE__ */ new Set(["click", "double_click", "right_click", "drag", "scroll", "type_text", "press_key", "hotkey", "set_value"]);
+function invalidRevision(tool, args) {
+  if (!("ui_tree_revision" in args)) return false;
+  const revision = args.ui_tree_revision;
+  return !REVISION_TOOLS.has(tool) || typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0;
+}
 var STEP_KEYS = /* @__PURE__ */ new Set(["tool", "args", "wait_for", "expect", "timeout_ms"]);
 function batchStep(value) {
   if (!isRecord(value)) return null;
+  if (value.timeout_ms != null && (typeof value.timeout_ms !== "number" || !Number.isInteger(value.timeout_ms) || value.timeout_ms < 0 || value.timeout_ms > 1e4)) return null;
   const fields = Object.entries(value).filter(([key]) => !STEP_KEYS.has(key));
   const checks = [];
   if (value.wait_for != null) {
@@ -1219,6 +1242,7 @@ function launchQuestion(args) {
   return `\u8981\u6253\u5F00\u300C${target}\u300D\u5417\uFF1F\u5728 Windows \u4E0A\u5B83\u6253\u5F00\u65F6\u53EF\u80FD\u4F1A\u8DF3\u5230\u6700\u524D\u9762\uFF0C\u6253\u65AD\u4F60\u6B63\u5728\u7528\u7684\u7A97\u53E3\u3002`;
 }
 function checkCall(tool, args, self, platform) {
+  if (invalidRevision(tool, args)) return { refused: "ui_tree_revision must be a non-negative integer on an individual supported action.", foreground: false };
   if (tool === "launch_app") {
     const refused = refusal(tool, args, self);
     return platform === "win32" && args.start_minimized !== true ? { refused, foreground: true, question: launchQuestion(args) } : { refused, foreground: false };
@@ -1237,19 +1261,28 @@ function checkCall(tool, args, self, platform) {
     const reject = (message) => ({ refused: `Step ${i + 1}: ${message}`, foreground });
     if (!step) return reject("Use {tool, args}, {tool, ...args}, or {<tool>: args}, with one action per step.");
     for (const check of step.checks) {
-      if (suppliedIdentity(check) || malformedTarget(check)) return reject("Invalid batch check target.");
+      if (suppliedIdentity(check) || malformedTarget(check) || invalidRevision("get_window_state", check)) return reject("Invalid batch check target.");
       const problem2 = refusal("get_window_state", check, self, inherited);
       if (problem2) return reject(problem2);
     }
     if (!step.tool) continue;
     if (!INPUT_TOOLS.has(step.tool)) return reject(`run_steps here only runs ${[...INPUT_TOOLS].join(", ")}.`);
     if (suppliedIdentity(step.args) || malformedTarget(step.args)) return reject("Invalid batch action target.");
+    if (invalidRevision(step.tool, step.args)) return reject("ui_tree_revision must be a non-negative integer on a supported action.");
     const problem = refusal(step.tool, step.args, self, inherited);
     if (problem) return reject(problem);
     if (lower(step.args.delivery_mode) === "foreground" || step.args.foreground_fallback === true) foreground = true;
   }
-  if (isRecord(args.observe) && self.pids.has(targetPid(args.observe) ?? -1)) {
-    return { refused: "That is \u5495\u5495 itself: \u5495\u5495 does not let an agent operate its own windows.", foreground };
+  if (args.observe !== void 0 && args.observe !== true && !isRecord(args.observe)) {
+    return { refused: "observe must be true or get_window_state arguments.", foreground };
+  }
+  if (isRecord(args.observe)) {
+    if (args.observe.screenshot_format === "jpeg") return { refused: "Batch observations use PNG so their capture ID stays usable.", foreground };
+    if (suppliedIdentity(args.observe) || malformedTarget(args.observe) || invalidRevision("get_window_state", args.observe)) {
+      return { refused: "Invalid batch observation target.", foreground };
+    }
+    const refused = refusal("get_window_state", args.observe, self, inherited);
+    if (refused) return { refused, foreground };
   }
   return { refused: null, foreground };
 }
@@ -1804,7 +1837,7 @@ function createAppDirectory() {
     },
     windowOf(session, args) {
       const target = isRecord2(args.target) ? args.target : args;
-      if (isNum2(target.window_id)) return target.window_id;
+      if (isWindowId(target.window_id)) return target.window_id;
       const token = typeof args.element_token === "string" ? args.element_token : "";
       const snapshot = token.includes(":") ? token.slice(0, token.lastIndexOf(":")) : "";
       const known = snapshots.get(`${session}|${snapshot}`);
@@ -1815,7 +1848,7 @@ function createAppDirectory() {
       return window && window.pid === pid ? window.windowId : void 0;
     },
     rememberCurrentWindow(owner, pid, windowId) {
-      if (Number.isSafeInteger(pid) && pid > 0 && Number.isSafeInteger(windowId) && windowId > 0) current.set(owner, { pid, windowId });
+      if (Number.isSafeInteger(pid) && pid > 0 && isWindowId(windowId)) current.set(owner, { pid, windowId });
     },
     clearCurrentWindows: () => current.clear(),
     nameOf: (pid) => described.get(pid) ?? windowNames.get(pid) ?? titles.get(pid) ?? fileNames.get(pid) ?? listed.get(pid),
@@ -1830,7 +1863,7 @@ function createAppDirectory() {
       if (!isRecord2(data)) return;
       const pid = isNum2(data.pid) ? data.pid : targetPid2(args);
       const target = isRecord2(args.target) ? args.target : args;
-      const windowId = isNum2(data.window_id) ? data.window_id : isNum2(target.window_id) ? target.window_id : void 0;
+      const windowId = isWindowId(data.window_id) ? data.window_id : isWindowId(target.window_id) ? target.window_id : void 0;
       if (pid !== void 0 && typeof data.snapshot_id === "string") snapshots.set(`${session}|${data.snapshot_id}`, { pid, ...windowId !== void 0 ? { windowId } : {} });
       const remember = (entry, aliases = []) => {
         if (!isRecord2(entry) || !isNum2(entry.pid) || entry.pid <= 0) return;
@@ -1856,7 +1889,7 @@ function resolveComputerWindow(data, target) {
   const windows = data.windows.filter((w) => record2(w) && w.pid === target.pid && w.is_on_screen === true && w.on_current_space !== false && (target.windowId !== void 0 ? w.window_id === target.windowId : (w.layer ?? 0) === 0));
   if (windows.length !== 1) return null;
   const windowId = windows[0]?.window_id, bounds = windows[0]?.bounds;
-  if (!finite(windowId) || !Number.isSafeInteger(windowId) || windowId <= 0) return null;
+  if (!isWindowId(windowId)) return null;
   if (!record2(bounds) || !finite(bounds.x) || !finite(bounds.y) || !finite(bounds.width) || !finite(bounds.height) || bounds.width <= 0 || bounds.height <= 0) return null;
   return { windowId, bounds: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height } };
 }
@@ -1894,7 +1927,7 @@ async function resolveCallTargets(input) {
               if (pids.size === 1) {
                 const pid = [...pids][0];
                 input.apps.learn(input.owner, data, args);
-                const window = resolveComputerWindow(data, { pid, ...number3(args.window_id) ? { windowId: args.window_id } : {} });
+                const window = resolveComputerWindow(data, { pid, ...isWindowId(args.window_id) ? { windowId: args.window_id } : {} });
                 return { pid, ...window ? { windowId: window.windowId } : {} };
               }
             }
@@ -1940,12 +1973,15 @@ async function resolveCallTargets(input) {
 // runtime/tools.ts
 var failure = (code, message) => ({ isError: true, content: [{ type: "text", text: message }], structuredContent: { code, message } });
 var object2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-function staleRevision(result) {
+function staleRevision(result, name, args) {
   const data = result.structuredContent;
   if (!result.isError || !data) return false;
   if (object2(data.refusal) && data.refusal.code === "stale_revision") return true;
   const failed = typeof data.failed_step === "number" && Array.isArray(data.steps) ? data.steps[data.failed_step] : void 0;
-  return object2(failed) && failed.code === "stale_revision";
+  if (name !== "run_steps" || !object2(failed)) return false;
+  if (failed.code === "stale_revision") return true;
+  const step = stepsOf(args)[data.failed_step];
+  return !!step?.tool && typeof step.args.ui_tree_revision === "number" && failed.phase === "action" && typeof failed.message === "string" && failed.message.startsWith(`${step.tool} refused: `) && /ui_tree_revision (?:\d+ names no window|\d+ \(now \d+\)|for the window)/.test(failed.message);
 }
 function permissionState(result) {
   if (result.isError) return null;
@@ -2058,7 +2094,7 @@ function createComputerTools(input) {
         const forward = object2(definition.schema.properties) && "session" in definition.schema.properties ? { ...forwardArgs, session: lane } : forwardArgs;
         const result = await input.cua.callTool(name, forward, { signal, lane, ...caller.remainingMs ? { remainingMs: caller.remainingMs } : {}, timeoutMs: caller.preview ? 1e4 : tool.timeoutMs?.(args) ?? 6e4 });
         if (handle?.signal.aborted) return failure("revoked", String(handle.signal.reason));
-        if (staleRevision(result) && pid !== void 0 && windowId !== void 0 && !signal?.aborted) {
+        if (staleRevision(result, name, forwardArgs) && pid !== void 0 && windowId !== void 0 && !signal?.aborted) {
           const readArgs = { pid, window_id: windowId, include_screenshot: false, session: lane };
           try {
             const fresh = await input.cua.callTool("get_window_state", readArgs, {
@@ -2138,6 +2174,7 @@ export {
   cuaSocketPath,
   cursorOnWindow,
   displayOnlyObservation,
+  isWindowId,
   linuxScreen,
   openCuaDaemonLease,
   prepareDriver,

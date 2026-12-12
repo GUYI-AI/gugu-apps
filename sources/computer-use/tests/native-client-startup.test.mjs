@@ -80,3 +80,16 @@ test('stale tree revision is returned without reviving the session or replaying 
   await until(() => events.some(value => value.type === 'call'), 'fixture received the original action');
   assert.deepEqual(events.filter(value => value.type === 'call').map(value => value.name), ['click']);
 });
+
+test('only a structured session-ended refusal starts a fresh session; old input is never replayed', async t => {
+  for (const [code, expected] of [
+    ['session_ended', ['click', 'start_session']], ['session_owned_by_other_transport', ['click']],
+  ]) {
+    const { client, events } = await host(t, `session-refusal:${code}`);
+    const result = await client.callTool('click', { pid: 44, window_id: 3, session: 'owner', element_token: 's123:1' });
+    assert.equal(result.structuredContent.refusal.code, code);
+    await until(() => events.filter(value => value.type === 'call').length >= expected.length, 'received expected calls');
+    assert.deepEqual(events.filter(value => value.type === 'call').map(value => value.name), expected);
+    if (code === 'session_ended') assert.match(result.structuredContent.hint, /fresh element tokens/);
+  }
+});

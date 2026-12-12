@@ -512,9 +512,15 @@ export function createCuaClient(options: {
     }
   }
 
-  /** cua 把这个有名会话结束了(闲置清扫、它所属的道关了):之后的普通调用一律被拒,只有 start_session 能把同名的开回来。 */
-  const sessionEnded = (result: CuaToolResult | undefined) =>
-    result?.isError === true && (result.content ?? []).some((block) => block.type === 'text' && typeof block.text === 'string' && block.text.includes('session has ended'))
+  /** Only reopen an ended session; another transport's owner is authoritative. */
+  const sessionEnded = (result: CuaToolResult) => {
+    if (result.isError !== true) return false
+    const refusal = result.structuredContent?.refusal
+    const code = refusal && typeof refusal === 'object' && 'code' in refusal ? refusal.code : result.structuredContent?.code
+    if (typeof code === 'string') return code === 'session_ended'
+    // Keep the 0.36 daemon's legacy, unstructured end-of-session response.
+    return (result.content ?? []).some(block => block.type === 'text' && block.text?.startsWith('session has ended'))
+  }
 
   return {
     async cursorState(session, signal) {
@@ -556,13 +562,20 @@ export function createCuaClient(options: {
         const revived = await send(key, 'start_session', { session }, budgetOptions)
         options.log?.info({ tool: name, session, revived: revived?.isError !== true }, 'cua session had ended; started it again')
         if (revived?.isError === true) return result
+        if (INPUTS.has(name) || 'element_token' in args || 'since' in args || 'capture_id' in args) {
+          // It is a new snapshot lifecycle; the caller must re-read, not resend an old target.
+          const message = 'The Computer Use session reopened. Read the target window again for fresh element tokens before choosing the next action. This action was not replayed.'
+          return { ...result, content: [...(result.content ?? []), { type: 'text', text: message }],
+            structuredContent: { ...result.structuredContent, hint: message } }
+        }
         result = await send(key, name, args, budgetOptions)
       }
       if (result.isError === true && !(name === 'get_window_state' && needsObservation.has(key) && transientObservationError(result))) return result
       if (result.isError !== true && INPUTS.has(name)) needsObservation.add(key)
       const state = name === 'run_steps' ? batchObservation(result) : null
       const batch = name === 'run_steps' ? batchObservationArgs(result, args) : null
-      const subsequentRead = name === 'get_window_state' && args.include_screenshot !== false && args.display_only !== true && needsObservation.has(key)
+      const subsequentRead = name === 'get_window_state' && args.include_screenshot !== false && args.display_only !== true
+        && args.screenshot_format !== 'jpeg' && needsObservation.has(key)
       if (platform !== 'darwin' || (!batch && !subsequentRead)) return result
       const budgetMs = Math.min(8_000, remainingMs())
       const readArgs = batch ?? args

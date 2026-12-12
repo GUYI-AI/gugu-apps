@@ -1,3 +1,4 @@
+import { type WindowId } from './types'
 // Migrated from OpenDCAI/gugu@1f8cd5f3a81df091d25a81f6838f186c33504a95: apps/desktop/electron/device-actions/computer-control.ts
 import { programLogger } from './log'
 
@@ -18,7 +19,7 @@ import { programLogger } from './log'
 
 /** Advisory surface; tests record deliveries. An absent app means an untargeted operation; an absent name means an unnamed app. */
 export interface ComputerControlView {
-  show(view: { state: 'driving' | 'paused'; sessionId?: string; agentId?: string; callerName?: string; taskTitle?: string; app?: { pid: number; name?: string; windowId?: number } }): unknown
+  show(view: { state: 'driving' | 'paused'; sessionId?: string; agentId?: string; callerName?: string; taskTitle?: string; app?: { pid: number; name?: string; windowId?: WindowId } }): unknown
   hide(): unknown
 }
 
@@ -33,7 +34,7 @@ export interface ComputerCall {
   taskTitle?: string
   pid?: number
   targetPids?: readonly number[]
-  windowId?: number
+  windowId?: WindowId
   appName?: string
 }
 
@@ -74,9 +75,9 @@ export function createComputerControl(input: { view: ComputerControlView; linger
   let disposed = false
   const lingerMs = input.lingerMs ?? LINGER_MS
   /** Retain the paused subject's observed name for later agent refusals. */
-  const paused = new Map<Subject, { appName?: string; windowId?: number }>()
+  const paused = new Map<Subject, { appName?: string; windowId?: WindowId }>()
   const inFlight = new Map<Subject, Set<AbortController>>()
-  let shown: { subject: Subject; sessionId?: string; agentId?: string; appName?: string; windowId?: number; callerName?: string; taskTitle?: string; state: 'driving' | 'paused' } | null = null
+  let shown: { subject: Subject; sessionId?: string; agentId?: string; appName?: string; windowId?: WindowId; callerName?: string; taskTitle?: string; state: 'driving' | 'paused' } | null = null
   let hideTimer: ReturnType<typeof setTimeout> | null = null
 
   // Display delivery is advisory. Neither an exception, a rejection nor a

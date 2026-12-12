@@ -12,3 +12,4 @@ export { DRIVER_RELEASES, prepareDriver, unpackDriver, assertNativeArchitecture 
 export { createPermissionClient } from './permissions.mjs'
 export { createComputerTools } from './tools'
 export { resolveComputerWindow, computerBarBounds } from './placement'
+export { isWindowId } from './types'

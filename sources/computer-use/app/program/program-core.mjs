@@ -19138,7 +19138,7 @@ import { createComputerTools, NativeCallError } from "./native-runtime.mjs";
 // program-src/preview.mjs
 var import_pngjs = __toESM(require_png(), 1);
 import { AsyncResource } from "node:async_hooks";
-import { cursorOnWindow, resolveComputerWindow } from "./native-runtime.mjs";
+import { cursorOnWindow, resolveComputerWindow, isWindowId } from "./native-runtime.mjs";
 
 // program-src/preview-input.mjs
 var targetKey = (target) => target ? `${target.pid}:${target.window_id}` : "";
@@ -19712,11 +19712,11 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
       const returned = record2(raw.target) ? raw.target : raw;
       const nextPid = positive(returned.pid) ? returned.pid : pid;
       const window = positive(nextPid) ? resolveComputerWindow(raw, { pid: nextPid, windowId }) : null;
-      const nextWindow = positive(returned.window_id) ? returned.window_id : window?.windowId ?? windowId;
+      const nextWindow = isWindowId(returned.window_id) ? returned.window_id : window?.windowId ?? windowId;
       const samePid = nextPid === state.target?.pid;
       const target = positive(nextPid) ? {
         pid: nextPid,
-        ...positive(nextWindow) ? { window_id: nextWindow } : samePid && state.target.window_id ? { window_id: state.target.window_id } : {},
+        ...isWindowId(nextWindow) ? { window_id: nextWindow } : samePid && state.target.window_id ? { window_id: state.target.window_id } : {},
         ...typeof raw.app_name === "string" || typeof args.app === "string" ? { app: raw.app_name ?? args.app } : samePid && state.target.app ? { app: state.target.app } : {}
       } : null;
       if (target) {
@@ -19743,7 +19743,7 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
         target,
         projection: state?.source?.id ?? null,
         frames: state?.frames ?? [],
-        live: !!(state?.source && positive(target?.pid) && positive(target?.window_id)),
+        live: !!(state?.source && positive(target?.pid) && isWindowId(target?.window_id)),
         paused: !!(target && control?.stoppedFor(target.pid)),
         targetRevision: state?.epoch ?? null,
         liveProblem: state?.problem ?? null,
