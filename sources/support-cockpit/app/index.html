@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>客服驾驶舱</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main aria-label="客服驾驶舱" data-view="list">
+    <p class="state" id="status" role="status">正在读会话…</p>
+    <p class="state danger" id="error" role="alert" hidden></p>
+    <div class="columns">
+      <section id="conversation-list" class="panel" aria-labelledby="list-title">
+        <header class="panel-header"><h1 id="list-title">会话</h1></header>
+        <div class="scroll">
+          <ul id="rows" aria-label="客服会话"></ul>
+          <p id="list-empty" class="empty muted" hidden>还没有同步的会话</p>
+        </div>
+      </section>
+      <section id="conversation-thread" class="panel" aria-labelledby="thread-title">
+        <header class="panel-header">
+          <button type="button" class="mobile-nav" data-go="list">返回会话</button>
+          <h2 id="thread-title" tabindex="-1">消息</h2>
+          <button type="button" class="mobile-nav" id="show-activity" data-go="activity">动态</button>
+        </header>
+        <div class="scroll" id="thread-scroll">
+          <p id="thread-empty" class="empty muted">请选择会话</p>
+          <ol id="messages" aria-label="消息"></ol>
+        </div>
+      </section>
+      <section id="conversation-activity" class="panel" aria-labelledby="activity-title">
+        <header class="panel-header">
+          <button type="button" class="mobile-nav" data-go="thread">返回消息</button>
+          <h2 id="activity-title" tabindex="-1">动态</h2>
+        </header>
+        <div class="scroll activity-body">
+          <section aria-labelledby="owners-title" id="owners-section" hidden>
+            <h3 id="owners-title">负责的智能体</h3>
+            <ul id="owners"></ul>
+          </section>
+          <p id="activity-empty" class="empty muted">请选择会话</p>
+          <ol id="events" aria-label="会话动态"></ol>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
