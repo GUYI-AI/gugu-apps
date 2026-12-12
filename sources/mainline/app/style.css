@@ -1,0 +1,68 @@
+/* 主线：只写版面，颜色和字号都取咕咕的刻度。 */
+body { margin: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-spacing-sm) var(--em-spacing-md); padding: var(--em-spacing-lg) var(--em-spacing-lg) 0; }
+.top [role=tablist], .top select { margin: 0; }
+.top select { width: auto; }
+#note { margin: var(--em-spacing-sm) var(--em-spacing-lg) 0; min-height: 0; }
+#note:empty { display: none; }
+#page { padding: var(--em-spacing-xl) var(--em-spacing-lg) var(--em-spacing-2xl); max-width: 1040px; }
+
+.tasks { display: none; }
+#task { width: 100%; height: var(--em-control-h-touch); font-size: var(--em-font-title); font-weight: 600; margin-bottom: var(--em-spacing-lg); }
+h1 { margin: 0 0 var(--em-spacing-md); font-size: var(--em-font-heading); line-height: var(--em-lh-heading); }
+.meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; align-items: baseline; margin: 0 0 var(--em-spacing-2xl); }
+.meta dt { color: var(--em-foreground-muted); }
+.meta dd { margin: 0; min-width: 0; }
+.meta dd > * { display: block; }
+.meta .who { display: flex; align-items: center; gap: 8px; }
+.meta .who + .who { margin-top: 6px; }
+.meta .who gugu-avatar { flex: 0 1 auto; min-width: 0; }
+.btns { display: flex; flex: none; gap: 4px; }
+.btns button.late, .acts2 button.late { color: var(--em-foreground-warning); }
+/* The @ is drawn by the page, so it takes the look gugu gives a button holding one of its own icons. */
+button.at { display: inline-grid; place-items: center; width: var(--em-control-h-md); height: var(--em-control-h-md); padding: 0; border-color: transparent; color: var(--em-foreground-passive); }
+@media (hover: hover) { button.at:hover { color: var(--em-foreground-muted); } }
+.old { color: var(--em-foreground-warning); font-weight: 600; }
+
+.stop { margin: 0 0 var(--em-spacing-lg); padding: var(--em-spacing-md); border-radius: var(--em-radius-control); background: var(--em-background-destructive); color: var(--em-foreground-destructive); }
+.stop b { font-weight: 600; }
+.stop small { display: block; margin-top: 4px; color: inherit; }
+
+ol.line { list-style: none; margin: 0; padding: 0; counter-reset: n; }
+ol.line > li { counter-increment: n; position: relative; padding: 0 0 18px 36px; }
+ol.line > li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--em-foreground); display: grid; place-items: center; font-size: var(--em-font-caption); font-weight: 600; background: var(--em-background); z-index: 1; }
+ol.line > li::after { content: ''; position: absolute; left: 10.5px; top: 22px; bottom: 0; border-left: 1.5px solid var(--em-border-1); }
+ol.line > li:last-child::after { display: none; }
+.pr .l1 { display: flex; align-items: baseline; gap: 6px; color: var(--em-foreground-muted); }
+.pr .l1 b { color: var(--em-foreground); font-weight: 600; font-variant-numeric: tabular-nums; }
+.st { margin-left: auto; font-size: var(--em-font-caption); white-space: nowrap; }
+.st[data-s=open] { color: var(--em-foreground-success); }
+.st[data-s=draft] { color: var(--em-foreground-muted); }
+.st[data-s=merged] { color: var(--em-syntax-keyword); }
+.pr .t { margin: 2px 0; }
+.pr .u, .note { font-size: var(--em-font-caption); line-height: var(--em-lh-caption); color: var(--em-foreground-passive); }
+.note { color: var(--em-foreground-muted); margin-top: 2px; }
+.note.bad { color: var(--em-foreground-destructive); }
+.cell { border: 1px solid var(--em-border-1); border-radius: var(--em-radius-control); padding: 10px; }
+.cell .pr + .pr { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--em-border-1); }
+.cell > .note { margin: 0 0 8px; }
+details.done { margin: 6px 0 0 36px; }
+details.done .pr { margin-top: var(--em-spacing-md); }
+
+.lead { margin: 0 0 28px; max-width: 720px; }
+.arow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--em-border); }
+.arow.kid { padding-left: 24px; }
+.arow.head { border-top: 0; font-weight: 600; }
+.arow .sub { grid-column: 1; color: var(--em-foreground-muted); font-size: var(--em-font-caption); line-height: var(--em-lh-caption); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arow .acts2 { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 4px; }
+
+@media (min-width: 760px) {
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 48px; }
+  #task { display: none; }
+  .tasks { display: flex; flex-direction: column; gap: 2px; }
+  .tasks button { display: block; width: 100%; height: auto; text-align: left; padding: 8px 10px; border: 0; background: none; border-radius: var(--em-radius-control); }
+  .tasks button:hover { background: var(--em-hover); }
+  .tasks button[aria-current=true] { background: var(--em-selected); font-weight: 600; }
+  .tasks small { display: block; color: var(--em-foreground-muted); font-weight: 400; }
+  .detail { max-width: 620px; }
+}
