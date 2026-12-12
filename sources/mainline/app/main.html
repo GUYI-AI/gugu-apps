@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>主线</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="top">
+  <div role="tablist" id="tabs"><button role="tab" data-page="line" aria-selected="true">线</button><button role="tab" data-page="agents" aria-selected="false">智能体</button></div>
+  <select id="every" aria-label="多久问一次智能体"><option value="15">每 15 分钟问一次</option><option value="30">每 30 分钟问一次</option><option value="60">每 60 分钟问一次</option><option value="120">每 120 分钟问一次</option></select>
+</header>
+<p id="note" role="status"></p>
+<main id="page"></main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
