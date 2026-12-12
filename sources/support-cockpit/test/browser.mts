@@ -109,6 +109,14 @@ test('Chromium: two tools drive the real App page live at desktop light, dark an
     const dark = await pageFor(960, 650, 'dark')
     await dark.locator('#messages .out').getByText(AGENT_A.agentName, { exact: true }).last().waitFor()
     await dark.screenshot({ path: 'artifacts/desktop-dark.png', animations: 'disabled' })
+    for (const page of [light, dark]) {
+      const bubble = await page.locator('#messages .message:not(.out) .bubble').first().evaluate((node: Element) => ({
+        fill: getComputedStyle(node).backgroundColor,
+        page: getComputedStyle(document.documentElement).backgroundColor,
+      }))
+      assert.notEqual(bubble.fill, bubble.page, 'incoming messages must be visible against the page')
+      assert.notEqual(bubble.fill, 'rgba(0, 0, 0, 0)')
+    }
     const phone = await pageFor(390, 844, 'light', true)
     assert.equal(await phone.locator('#conversation-list').isVisible(), true)
     assert.equal(await phone.locator('#conversation-thread').isVisible(), false)

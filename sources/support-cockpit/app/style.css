@@ -67,7 +67,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .bubble {
   margin: 0; max-width: min(86%, 560px); white-space: pre-wrap; overflow-wrap: anywhere;
   padding: var(--em-spacing-sm) var(--em-spacing-md); border-radius: var(--em-radius-surface);
-  color: var(--em-foreground); background: var(--em-background-1);
+  color: var(--em-foreground); background: var(--em-background-3);
   font-size: var(--em-font-body); line-height: var(--em-lh-body);
 }
 .out .bubble { background: var(--em-background-info); }
