@@ -56,7 +56,7 @@ export function practiceFile(self) {
 export function endButton(room) {
   const b = document.createElement('button')
   b.textContent = room.t.finish
-  b.onclick = () => room.finish(room.t.finished, room.score.textContent)
+  b.onclick = () => room.finish(room.t.finished)
   room.menu.append(b)
   return b
 }

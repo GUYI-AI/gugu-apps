@@ -118,9 +118,9 @@ export function mount(stage, room) {
       if (line.textContent !== hint) line.textContent = hint
       const points = cleared + ' / 3'
       if (room.score.textContent !== points) room.score.textContent = points
-      if (dead) room.finish(t.finished, leg + '/2 · ' + cleared + '/3')
+      if (dead) room.finish(t.finished)
       else if (cleared === targets.length && !ownBombs() && !flames.length) {
-        if (leg === 2) room.finish(t.cleared, '2 / 2')
+        if (leg === 2) room.finish(t.cleared)
         else { leg++; pos = CORNERS[3]; B().bricks = course() }
       }
     } else {

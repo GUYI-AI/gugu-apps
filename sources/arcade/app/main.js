@@ -35,10 +35,10 @@ async function start() {
     end.hidden = !result
     end.replaceChildren()
     if (!result) return
-    const label = document.createElement('strong')
-    label.textContent = result.title
-    end.append(label)
-    if (result.text) end.append(Object.assign(document.createElement('span'), { textContent: result.text }))
+    const line = document.createElement('div')
+    line.append(Object.assign(document.createElement('strong'), { textContent: result.title }))
+    if (result.text) line.append(' · ' + result.text)
+    end.append(line)
     if (result.restart) end.append(Object.assign(document.createElement('button'), { textContent: result.restartLabel ?? t.again, onclick: result.restart }))
     if (result.challenge) end.append(Object.assign(document.createElement('button'), { textContent: result.challengeLabel, onclick: result.challenge }))
   }
@@ -52,7 +52,6 @@ async function start() {
     title.textContent = practice ? t.course[name] : t[name]
     menu.replaceChildren()
     score.replaceChildren()
-    score.removeAttribute('title')
     settle(null)
     localStorage.setItem('game', name)
     f.presence.set({ game: current })

@@ -1,6 +1,6 @@
 // 多人贪吃蛇: my snake lives in my presence and moves on my page; the food and the best scores are in the file.
 // I die when my head hits a wall, myself, or anyone's body as I see it — judged here, by me.
-import { PAL, board, directions, eyes, loop, playing, slot } from './net.js'
+import { PAL, board, directions, eyes, loop, playing, scoreboard, slot } from './net.js'
 import { relay, ring } from './challenges.js'
 
 const W = 30, H = 22, CELL = 16, FOODS = 3
@@ -15,6 +15,7 @@ export function mount(stage, { f, t, nameOf, menu, score: tally, settle, train, 
   const me = () => f.presence.self.userId
   const canvas = document.createElement('canvas')
   const line = document.createElement('p')
+  const showScores = scoreboard(tally)
   const scores = document.createElement('ul')
   menu.append(scores, Object.assign(document.createElement('p'), { textContent: t.snakeMove }))
   stage.append(line, canvas)
@@ -40,8 +41,8 @@ export function mount(stage, { f, t, nameOf, menu, score: tally, settle, train, 
     const best = Math.max(S().best[me()] ?? 0, score)
     if (best > (S().best[me()] ?? 0)) S().best[me()] = best
     body = null
-    if (practice) finish(t.finished, Math.floor(progress / 2) + ' / 3')
-    else settle({ title: t.finished, text: String(score), restart: spawn, challengeLabel, challenge: train })
+    if (practice) finish(t.finished)
+    else settle({ title: t.finished, restart: spawn, challengeLabel, challenge: train })
   }
   const offKeys = directions(canvas, (d) => { if (d[0] !== -dir[0] || d[1] !== -dir[1]) next = d })
   const respawn = (e) => { if (!body && (e.type === 'click' || e.key === ' ' || e.key === 'Enter')) spawn() }
@@ -83,9 +84,14 @@ export function mount(stage, { f, t, nameOf, menu, score: tally, settle, train, 
     }
     const hint = practice ? t.local + ' · ' + (body ? t.goal.snake : t.snakeStart) : body ? '' : t.snakeStart
     if (line.textContent !== hint) line.textContent = hint
-    const live = [{ id: me(), score: body ? score : null }, ...others.map((p) => ({ id: p.userId, score: p.state.body ? p.state.score : null }))]
-    const points = practice ? Math.floor(progress / 2) + ' / 3' : live.map(({ score }) => score ?? '—').join(' : ')
-    if (tally.textContent !== points) tally.textContent = points
+    const live = [
+      { id: me(), score: started == null ? null : score, color: f.presence.self.color || PAL.me },
+      ...others.map(p => ({ id: p.userId, score: p.state.body ? p.state.score : null, color: p.color || PAL.them })),
+    ]
+    if (practice) {
+      const points = Math.floor(progress / 2) + ' / 3'
+      if (tally.textContent !== points) tally.textContent = points
+    } else showScores(live.map(({ score, color }) => [score ?? '—', color]))
     const rows = live.map(({ id, score }) => `${nameOf(id)}${t.sep}${score ?? '—'}${t.sep}${t.best} ${S().best[id] ?? 0}`)
     if (scores.textContent !== rows.join('')) scores.replaceChildren(...rows.map((t) => Object.assign(document.createElement('li'), { textContent: t })))
   }

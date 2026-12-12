@@ -55,19 +55,36 @@ export const near = (a, b, r) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < r * r
 /** Add one to `table[who]` in the file. */
 export const bump = (table, who) => { table[who] = (table[who] ?? 0) + 1 }
 
+/** Keep each score next to its player's colour, including when only the roster changes. */
+export function scoreboard(score, label = '') {
+  const prefix = label ? [Object.assign(document.createElement('small'), { textContent: label })] : []
+  let last
+  return (rows) => {
+    const key = JSON.stringify(rows)
+    if (last === key) return
+    last = key
+    score.replaceChildren(...prefix, ...rows.map(([value, color]) => {
+      const item = document.createElement('span')
+      item.textContent = value
+      item.style.setProperty('--dot', color)
+      return item
+    }))
+  }
+}
+
 /** Keep full names and records under the title; the field only needs the live tally. */
 export function records({ f, nameOf, menu, score, t }, label, table, line) {
   const list = document.createElement('p')
+  const tally = scoreboard(score, label)
   menu.append(list)
   return (others, dead) => {
-    const ids = [f.presence.self.userId, ...others.map(p => p.userId)]
+    const players = [f.presence.self, ...others]
     const { kills, deaths } = table()
-    const record = (id) => `${kills[id] ?? 0}/${deaths[id] ?? 0}`
-    const points = ids.map(record).join(t.sep)
-    if (score.textContent !== points) score.textContent = points
-    const rows = ids.map(id => `${nameOf(id)} ${record(id)}`).join(t.sep)
+    const record = ({ userId: id }) => `${kills[id] ?? 0}/${deaths[id] ?? 0}`
+    tally(players.map((p, i) => [record(p), p.color || (i ? PAL.them : PAL.me)]))
+    const rows = players.map(p => `${nameOf(p.userId)} ${record(p)}`).join(t.sep)
     if (list.textContent !== rows) list.textContent = rows
-    const status = (dead ? t.respawn : '') + label
+    const status = dead ? t.respawn : ''
     if (line.textContent !== status) line.textContent = status
   }
 }

@@ -1,6 +1,6 @@
 // 五子棋: turn-based, so the file is the whole game — stones keyed by cell, whose turn follows from how many.
 // Presence only shows where the other player is hovering.
-import { board, slot } from './net.js'
+import { board, scoreboard, slot } from './net.js'
 import { mirror, offerMirror, seriesWinner } from './challenges.js'
 
 const N = 15, CELL = 28, PAD = CELL / 2
@@ -13,15 +13,19 @@ export const open = (seats, c, here) => !seats[c] || !here(seats[c])
 /** The next game's seats: the colours swap, and whoever has left gets up. */
 export const swapped = ({ b, w }, here) => Object.fromEntries([['b', w], ['w', b]].filter(([, id]) => id && here(id)))
 
-/** Whether the stone at x,y completes five (or more) in a row. */
-export function fiveInRow(stones, x, y) {
+/** Endpoints of a winning run, also recoverable from a saved board with no move order. */
+function winningRun(stones, x, y) {
   const c = stones[`${x},${y}`]
-  return [[1, 0], [0, 1], [1, 1], [1, -1]].some(([dx, dy]) => {
-    let n = 1
-    for (const s of [1, -1]) for (let k = 1; stones[`${x + dx * k * s},${y + dy * k * s}`] === c; k++) n++
-    return n >= 5
-  })
+  if (!c) return
+  for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    let start = 0, end = 0
+    while (stones[[x + dx * (start - 1), y + dy * (start - 1)]] === c) start--
+    while (stones[[x + dx * (end + 1), y + dy * (end + 1)]] === c) end++
+    if (end - start >= 4) return [start, end].map(k => [PAD + (x + dx * k) * CELL, PAD + (y + dy * k) * CELL])
+  }
 }
+
+export const fiveInRow = (stones, x, y) => Boolean(winningRun(stones, x, y))
 
 export function mount(stage, { f, t, nameOf, menu, score, settle, practice, challengeLabel, train, finish }) {
   const G = slot(f, 'gomoku', { stones: {}, seats: {}, winner: null })
@@ -38,6 +42,14 @@ export function mount(stage, { f, t, nameOf, menu, score, settle, practice, chal
   surface.append(canvas)
   wood.append(surface)
   stage.append(line, wood, actions)
+  const tally = scoreboard(score)
+  const letters = new Intl.Segmenter()
+  const short = (id) => {
+    if (!id) return t.empty
+    const name = nameOf(id)
+    const cutoff = [...letters.segment(name)][6]
+    return cutoff ? name.slice(0, cutoff.index) + '…' : name
+  }
   const seats = document.createElement('p')
   const controls = document.createElement('div')
   menu.append(seats, controls)
@@ -116,20 +128,24 @@ export function mount(stage, { f, t, nameOf, menu, score, settle, practice, chal
         ? entries.find(([k]) => !previous.has(k))[0] : null
     }
     previous = new Map(entries)
+    let run
     for (const [key, c] of entries) {
       const [x, y] = key.split(',').map(Number)
       stone(x, y, c)
-      if (last === key) {
+      if (game.winner) run ??= winningRun(game.stones, x, y)
+      else if (last === key) {
         g.fillStyle = '#d65940'
         g.beginPath(); g.arc(PAD + x * CELL, PAD + y * CELL, 2, 0, Math.PI * 2); g.fill()
       }
     }
+    if (run) {
+      g.strokeStyle = '#d65940'
+      g.lineWidth = 3 * devicePixelRatio / g.getTransform().a
+      g.beginPath(); g.moveTo(...run[0]); g.lineTo(...run[1]); g.stroke()
+    }
     for (const p of f.presence.others) if (p.state?.game === 'gomoku' && p.state.hover && !game.stones[p.state.hover.join()]) stone(...p.state.hover, turn(game.stones), 0.4)
     const c = turn(game.stones), who = (k) => (!game.seats[k] ? t.empty : here(game.seats[k]) ? nameOf(game.seats[k]) : t.gone(nameOf(game.seats[k])))
-    const black = entries.filter(([, colour]) => colour === 'b').length
-    score.textContent = `${black} : ${entries.length - black}`
-    score.title = t.counts
-    line.dataset.turn = c
+    tally([[short(game.seats.b), '#17110e'], [short(game.seats.w), '#fff2d5']])
     const done = Boolean(game.winner) || entries.length === N * N
     line.hidden = done
     line.textContent = t.move(t.colour[c]) + (game.seats[c] === me() ? t.you : '')
