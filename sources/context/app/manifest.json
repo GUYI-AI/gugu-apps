@@ -8,7 +8,7 @@
     "desktop"
   ],
   "engines": {
-    "gugu": ">=0.3.1"
+    "gugu": ">=0.3.23"
   },
   "subtitle": "新会话一开口占多少，规矩和记忆写了多少",
   "author": "咕咕",
