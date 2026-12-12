@@ -38,6 +38,15 @@
       "sha256": "6116e60aaf359d93f16a6d10bfdc3774f4cfd323580413b0140cbb16130611a5",
       "bytes": 54725,
       "yanked": null
+    },
+    {
+      "version": "0.1.4",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/arcade/app",
+      "commit": "359d221975c62a7d0638769a80f8890365f7df51",
+      "sha256": "e5a04aeaba57906f94db17e6508e6b1a2cd1d4b8dba5771f2413a6fcf45be8d2",
+      "bytes": 61736,
+      "yanked": null
     }
   ]
 }
