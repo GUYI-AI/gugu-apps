@@ -13,7 +13,6 @@ All product images below already existed in the corresponding App before this ar
 | Template | Product screenshot, relative to package root | SHA-256 |
 | --- | --- | --- |
 | `context.html` | `store/screenshots/1.jpg` | `79510df3ae7d10f4e627c65b0410aa7b7c3e571e8b528e1e64b102f0598d266a` |
-| `browser-use.html` | `store/screenshots/1.jpg` | `b20cc7ea678d121fd35558f0874b7675365f3663792425f0f47dd6e2a67b9f90` |
 | `computer-use.html` | `store/screenshots/settings.jpg` | `1c5711fdb83f78a416d689f28cb6a5626150bb74d09968c9646797a72e3a1c2b` |
 | `data-lens.html` | `scripts/promo/data-lens-chat.png` (repo path; not in the package) | `343eb71cd434f512205ee39ad90b8198c525bd2190675b527c53e4f3437e5598` |
 | `kanban.html` | `store/screenshots/1.png` | `00faa27df1298b3fcdf160dda21f43d56b4125f311f0ea411dd8a40698e5d113` |

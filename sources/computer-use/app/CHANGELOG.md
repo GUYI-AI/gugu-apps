@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Browser Use is merged into Computer Use. The standalone browser engine's installer moved here unchanged (`program/lib/install-browser.mjs`); Browser Use is off the market.
+- Browser Use 并入 Computer Use。独立浏览器内核的安装程序原样搬到这里（`program/lib/install-browser.mjs`）；Browser Use 从市场下架。
+
 ## 0.5.8
 
 - The action caption over a shared computer window follows Gugu’s display language.

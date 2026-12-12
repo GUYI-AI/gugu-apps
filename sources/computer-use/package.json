@@ -10,8 +10,9 @@
     "build:program": "node program-src/build.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.25.12",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "esbuild": "0.25.12",
+    "playwright-core": "1.64.0-alpha-1790635538000",
     "pngjs": "7.0.0",
     "vitest": "4.1.10"
   }

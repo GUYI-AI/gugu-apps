@@ -113,7 +113,7 @@ non-author review. Companion specifications and producer live in GUYI-AI/gugu-de
 
 ## 本仓自己的 App(`sources/`)
 
-- 工具类 App 可以没有业务 HTML（App API 5）：`browser-use` 使用咕咕宿主的会话浏览器桥；`computer-use` 是咕咕电脑控制的开关（装着、启用着这台电脑才有电脑控制，agent 用咕咕自带的那套动作），它带一个每个任务一份的「电脑」页签（`perSession`），显示 agent 正在操作的窗口与每一步。点击 App 打开宿主的配置与状态页（`computer-use` 的系统授权也在那里办）。两者都标 `firstRun`（`computer-use` 随 0.2.0 上架时标），新用户首启默认安装，可停用和卸载。老 profile 不追装，卸载后不自动装回。
+- 工具类 App 可以没有业务 HTML（App API 5）。`computer-use` 是本仓的工具类 App（`browser-use` 0.6.0 起并入它，已下架）：agent 通过咕咕的 `js` 工具用它操作这台电脑上的软件，它也带着咕咕独立浏览器内核的安装程序（`program/lib/install-browser.mjs`）。它有一个每个任务一份的「电脑」页签（`perSession`），显示 agent 正在操作的窗口与每一步；设置页办系统授权。
 
 - `sources/` 下每个目录都必须是能上架的 App(manifest、`store/` 等齐全,照钉住的客户端规矩判):`npm test` 的 market.test 逐个检查,只放一个 README 的目录也会让它红。
 - 一个目录就是整个 App 的(`radar`、`day-calendar`):`path` 写 `sources/<id>`。
