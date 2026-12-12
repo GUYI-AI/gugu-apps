@@ -1,14 +1,34 @@
 ---
 name: context
-description: Inspect project context health, loading capacity and memory links for Claude and Codex using the Context App. Use when asked to diagnose context, memory bloat, stale instructions or broken memory navigation.
+description: Work with the Context App - write a finder script for one kind of agent, or read a folder's rules and memory to find what is replaced, unused, duplicated or contradictory. Use when asked to check context, clean up memory, or add an agent kind to Context.
 ---
 
 # Context
 
-Use `context__discover` to find projects on this machine and `context__diagnose` with its absolute project root. The host owns transcript indexing and parsing; never add a second parser or scan JSONL yourself.
+Context shows what a new session starts with: the rules and memory indexes it reads, how full they are, and how many tokens the first answer of a new session already holds. The counting is done by finder scripts the person runs from the page. You do two things: write those scripts, and read content to judge it. Start with `context__read`.
 
-Use `context__findings` with the report and rule id to page all evidence. Counts are per rule; health starts at 10 and deducts 3 for each red rule and 1 for each yellow rule, once per rule. Cleanup checks do not deduct. Pending observations are not zero.
+## A finder script
 
-Use `context__agent_prompt` for A1 (implicit contradictions), A2 (cross-language/rephrased duplicates) or A3 (claims invalidated by current code). It returns text only. Follow the person's request about whether to perform that focused review; do not spawn an agent automatically.
+One per kind of agent (Claude Code and Codex come with the App). Save it with `context__script_save`.
 
-The App page owns deterministic repair preview and confirmation. Tell the person which project and rule to open. Never apply a preview as an agent or bypass the page by editing its App data. The program rechecks file hash and modification time, refuses changed sources, and keeps pre-edit snapshots.
+- bash, portable to macOS (BSD tools, bash 3.2): no `find -printf`, no `xargs -r`, no `sed` `\t`.
+- Print one `kind<TAB>path` per line, nothing else. Kinds: `global-rule`, `folder-rule`, `memory-index`, `session`, `latest-session`; another kind is shown as you wrote it.
+- Find files only. Do not count, read content into the output, or judge: Context joins its own counting after your script.
+- Never write `ssh`, a host, a tunnel or a key. Where it runs is the person's pick on the page.
+- Finish in a few seconds on a machine with hundreds of folders: list once and filter, do not start a process per folder. With no such agent on the machine it prints nothing and exits 0 (guard empty input before `xargs`).
+- It runs only after the person reads it and enables it. A change waits again, so say what you changed.
+
+## Reading a folder's memory
+
+Asked to check a folder: call `context__findings_save` with `status: "checking"` and a `step` as you go, then `"done"` with the items. Read every rule file the folder starts with and its whole memory, not only the index. Search the session records for memory file names to learn what was opened; do not read the records through.
+
+Three kinds:
+- `replaced`: an old rule a newer one overrides, whether or not the newer one says so, or one marked withdrawn that still has an index line.
+- `unused`: memory no session opened in 30 days. Not opened is not useless: keep what is still a rule, and say which.
+- `same`: two that say one thing, or two that contradict (a memory against a rule file counts).
+
+Each item names where the original text is (file, date, a short quote from each source), why it counts, and how to fix it. Change nothing while checking.
+
+## Fixing
+
+Only what the person pressed Fix on. First `context__snapshot` the files you will change, then change them, then save the item again with `state: "fixed"` and the snapshot folder. Move memory files into `archive/` rather than deleting them. A file you may not edit on this machine (a generated rules file): tell whoever owns its source and say so in the item instead of editing it.

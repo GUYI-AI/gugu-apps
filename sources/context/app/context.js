@@ -1,381 +1,361 @@
-import { el, character, sprite, bar, button, toneFor } from './pixel-kit.js'
+import { sprite, bar } from './pixel-kit.js'
 import { wordsFor } from './words.js'
-import { languageTurns, afterRun } from './turns.js'
 
 const g = window.gugu
 const root = document.getElementById('app')
-const dialog = document.getElementById('dialog')
 let ctx = await g.getContext()
-// The page's language follows the client (see onContextChanged below); the program is told the same one with each call.
 const langOf = (locale) => String(locale ?? '').startsWith('zh') ? 'zh' : 'en'
-let lang, t, region, SNAPSHOT
-const turns = languageTurns()
-function speak(next) {
-  turns.switched()
-  lang = next
-  t = wordsFor(lang)
-  region = lang === 'zh' ? 'zh-CN' : 'en-US'
-  // Saved results carry the program's words, so each language keeps its own.
-  SNAPSHOT = lang === 'zh' ? 'context-snapshot-v1' : 'context-snapshot-v1-en'
-  document.documentElement.lang = region
-  document.title = t.app
-}
-speak(langOf(ctx.locale))
-for (const line of root.querySelectorAll('[role=status]')) line.textContent = t.finding
-const settingsLink = await g.linkTo({ kind: 'app', tab: 'settings' })
-let machines = []
-let entries = []
-let selected = null
-let loading = false
-let problem = ''
+let t = wordsFor(langOf(ctx.locale))
+document.title = t.app
+root.querySelector('[role=status]').textContent = t.loading
 
-const address = (id) => id ? `device:${id.replace(/^device:/, '')}` : undefined
-async function call(machine, tool, args = {}) {
-  // Same MCP result contract and error handling as Teamboard's program calls.
-  const answer = await g.callProgram(tool, { ...args, locale: lang }, { device: address(machine.id) })
-  const text = answer.content?.find((part) => part.type === 'text')?.text || ''
-  if (answer.isError) throw new Error(text || t.programFailed)
-  return JSON.parse(text)
+const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const k = (tokens) => `${(tokens / 1000).toFixed(1)}k`
+const size = (bytes) => bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : bytes >= 10240 ? `${Math.round(bytes / 1024)} KB` : t.bytes(bytes)
+// A folder as Claude Code names its record of it, and as tools.js names its findings file.
+const slug = (folder) => folder.replace(/[^A-Za-z0-9]/g, '-')
+const icon = (name) => `<gugu-icon name="${name}"></gugu-icon>`
+const LIMIT = { lines: 200, chars: 25000, codex: 32768 }
+
+function ago(at) {
+  const minutes = Math.floor((Date.now() - Date.parse(at)) / 60000)
+  return minutes < 1 ? t.ago.now : minutes < 60 ? t.ago.minutes(minutes) : minutes < 1440 ? t.ago.hours(Math.floor(minutes / 60)) : t.ago.days(Math.floor(minutes / 1440))
 }
-// A program call stops at its read budget and says how far it got; call again until it finishes.
-async function settle(machine, tool, args, label) {
-  machine.progress = { label }; render()
-  for (let round = 0; ; round++) {
-    const answer = await call(machine, tool, args)
-    const progress = tool === 'discover' ? answer.history?.progress : answer.progress
-    if (!progress || round >= 40) { machine.progress = null; return answer }
-    machine.progress = { label, ...progress }; render()
+const dayWord = (day) => day === new Date().toLocaleDateString('sv') ? t.ago.today : day.slice(5).replace('-', '/')
+
+/* ── What is kept: everything the page shows is read from the App's data folder, written when a script ran or an agent answered ── */
+const readJson = async (file, otherwise) => { const text = await g.readData(file); return text === null ? otherwise : JSON.parse(text) }
+const writeJson = (file, value) => g.writeData(file, `${JSON.stringify(value, null, 2)}\n`)
+const jsonIn = async (dir) => Promise.all((await g.listData(dir).catch(() => [])).filter((entry) => entry.kind === 'file' && entry.path.endsWith('.json')).map((entry) => readJson(entry.path, null)))
+
+const state = { view: 'home', folder: null, target: 'here', menu: false, all: false, busy: new Map(), error: '' }
+const data = { scripts: [], stats: '', approved: {}, names: [], devices: [], readings: {}, findings: {}, decisions: {}, agents: new Map() }
+
+/** The finder scripts: the two of the bundle, and those an agent saved (one of the same id replaces the bundle's). */
+async function loadScripts() {
+  const bundled = await Promise.all([['claude-code', 'Claude Code'], ['codex', 'Codex']].map(async ([id, name]) => ({ id, name, script: await (await fetch(`finders/${id}.sh`)).text() })))
+  const saved = (await jsonIn('scripts')).filter(Boolean)
+  data.stats = await (await fetch('finders/stats.sh')).text()
+  // A saved script of a bundled id takes that one's place; the others follow.
+  data.scripts = [...bundled.map((one) => saved.find((other) => other.id === one.id) ?? one), ...saved.filter((one) => !bundled.some((other) => other.id === one.id))]
+}
+/** What the host is asked to run, and the person to enable: the finder, then Context's own counting, as one text. */
+const whole = (script) => `{\n${script.script}\n} | {\n${data.stats}\n}\n`
+const enabled = (script) => data.approved[script.id] === whole(script)
+const runnable = (script) => data.approved[script.id] !== undefined
+
+async function load() {
+  await loadScripts()
+  const [approved, names, decisions, report] = await Promise.all([
+    readJson('approved.json', {}), readJson('ssh-names.json', []), readJson('decisions.json', {}),
+    g.listAgents({ report: true }).catch(() => ({ agents: [], devices: [] })),
+  ])
+  Object.assign(data, { approved, names, decisions, devices: (report.devices ?? []).filter((device) => !device.thisMachine) })
+  data.agents = new Map((report.agents ?? []).map((agent) => [agent.agentId, agent.title]))
+  data.readings = {}
+  for (const target of targets()) {
+    const readings = (await jsonIn(`readings/${target.key}`)).filter(Boolean)
+    if (readings.length) data.readings[target.key] = Object.fromEntries(readings.map((reading) => [reading.script, reading]))
   }
+  // What an agent saved is shown as it is, with what it left out filled in: an item's id, a source's date under another name.
+  data.findings = Object.fromEntries((await jsonIn('findings')).filter(Boolean).map((finding) => [slug(finding.folder), { ...finding,
+    items: (finding.items ?? []).map((item, index) => ({ ...item, id: item.id ?? String(index + 1), sources: (item.sources ?? []).map((source) => ({ ...source, when: source.when ?? source.date })) })) }]))
 }
-let lastAt = null
-function saveSnapshot() {
-  lastAt = Date.now()
-  const plain = (m) => ({ id: m.id, name: m.name, online: m.online, thisMachine: m.thisMachine, unmapped: m.unmapped, error: m.error || null })
-  try { localStorage.setItem(SNAPSHOT, JSON.stringify({ at: lastAt, machines: machines.map(plain), entries: entries.map((e) => ({ machine: e.machine.id, project: e.project, report: e.report, activity: e.activity })) })) } catch { /* A full store only costs the next open a recalculation. */ }
-}
-function loadSnapshot() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(SNAPSHOT) || 'null')
-    if (!saved) return false
-    machines = saved.machines
-    const byId = new Map(machines.map((m) => [m.id, m]))
-    entries = saved.entries.filter((e) => byId.has(e.machine)).map((e) => ({ ...e, machine: byId.get(e.machine) }))
-    lastAt = saved.at
-    return true
-  } catch { return false }
-}
-const harnesses = (entry) => [...new Set([...(entry.report?.capacities || []).map((c) => c.harness === 'claude' ? 'Claude' : 'Codex'), ...(entry.report?.instructions || []).flatMap((p) => /\/AGENTS(?:\.override)?\.md$/.test(p) ? ['Codex'] : /\/CLAUDE(?:\.local)?\.md$/.test(p) ? ['Claude'] : []), ...Object.entries(entry.activity?.sources || entry.report?.history?.sources || {}).filter(([, n]) => n > 0 || n === null).map(([s]) => s === 'claude-code' ? 'Claude' : 'Codex')])]
-const groupKey = (entry) => entry.project.repositoryUrl ? entry.project.repositoryUrl : `${entry.machine.id || 'local'}:${entry.project.key}`
 
-function combine(key, items) {
-  const reports = items.map((e) => e.report).filter(Boolean)
-  const ruleHits = new Map()
-  for (const report of reports) for (const rule of report.rules) if (rule.count) ruleHits.set(rule.id, rule)
-  const red = [...ruleHits.values()].filter((r) => r.severity === 'red').length
-  const yellow = [...ruleHits.values()].filter((r) => r.severity === 'yellow').length
-  const complete = reports.length === items.length && reports.every((r) => r.bars.health.complete)
-  const hotKnown = items.every((e) => e.activity && e.activity.hot !== null)
-  const hot = hotKnown ? new Set(items.flatMap((e) => e.activity.hotTasks)).size : null
-  const capacity = reports.length === items.length ? Math.max(0, ...reports.map((r) => r.bars.capacity.ratio)) : null
-  return { key, items, project: items[0].report?.project || items[0].project, bars: {
-    hot: { count: hot, cells: hot === null ? null : Math.min(10, Math.ceil(Math.log2(hot + 1))) },
-    health: { value: Math.max(0, 10 - red * 3 - yellow), red, yellow, complete },
-    capacity: { ratio: capacity, percent: capacity === null ? null : Math.round(capacity * 100), cells: capacity === null ? null : Math.min(10, Math.max(capacity > 0 ? 1 : 0, Math.round(capacity * 10))) },
-  } }
-}
-function groups() {
-  return [...Map.groupBy(entries.filter((e) => !e.project.global), groupKey)]
-    .map(([key, items]) => combine(key, items))
-    .toSorted((a, b) => (b.bars.hot.count ?? -1) - (a.bars.hot.count ?? -1) || a.project.name.localeCompare(b.project.name))
-}
-const mainGroups = (all = groups()) => all.filter((group) => group.items.some((e) => e.project.hasContext || e.activity?.hot > 0)).slice(0, 8)
-
-const icon = (name) => el('gugu-icon', { name })
-const SEV = { red: 'alert-circle', yellow: 'alert-triangle', clean: 'sparkles', ok: 'check', none: 'circle' }
-const machinePills = (items) => el('div', { class: 'machines' }, items.map((e) => el('span', { class: 'pill' }, icon('monitor'), e.machine.name, el('span', { class: 'h' }, harnesses(e).join(' · ')))))
-function worst(group) {
-  const hits = group.items.flatMap((e) => e.report?.rules || []).filter((r) => r.count)
-  return hits.find((r) => r.severity === 'red') || hits.find((r) => r.severity === 'yellow') || null
-}
-function issueCell(group) {
-  const first = worst(group)
-  if (!first && !group.bars.health.complete) return el('div', { class: 'issue' }, el('span', { class: 'sev none' }, icon('circle')), el('span', { class: 'txt' }, t.readingHealth))
-  if (first) return el('div', { class: 'issue' }, el('span', { class: `sev ${first.severity}` }, icon(SEV[first.severity])), el('span', { class: 'txt' }, `${first.title}${first.count > 1 ? t.spots(first.count) : ''}`))
-  const clean = group.items.flatMap((e) => e.report?.rules || []).filter((r) => r.severity === 'clean' && r.count).reduce((n, r) => n + r.count, 0)
-  return el('div', { class: 'issue ok' }, el('span', { class: `sev ${clean ? 'clean' : 'ok'}` }, icon(clean ? 'sparkles' : 'check')), el('span', { class: 'txt' }, clean ? t.noDeductions(clean) : t.noProblems))
-}
-function metric(kind, cells, text) { return el('div', { class: `metric ${toneFor(kind, cells)}` }, el('b', {}, text), bar(kind, cells)) }
-function metrics(b) {
+/** Where a script can run: this computer, the person's other devices, and the ssh names they typed. `on` is what `runScript` takes. */
+function targets() {
   return [
-    metric('hot', b.hot.cells, b.hot.count === null ? t.notYet : t.perWeek(b.hot.count)),
-    metric('health', b.health.complete ? b.health.value : null, b.health.complete ? `${b.health.value} / 10` : t.partlyMeasured),
-    metric('capacity', b.capacity.cells, b.capacity.percent === null ? t.notYet : `${b.capacity.percent}%`),
+    { key: 'here', name: t.here, online: true },
+    ...data.devices.map((device) => ({ key: slug(device.deviceId), on: `device:${device.deviceId}`, name: device.label, online: device.online })),
+    ...data.names.map((name) => ({ key: `ssh-${slug(name)}`, on: `ssh:${name}`, name, online: true, ssh: true })),
   ]
 }
-function card(group) {
-  return el('button', { type: 'button', class: 'prow', onclick: () => { void openGroup(group) }, 'aria-label': t.open(group.project.name) },
-    character(el('div', { class: 'who' }, sprite(group.project.name, 30), el('div', {}, el('div', { class: 'name' }, group.project.name), el('div', { class: 'path px-mono' }, group.project.root))), group.project.name),
-    el('div', { class: 'iss' }, issueCell(group), machinePills(group.items)),
-    ...metrics(group.bars))
-}
-function tile(k, v, unit, n, tone = '', extra = null) { return el('div', { class: `tile ${tone}` }, el('div', { class: 'k' }, k), el('div', { class: 'v' }, v, unit ? el('small', {}, unit) : null), n ? el('div', { class: 'n' }, n) : null, extra) }
+const named = (target) => `${esc(target.name)}${target.ssh ? '<span class="ssh">ssh</span>' : ''}`
+const targetOf = (key) => targets().find((target) => target.key === key) ?? targets()[0]
 
-function listView() {
-  const all = groups(), grouped = mainGroups(all), shown = new Set(grouped.map((group) => group.key))
-  const when = lastAt ? (() => { const time = document.createElement('gugu-time'); time.setAttribute('datetime', new Date(lastAt).toISOString()); return time })() : null
-  root.append(el('header', { class: 'top' }, el('h1', { tabindex: '-1' }, t.app), el('span', { class: 'sub' }, t.summary(all.length, machines.length), when),
-    el('div', { class: 'acts' }, button(t.settings, (event) => runAction(event.currentTarget, () => g.openLink(settingsLink)), { class: 'px-button', 'aria-label': t.settings }), button(loading ? t.computing : t.recompute, refresh, { disabled: loading, class: 'px-button primary' }))))
-  for (const machine of machines.filter((m) => m.progress)) {
-    const { label, done, total, pending } = machine.progress
-    root.append(el('div', { class: 'progress', role: 'status' }, el('span', { class: 'note' }, `${machine.name}${t.colon}${label}${total ? ` · ${done} / ${total}` : pending ? t.left(pending) : ''}`), total ? el('progress', { value: String(done), max: String(total) }) : el('progress')))
+/* ── Running: the host runs an enabled text with bash -s; the page only parses what came back ── */
+const parse = (stdout) => stdout.split('\n').filter(Boolean).map((line) => line.split('\t')).filter((cells) => cells.length === 7)
+  .map(([kind, file, bytes, lines, chars, day, tokens]) => ({ kind, file, bytes: Number(bytes), lines: lines === '-' ? null : Number(lines), chars: /^\d+$/.test(chars) ? Number(chars) : chars === '-' ? null : '?', day, tokens: /^\d+$/.test(tokens) ? Number(tokens) : null }))
+
+async function run(target, script) {
+  const busy = `${target.key}/${script.id}`
+  state.busy.set(busy, true)
+  draw()
+  const started = Date.now()
+  const reading = { script: script.id, at: new Date().toISOString(), rows: data.readings[target.key]?.[script.id]?.rows ?? [], foundAt: data.readings[target.key]?.[script.id]?.foundAt }
+  try {
+    const answer = await g.runScript(whole(script), target.on ? { on: target.on } : undefined)
+    if (answer.ended === 'exit' && answer.code === 0) Object.assign(reading, { rows: parse(answer.stdout), foundAt: reading.at, ms: Date.now() - started, problem: undefined })
+    else reading.problem = answer.ended !== 'exit' ? t.stopped[answer.ended] : answer.code === 255 ? answer.stderr.trim().split('\n').pop() : `${t.exited(answer.code)} ${answer.stderr.trim().split('\n').pop() ?? ''}`.trim()
+    reading.unreachable = answer.ended === 'exit' && answer.code === 255
+  } catch (error) {
+    // Refused: the text is not one the person enabled (a reinstall forgets them), so it waits again.
+    if (error.code === 'denied') { delete data.approved[script.id]; await writeJson('approved.json', data.approved) }
+    reading.problem = error.message
+    reading.unreachable = error.code === 'unavailable'
   }
-  if (loading && !machines.some((m) => m.progress)) root.append(el('div', { class: 'progress', role: 'status' }, el('span', { class: 'note' }, t.readingMachines), el('progress')))
-  if (problem) root.append(el('p', { role: 'alert' }, problem))
-  for (const machine of machines.filter((m) => m.error)) root.append(el('p', { role: 'alert' }, `${machine.name}${t.colon}${machine.error}`))
-  if (grouped.length) {
-    const need = grouped.filter((gr) => worst(gr))
-    const reds = grouped.filter((gr) => worst(gr)?.severity === 'red').length
-    const top = grouped.toSorted((x, y) => (y.bars.capacity.percent ?? 0) - (x.bars.capacity.percent ?? 0))[0]
-    const tasks = grouped.some((gr) => gr.bars.hot.count === null) ? null : grouped.reduce((n, gr) => n + gr.bars.hot.count, 0)
-    const clean = grouped.flatMap((gr) => gr.items.flatMap((e) => e.report?.rules || [])).filter((r) => r.severity === 'clean').reduce((n, r) => n + (r.count || 0), 0)
-    root.append(el('div', { class: 'tiles' },
-      tile(t.toFix, String(need.length), t.projectsUnit(need.length), t.reds(reds), reds ? 'red' : need.length ? 'yellow' : ''),
-      tile(t.fullest, top.bars.capacity.percent === null ? t.notYet : `${top.bars.capacity.percent}%`, '', top.project.name, toneFor('capacity', top.bars.capacity.cells), bar('capacity', top.bars.capacity.cells)),
-      tile(t.tasks7, tasks === null ? t.notYet : String(tasks), tasks === null ? '' : t.timesUnit, t.projects(grouped.length)),
-      tile(t.canClean, String(clean), t.spotsUnit(clean), t.noHealthCost)))
-  }
-  root.append(el('div', { class: 'sect' }, t.projectsSect, el('small', {}, t.byActivity)))
-  if (!grouped.length) root.append(el('gugu-empty', { icon: 'layers' }, el('strong', {}, loading ? t.readingRecent : t.noProjects), el('small', {}, t.noProjectsHint)))
-  else root.append(el('div', { class: 'plist' }, el('div', { class: 'phead' }, t.columns.map((name) => el('span', {}, name))), grouped.map((group) => card(group))))
-  const globals = entries.filter((e) => e.project.global)
-  if (globals.length) {
-    root.append(el('div', { class: 'sect' }, t.shared, el('small', {}, t.sharedHint)))
-    const group = combine('@global', globals)
-    const counts = globals.map((e) => e.report?.rules.find((r) => r.id === 'R20')?.metrics)
-    const states = counts.reduce((n, m) => n + (m?.codexStates || 0), 0), memories = counts.reduce((n, m) => n + (m?.unmappedMemoryDirectories || 0), 0)
-    const row = card(group)
-    const measured = globals.every((e) => e.report)
-    row.classList.add('global')
-    // The unassigned tasks are the 热度 column; the global rules have no memory index of their own, so 容量 stays empty.
-    row.querySelector('.issue').replaceWith(el('div', { class: 'issue ok' }, el('span', { class: 'sev clean' }, icon('sparkles')), el('span', { class: 'txt' }, measured ? t.globalClean(states, memories) : t.globalChecking)))
-    row.querySelectorAll('.metric')[2].replaceWith(el('span', { class: 'metric', 'aria-hidden': 'true' }))
-    root.append(el('div', { class: 'plist' }, row))
-  }
-  const other = all.filter((group) => !shown.has(group.key)).flatMap((group) => group.items.flatMap((entry) => entry.project.locations.map((directory) => ({ entry, directory }))))
-  if (other.length) {
-    const details = el('details', { class: 'fold' }, el('summary', {}, t.otherDirs(other.length)))
-    const list = el('ul', { class: 'directory-list' })
-    for (const { entry, directory } of other) list.append(el('li', {}, button(entry.project.name, () => { void openGroup(all.find((group) => group.items.includes(entry))) }, { class: 'px-text-link' }), el('code', { class: 'path px-mono' }, directory), el('span', { class: 'path' }, t.lastActive(entry.machine.name, entry.project.lastActiveAt === null ? t.unknown : new Date(entry.project.lastActiveAt).toLocaleString(region)))))
-    details.append(list)
-    root.append(details)
-  }
+  ;(data.readings[target.key] ??= {})[script.id] = reading
+  await writeJson(`readings/${target.key}/${script.id}.json`, reading)
+  state.busy.delete(busy)
+  draw()
+}
+/** Check again: every enabled script, on this computer and on each machine checked before; machines side by side, scripts in turn. */
+const checkAgain = () => Promise.all(targets().filter((target) => target.key === 'here' || data.readings[target.key]).map(async (target) => {
+  for (const script of data.scripts.filter(runnable)) await run(target, { ...script, script: scriptEnabled(script) })
+}))
+// What runs is the text the person enabled, even while a newer one waits.
+const scriptEnabled = (script) => enabled(script) ? script.script : data.approved[script.id].slice(2, data.approved[script.id].indexOf('\n} | {\n'))
+
+async function enable(scripts) {
+  if (!g.approveScripts) { state.error = t.notSupported; return draw() }
+  const answer = await g.approveScripts(scripts.map((script) => ({ name: script.name, script: whole(script) })))
+  if (!answer.approved) return
+  for (const script of scripts) data.approved[script.id] = whole(script)
+  await writeJson('approved.json', data.approved)
+  await Promise.all(scripts.map((script) => run(targetOf(state.target), script)))
 }
 
-function explanation(rule) {
-  if (rule.id === 'R20' && rule.metrics) return t.r20(rule.metrics)
-  if (rule.id === 'R17' && rule.metrics) return t.r17(rule.metrics)
-  return t.explain[rule.id] || ''
-}
+/* ── What the readings say: folders, each with its tasks, its newest session's start, and its memory indexes ── */
+const HOME = /^(\/home\/[^/]+|\/Users\/[^/]+|\/root)(?=\/|$)/
+const short = (file) => file.replace(HOME, '~').replace(/\/\/+/g, '/')
+const dirOf = (file) => file.slice(0, file.lastIndexOf('/'))
 
-async function runAction(control, action) {
-  control.disabled = true
-  try { await action() } catch (e) {
-    const message = e.message || String(e)
-    const status = control.closest('dialog')?.querySelector('[role=status], [role=alert]')
-    if (status) { status.textContent = message; status.setAttribute('role', 'alert') }
-    else { problem = message; render() }
-  }
-  finally { control.disabled = false }
-}
-
-function showDialog(title, content, controls = []) {
-  const previous = document.activeElement
-  dialog.replaceChildren(el('section', { class: 'px-panel', 'aria-labelledby': 'dialog-title' }, el('h2', { id: 'dialog-title' }, title), content, el('div', { class: 'dialog-actions' }, button(t.close, () => { dialog.close(); previous?.focus() }), ...controls)))
-  if (!dialog.open) dialog.showModal()
-}
-
-async function showPrompt(entry, id) {
-  const inTurn = turns.start()
-  const answer = await call(entry.machine, 'agent_prompt', { report: entry.report.id, rule: id })
-  // The language changed meanwhile: the dialog was closed, so don't reopen it in the old words.
-  if (!inTurn()) return
-  const status = el('p', { role: 'status' })
-  const copy = button(t.copyForAgent, async (event) => runAction(event.currentTarget, async () => { await g.clipboard.writeText(answer.prompt); status.textContent = t.copied }))
-  showDialog(t.promptTitle, el('div', {}, el('pre', { class: 'px-mono' }, answer.prompt), status), [copy])
-}
-
-async function showPreview(entry, id) {
-  const inTurn = turns.start()
-  const preview = await call(entry.machine, 'preview', { report: entry.report.id, rule: id })
-  if (!inTurn()) return
-  const pre = el('pre', { class: 'px-mono', tabindex: '0' })
-  const status = el('p', { role: 'status' })
-  const check = el('input', { type: 'checkbox' })
-  const confirm = button(t.confirmWrite, async (event) => runAction(event.currentTarget, async () => {
-    const result = await call(entry.machine, 'apply', { preview: preview.id, digest: preview.digest, confirmed: check.checked })
-    status.textContent = t.applied(result.applied.length, result.snapshot)
-    check.disabled = true
-    confirm.remove()
-    await reloadEntry(entry)
-    render()
-  }), { disabled: true })
-  let next = 0, complete = false
-  const more = button(t.moreChanges, async (event) => runAction(event.currentTarget, load))
-  async function load() {
-    const result = await call(entry.machine, 'preview_read', { preview: preview.id, offset: next })
-    pre.append(result.text)
-    next = result.nextOffset
-    complete = next === null
-    more.hidden = complete
-    status.textContent = t.previewStatus(preview.changes, complete)
-    confirm.disabled = !complete || !check.checked
-  }
-  check.addEventListener('change', () => { confirm.disabled = !complete || !check.checked })
-  showDialog(t.previewTitle, el('div', {}, el('p', { class: 'note' }, t.previewNote), pre, more, status, el('label', {}, check, t.agree)), [confirm])
-  await load()
-}
-
-function ruleRow(entry, rule) {
-  const evidence = el('details', {}, el('summary', {}, t.showEvidence(rule.evidenceCount ?? rule.count)))
-  let offset = 0
-  const pre = el('pre', { class: 'evidence px-mono' })
-  const more = button(t.moreEvidence, async (event) => runAction(event.currentTarget, load))
-  async function load() {
-    const page = await call(entry.machine, 'findings', { report: entry.report.id, rule: rule.id, offset })
-    for (const row of page.rows) pre.append(JSON.stringify(row, null, 2) + '\n')
-    offset = page.nextOffset
-    more.hidden = offset === null
-  }
-  evidence.addEventListener('toggle', () => { if (evidence.open && !pre.textContent) void runAction(more, load) })
-  evidence.append(pre, more)
-  const action = button(rule.fixable ? t.seeChanges : t.copyForAgent, (event) => runAction(event.currentTarget, () => rule.fixable ? showPreview(entry, rule.id) : showPrompt(entry, rule.id)))
-  const pts = ['red', 'yellow'].includes(rule.severity) ? el('span', { class: `pts sev ${rule.severity}` }, `−${rule.severity === 'red' ? 3 : 1}`) : null
-  return el('article', { class: 'irow', 'aria-label': `${entry.machine.name} ${rule.title}` }, el('span', { class: `sev ${rule.severity}` }, icon(SEV[rule.severity])),
-    el('div', {}, el('div', { class: 't' }, rule.title, el('span', { class: 'cnt' }, t.count(rule.count, rule.id === 'R17')), pts), el('div', { class: 'd' }, explanation(rule)), el('div', { class: 'w' }, t.checkedBy(entry.machine.name)), evidence), action)
-}
-
-function detailView(group) {
-  root.append(el('nav', { class: 'crumb' }, el('button', { type: 'button', onclick: () => { selected = null; render(); root.querySelector('h1')?.focus() } }, t.app), '/', el('span', {}, group.project.name)))
-  root.append(el('header', { class: 'hero' }, sprite(group.project.name, 48), el('div', {}, el('h1', { tabindex: '-1' }, group.project.name), el('div', { class: 'path px-mono' }, group.project.root), machinePills(group.items)), el('div', { class: 'acts' }, button(loading ? t.computing : t.recompute, refresh, { disabled: loading }))))
-  const b = group.bars
-  const fc = group.items.flatMap((e) => e.report?.capacityForecasts || [])
-  root.append(el('div', { class: 'tiles tiles3' },
-    tile(t.activity7, b.hot.count === null ? '—' : String(b.hot.count), t.taskUnit(b.hot.count), null, '', bar('hot', b.hot.cells, { big: true })),
-    tile(t.health, b.health.complete ? String(b.health.value) : '—', '/ 10', t.healthNote(b.health.red, b.health.yellow, b.health.complete), toneFor('health', b.health.complete ? b.health.value : null), bar('health', b.health.complete ? b.health.value : null, { big: true })),
-    tile(t.capacity, b.capacity.percent === null ? '—' : `${b.capacity.percent}%`, '', fc.length ? t.fullIn(Math.min(...fc.map((f) => f.daysLeft))) : t.capacityNote, toneFor('capacity', b.capacity.cells), bar('capacity', b.capacity.cells, { big: true }))))
-  if (problem) root.append(el('p', { role: 'alert' }, problem))
-  const sev = ['red', 'yellow']
-  for (const [title, severities, hint] of [[t.costing, sev, t.costingHint], [t.canClean, ['clean'], t.noHealthCost]]) {
-    const rows = group.items.flatMap((e) => e.report?.rules.filter((r) => (r.evidenceCount ?? r.count) && severities.includes(r.severity)).map((r) => ruleRow(e, r)) || [])
-    rows.sort((x, y) => (x.querySelector('.sev.red') ? 0 : 1) - (y.querySelector('.sev.red') ? 0 : 1))
-    root.append(el('div', { class: 'sect' }, title, el('small', {}, t.items(rows.length, hint))))
-    root.append(rows.length ? el('div', { class: 'box' }, rows) : el('p', { class: 'note' }, group.bars.health.complete ? t.noHits : t.noHitsPartial))
-  }
-  const pending = group.items.flatMap((e) => e.report?.rules.filter((r) => r.pending).map((r) => `${e.machine.name} · ${r.id}${t.colon}${r.pending}`) || [])
-  if (pending.length) root.append(el('p', { class: 'note', role: 'status' }, pending.join(t.sep)))
-  root.append(el('div', { class: 'sect' }, t.whereSect))
-  const body = el('tbody')
-  for (const entry of group.items) {
-    if (entry.error) { body.append(el('tr', {}, el('td', { colspan: '4' }, `${entry.machine.name}${t.colon}${entry.error}`))); continue }
-    for (const harness of harnesses(entry)) {
-      const cap = (entry.report?.capacities || []).filter((c) => c.harness === (harness === 'Claude' ? 'claude' : 'codex')).toSorted((a, b) => b.ratio - a.ratio)[0]
-      const paths = cap ? cap.harness === 'claude' ? [cap.path] : cap.files : entry.report?.instructions?.filter((p) => harness === 'Codex' ? /AGENTS(?:\.override)?\.md$/.test(p) : /CLAUDE(?:\.local)?\.md$/.test(p)) || []
-      const count = entry.report?.history?.sources?.[harness === 'Claude' ? 'claude-code' : 'codex']
-      body.append(el('tr', {}, el('td', {}, el('span', { class: 'pill' }, icon('monitor'), entry.machine.name, el('span', { class: 'h' }, harness))), el('td', {}, el('span', {}, cap ? cap.harness === 'claude' ? t.claudeCap(cap.chars.toLocaleString(region), cap.lines) : t.codexCap(cap.bytes.toLocaleString(region)) : t.noMemoryIndex), el('div', { class: 'p px-mono' }, paths.join(' · '))), el('td', {}, count === undefined ? t.notYet : count === null ? t.startUnknown : t.per7(count)), el('td', {}, cap ? bar('capacity', Math.min(10, Math.max(cap.ratio > 0 ? 1 : 0, Math.round(cap.ratio * 10)))) : '—')))
+function folders() {
+  const found = new Map()
+  for (const target of targets()) {
+    const reading = data.readings[target.key]
+    if (!reading) continue
+    const rows = Object.values(reading).flatMap((one) => one.rows.map((row) => ({ ...row, script: one.script })))
+    // Where each recorded folder is, when it still exists; a folder that is gone keeps the name its record has.
+    const places = new Map(rows.filter((row) => row.kind === 'folder').map((row) => [slug(row.file), row.file]))
+    for (const row of rows) {
+      const record = row.file.match(/^(.*)\/projects\/([^/]+)\/(?:memory(?:\/MEMORY\.md)?|[^/]+\.jsonl)$/)
+      if (!record) continue
+      const folder = places.get(record[2]) ?? record[2]
+      const key = short(folder)
+      const entry = found.get(key) ?? found.set(key, { key, folder, name: places.has(record[2]) ? key.split('/').filter(Boolean).pop() ?? key : key.replace(/^-(?:home|Users)-[^-]+-/, ''), heat: 0, start: null, memory: [], on: new Map() }).get(key)
+      const here = entry.on.get(target.key) ?? entry.on.set(target.key, { target, at: reading[row.script].foundAt, rows: [] }).get(target.key)
+      here.rows.push({ ...row, account: record[1] })
+      if (row.kind === 'session') entry.heat += 1
+      if (row.kind === 'latest-session' && row.tokens !== null && (!entry.start || row.day > entry.start.day)) entry.start = row
+      if (row.kind === 'memory-index') entry.memory.push(row)
+    }
+    // The rule files a session in that folder starts with: the folder's own and those of the folders above it.
+    for (const entry of found.values()) {
+      const here = entry.on.get(target.key)
+      if (here) here.rules = rows.filter((row) => row.kind === 'global-rule' || (row.kind === 'folder-rule' && `${entry.folder}/`.startsWith(`${dirOf(row.file)}/`)))
     }
   }
-  root.append(el('div', { class: 'box table-scroll' }, el('table', { class: 'mt' }, el('thead', {}, el('tr', {}, t.tableHead.map((name) => el('th', {}, name)))), body)))
-  root.append(el('div', { class: 'sect' }, t.agentSect, el('small', {}, t.agentSectHint)))
-  root.append(el('div', { class: 'box' }, group.items.flatMap((entry) => (entry.report?.agents || []).map((rule) => el('article', { class: 'irow', 'aria-label': rule.title }, el('span', { class: 'sev none' }, icon('sparkles')), el('div', {}, el('div', { class: 't' }, rule.title), el('p', { class: 'd' }, t.agentRow(entry.machine.name))), button(t.copyForAgent, (event) => runAction(event.currentTarget, () => showPrompt(entry, rule.id))))))))
-  root.append(el('p', { class: 'note' }, group.items.map((e) => t.sampleNote(e.machine.name, e.report?.history?.sample ?? 0)).join(' · ')))
+  return [...found.values()].sort((a, b) => b.heat - a.heat || fullness(b) - fullness(a) || a.key.localeCompare(b.key))
+}
+const ratio = (row) => Math.max((row.lines ?? 0) / LIMIT.lines, typeof row.chars === 'number' ? row.chars / LIMIT.chars : 0)
+const fullest = (entry) => entry.memory.reduce((best, row) => !best || ratio(row) > ratio(best) ? row : best, null)
+const fullness = (entry) => { const row = fullest(entry); return row ? ratio(row) : 0 }
+const split = (text) => text.replace(/^(\S+) (.*)$/, '$1 <small>$2</small>')
+const written = (row) => typeof row.chars === 'number' && row.chars / LIMIT.chars >= row.lines / LIMIT.lines ? t.chars(row.chars) : t.lines(row.lines)
+// Ten cells; anything written lights at least one.
+const cells = (value) => value > 0 ? Math.min(10, Math.max(1, Math.round(value * 10))) : 0
+const who = (id) => data.agents.get(id) ?? t.agent
+const waitingItems = (entry) => (data.findings[slug(entry.folder)]?.items ?? []).filter((item) => item.state !== 'fixed' && data.decisions[`${slug(entry.folder)}/${item.id}`] !== 'skip')
+
+function look(entry) {
+  const finding = data.findings[slug(entry.folder)]
+  const waiting = waitingItems(entry)
+  if (waiting.length) return [t.lookFound(waiting[0].title, waiting.length - 1), 'warn']
+  const row = fullest(entry)
+  if (row && ratio(row) >= 0.9) return [typeof row.chars === 'number' && row.chars / LIMIT.chars >= row.lines / LIMIT.lines ? t.lookNear(Math.max(0, LIMIT.chars - row.chars)) : t.lookNearLines(Math.max(0, LIMIT.lines - row.lines)), 'warn']
+  return finding?.status === 'done' ? [t.lookClear, 'quiet'] : [t.lookNever, 'quiet']
+}
+const pill = (name, note, old) => `<span class="pill">${icon('monitor')}${name}<span class="h${old ? ' old' : ''}">${esc(note)}</span></span>`
+const pills = (entry) => [...entry.on.values()].map(({ target, at }) => pill(named(target), at ? ago(at) : '', at && Date.now() - Date.parse(at) > 7 * 86400000)).join('')
+
+/* ── Home ── */
+function home() {
+  const list = folders(), waiting = data.scripts.filter((script) => !enabled(script)).length
+  const pipesButton = `<button type="button" data-do="pipes">${t.pipelines}${waiting ? `<span class="tag wait">${t.waitingCount(waiting)}</span>` : ''}</button>`
+  const here = data.readings.here
+  if (!here) return `<header class="bar"><h1>${t.app}</h1><span class="grow"></span>${pipesButton}</header>
+    <div class="empty"><h3>${t.empty}</h3><p>${t.emptyBody}</p><button type="button" class="primary" data-do="check">${t.check}</button></div>`
+  const checked = Object.values(here).map((reading) => reading.at).sort().pop()
+  const started = list.filter((entry) => entry.start).sort((a, b) => b.start.day.localeCompare(a.start.day))[0]
+  const full = list.filter((entry) => entry.memory.length).sort((a, b) => fullness(b) - fullness(a))[0]
+  const total = list.reduce((sum, entry) => sum + entry.heat, 0), top = Math.max(1, ...list.map((entry) => entry.heat))
+  const shown = state.all ? list : list.slice(0, 8)
+  const row = (entry) => { const [text, tone] = look(entry), memory = fullest(entry)
+    return `<button type="button" class="prow" data-folder="${esc(entry.key)}">
+      <span class="who">${sprite(entry.name).outerHTML}<div><div class="name">${esc(entry.name)}</div><div class="path">${esc(entry.key)}</div></div></span>
+      <span class="todo"><div class="txt ${tone}">${esc(text)}</div><div class="pills">${pills(entry)}</div></span>
+      <span class="metric"><b>${t.heat(entry.heat)}</b>${bar('hot', Math.ceil(entry.heat / top * 10)).outerHTML}</span>
+      <span class="metric">${entry.start ? `<b>${k(entry.start.tokens)}</b><span>${t.startOf(dayWord(entry.start.day))}</span>` : ''}</span>
+      <span class="metric ${memory && ratio(memory) >= 0.7 ? 'yellow' : ''}"><b>${memory ? written(memory) : t.noMemory}</b>${memory ? bar('capacity', cells(ratio(memory))).outerHTML : ''}</span></button>` }
+  return `<header class="bar"><h1>${t.app}</h1><span class="sub">${t.summary(list.length, Object.values(data.readings).filter((readings) => Object.values(readings).some((reading) => reading.foundAt)).length, ago(checked))}</span><span class="grow"></span>
+      ${pipesButton}<button type="button" class="primary" data-do="check" ${state.busy.size ? 'disabled' : ''}>${t.recheck}</button></header>
+    ${running()}
+    <div class="tiles">
+      <div class="tile"><div class="k">${t.tileStart}</div><div class="v">${started ? k(started.start.tokens) : '—'}</div><div class="n">${started ? t.tileStartNote(esc(started.name), dayWord(started.start.day)) : t.tileStartNone}</div></div>
+      <div class="tile"><div class="k">${t.tileMemory}</div><div class="v ${full && fullness(full) >= 0.7 ? 'yellow' : ''}">${full ? split(written(fullest(full))) : '—'}</div><div class="n">${full ? t.tileMemoryNote(esc(full.name)) : t.tileMemoryNone}</div>${full ? bar('capacity', cells(fullness(full))).outerHTML : ''}</div>
+      <div class="tile"><div class="k">${t.tileHeat}</div><div class="v">${total} <small>${t.times}</small></div><div class="n">${t.tileHeatNote(list.filter((entry) => entry.heat).length)}</div></div>
+    </div>
+    <div class="sect">${t.folders} <small>${t.byHeat}</small></div>
+    <div class="plist"><div class="phead"><span>${t.colFolder}</span><span>${t.colLook}</span><span>${t.colHeat}</span><span>${t.colStart}</span><span>${t.colMemory}</span></div>${shown.map(row).join('')}</div>
+    ${list.length > shown.length ? `<p class="muted">${t.more(list.length - shown.length)} <button type="button" class="link" data-do="all">${t.showAll}</button></p>` : ''}`
+}
+/** Which machines are still running which script, while any is. */
+function running() {
+  if (!state.busy.size) return ''
+  const rows = targets().filter((target) => [...state.busy.keys()].some((key) => key.startsWith(`${target.key}/`)))
+    .map((target) => `<li class="now"><span class="dot"><span class="spin"></span></span>${named(target)}<small>${data.scripts.filter((script) => state.busy.has(`${target.key}/${script.id}`)).map((script) => esc(script.name)).join(' · ')}</small></li>`)
+  return `<div class="card run"><ol>${rows.join('')}</ol><div class="foot"><span class="grow">${t.runNote}</span></div></div>`
 }
 
-function render() {
-  root.replaceChildren()
-  const globals = entries.filter((entry) => entry.project.global)
-  const group = selected === '@global' && globals.length ? combine('@global', globals) : groups().find((p) => p.key === selected)
-  if (group?.project && group.bars) detailView(group)
-  else listView()
+/* ── A folder ── */
+function folder() {
+  const entry = folders().find((one) => one.key === state.folder)
+  if (!entry) { state.view = 'home'; return home() }
+  const memory = fullest(entry), others = entry.memory.filter((row) => row !== memory)
+  return `<nav class="crumb"><button type="button" class="link" data-do="home">${t.back}</button><span>/</span><span>${esc(entry.name)}</span></nav>
+    <div class="hero">${sprite(entry.name, 48).outerHTML}<div><h1>${esc(entry.name)}</h1><div class="path">${esc(entry.key)}</div><div class="pills">${pills(entry)}</div></div></div>
+    <div class="tiles">
+      <div class="tile"><div class="k">${t.heatTile}</div><div class="v">${entry.heat} <small>${t.tasks}</small></div>${bar('hot', Math.min(10, entry.heat), { big: true }).outerHTML}</div>
+      <div class="tile"><div class="k">${t.tileStart}</div><div class="v">${entry.start ? k(entry.start.tokens) : '—'}</div><div class="n">${entry.start ? t.startOf(dayWord(entry.start.day)) : t.tileStartNone}</div></div>
+      <div class="tile"><div class="k">${t.memoryTile}</div><div class="v ${memory && ratio(memory) >= 0.7 ? 'yellow' : ''}">${memory ? split(written(memory)) : '—'}</div><div class="n">${memory ? `${others.length ? t.memoryTwo(written(others[0])) : ''}${t.memoryNote}` : t.tileMemoryNone}</div>${memory ? bar('capacity', cells(ratio(memory)), { big: true }).outerHTML : ''}</div>
+    </div>
+    ${deep(entry)}
+    <details class="fold"><summary>${t.files} <small>${t.filesNote}</small></summary>${loads(entry)}</details>`
 }
-async function reloadEntry(entry) {
-  entry.request ||= settle(entry.machine, 'diagnose', { project: entry.project.global ? '@global' : entry.project.root }, t.readingProject(entry.project.name))
-  try { entry.report = await entry.request; entry.error = null } finally { entry.request = null }
-}
-async function openGroup(group) {
-  selected = group.key; render(); root.querySelector('h1')?.focus()
-  for (const entry of group.items.filter((e) => !e.report)) {
-    try { await reloadEntry(entry) } catch (e) { entry.error = e.message || String(e); problem = entry.error }
-    render()
+
+/** What only reading can find: asked of an agent, and shown from what it saved. Nothing here is counted by the page. */
+function deep(entry) {
+  const key = slug(entry.folder), finding = data.findings[key]
+  const head = (note) => `<div class="sect">${t.deep} <small>${esc(note)}</small></div>`
+  if (finding?.status === 'checking') return `${head(t.checking)}<div class="card run"><div class="who"><span class="spin"></span><strong>${esc(t.checkingBy(who(finding.by)))}</strong><small>${ago(finding.at)}</small></div>
+    <ol><li class="now"><span class="dot"><span class="spin"></span></span>${esc(finding.step ?? '')}</li></ol><div class="foot"><span class="grow">${t.checkingNote}</span></div></div>`
+  if (finding?.status === 'done') {
+    const item = (one) => { const decided = one.state === 'fixed' ? 'fixed' : data.decisions[`${key}/${one.id}`]
+      const acts = decided === 'fixed' ? `<span class="res ok">${icon('check')}${esc(t.fixed(one.snapshot ?? 'snapshots/'))}</span>`
+        : decided === 'asked' ? `<span class="res"><span class="spin"></span> ${t.asked}</span>`
+        : decided === 'skip' ? `<span class="res">${t.skipped}</span><button type="button" class="link" data-decide="" data-item="${esc(one.id)}">${t.undo}</button>`
+        : `<button type="button" data-decide="skip" data-item="${esc(one.id)}">${t.skip}</button><button type="button" class="primary" data-decide="asked" data-item="${esc(one.id)}">${t.fixIt}</button>`
+      return `<li class="${decided === 'skip' ? 'skip' : ''}"><h4>${esc(one.title)}</h4>
+        <div class="srcs">${one.sources.map((source) => `<div><span class="path">${esc(short(source.file))}${source.when ? `（${esc(source.when)}）` : ''}</span><blockquote>${esc(source.quote)}</blockquote></div>`).join('')}</div>
+        <dl><dt>${t.why}</dt><dd>${esc(one.why)}</dd><dt>${t.fix}</dt><dd>${esc(one.fix)}</dd></dl><div class="acts"><span class="grow"></span>${acts}</div></li>` }
+    return head(t.checkedBy(who(finding.by), ago(finding.at), typeof finding.read === 'number' ? finding.read : 0, finding.tokens ? k(finding.tokens) : '')) + Object.entries(t.kinds).map(([kind, name]) => {
+      const items = (finding.items ?? []).filter((one) => one.kind === kind)
+      return `<div class="box deep"><div class="khead"><strong>${name}</strong><span>${items.length ? t.places(items.length) : t.none}</span></div>${items.length ? `<ul class="reads">${items.map(item).join('')}</ul>` : ''}</div>` }).join('')
+      + `<div class="foot" style="border:0"><span class="grow">${t.fixNote}</span><button type="button" data-do="ask">${t.again}</button></div>`
   }
+  const folderRows = [...entry.on.values()].flatMap((here) => here.rows.filter((row) => row.kind === 'memory-folder'))
+  const files = folderRows.reduce((sum, row) => sum + (row.lines ?? 0), 0), bytes = folderRows.reduce((sum, row) => sum + row.bytes, 0)
+  // Roughly: a token for every 3.6 bytes of the memory, and what a session there starts with.
+  const tokens = Math.round((bytes / 3.6 + (entry.start?.tokens ?? 0)) / 1000) * 1000
+  return `${head(finding?.status === 'failed' ? `${t.failed}：${finding.note ?? ''}` : t.never)}<div class="box deep"><div class="ask"><div><strong>${t.askTitle}</strong><p>${t.askBody}</p>${files ? `<p class="cost">${t.cost(k(tokens), files, size(bytes))}</p>` : ''}</div>
+      <button type="button" class="primary" data-do="ask">${t.askButton}</button></div>
+    <ul class="kinds">${Object.values(t.kinds).map((name) => `<li><span>${name}</span><span class="muted">${t.never}</span></li>`).join('')}</ul></div>`
 }
-async function refresh() {
-  if (loading) return
-  const inTurn = turns.start()
-  let done = false
-  // Keep the last results on screen; each machine's part is replaced in place as it is recalculated.
-  loading = true; problem = ''; render()
-  try {
-    // The host owns device discovery. No App network client or second device directory.
-    const report = await g.listAgents({ report: true })
-    if (!Array.isArray(report.devices)) throw new Error(t.noDevices)
-    const previous = new Map(machines.map((m) => [m.id, m]))
-    machines = report.devices.map((device) => Object.assign(previous.get(device.deviceId) || {}, { id: device.deviceId, name: device.label, online: device.online, thisMachine: device.thisMachine, checkedAt: device.checkedAt, error: null }))
-    entries = entries.filter((e) => machines.includes(e.machine))
-    render()
-    await Promise.all(machines.map(refreshMachine))
-    done = true
-  } catch (e) { problem = e.message || String(e) }
-  finally { loading = false }
-  // The language changed while this ran: its results are in more than one language, so drop them and calculate again.
-  const after = afterRun(inTurn(), done, entries)
-  entries = after.entries
-  if (after.save) saveSnapshot()
-  render()
-  if (after.again) await refresh()
-}
-async function refreshMachine(machine) {
-  if (!machine.online && !machine.thisMachine) { machine.error = t.offline; render(); return }
-  try {
-    const found = await settle(machine, 'discover', {}, t.updatingIndex)
-    machine.name ||= found.machine.name
-    machine.unmapped = found.unmappedMemories.length
-    const old = new Map(entries.filter((e) => e.machine === machine).map((e) => [e.project.key, e]))
-    const fresh = [...found.projects, { key: 'global', name: t.globalName, root: t.shared, global: true }]
-      .map((project) => ({ machine, project, report: old.get(project.key)?.report || null, activity: old.get(project.key)?.activity || null }))
-    entries = [...entries.filter((e) => e.machine !== machine), ...fresh]
-    render()
-    const activity = await settle(machine, 'activity', {}, t.readingStarts)
-    const byKey = new Map(activity.projects.map((row) => [row.key, row]))
-    for (const entry of fresh) entry.activity = entry.project.global ? activity.unassigned || null : byKey.get(entry.project.key)
-    if (!activity.complete) machine.error = activity.reason || t.indexIncomplete
-    render()
-    const wanted = new Set(mainGroups().map((group) => group.key))
-    if (selected) wanted.add(selected)
-    const queue = fresh.filter((entry) => entry.project.global || wanted.has(groupKey(entry)))
-      .toSorted((a, b) => Number((b.project.global ? '@global' : groupKey(b)) === selected) - Number((a.project.global ? '@global' : groupKey(a)) === selected))
-    for (const entry of queue) {
-      try { await reloadEntry(entry) } catch (e) { entry.error = e.message || String(e); machine.error = `${entry.project.name}${t.colon}${entry.error}` }
-      render()
+
+/** Every file a session in this folder reads at the start, by machine and account: how much it holds, how much of it is read. */
+function loads(entry) {
+  const part = (name, where, amount, limit, state) => `<li><div class="what"><b>${esc(name)}</b><span class="p">${esc(where)}</span></div><div class="size">${amount}</div><div class="cap2">${limit}${state ? `<span class="${state[1]}">${state[0]}</span>` : ''}</div></li>`
+  const amount = (row) => [size(row.bytes), row.lines === null ? '' : t.linesOf(row.lines), row.chars === '?' ? t.charsUnknown : row.chars === null ? '' : t.charsOf(row.chars)].filter(Boolean).join(' · ')
+  const groups = []
+  for (const { target, at, rows, rules = [] } of entry.on.values()) {
+    for (const account of new Set(rows.map((row) => row.account))) {
+      const mine = rows.filter((row) => row.account === account)
+      const read = [...rules.filter((row) => row.script === 'claude-code' && (row.kind !== 'global-rule' || row.file.startsWith(`${account}/`))), ...mine.filter((row) => row.kind === 'memory-index')]
+      const list = read.map((row) => part(t.kind[row.kind] ?? row.kind, short(row.file), amount(row), row.kind === 'memory-index' ? t.limitIndex : t.limitNone, row.kind === 'memory-index' ? (ratio(row) > 1 ? [t.cut, 'near'] : [t.fits, 'fine']) : null))
+      for (const row of mine.filter((one) => one.kind === 'memory-folder')) list.push(part(t.kind['memory-folder'], short(row.file), `${t.filesCount(row.lines)} · ${size(row.bytes)}`, t.limitLater))
+      groups.push([`${target.name} · Claude Code · ${short(account)}`, at, list, read.reduce((sum, row) => sum + row.bytes, 0)])
     }
-  } catch (e) { machine.error = e.message || String(e); machine.progress = null; render() }
-}
-g.onContextChanged(async () => {
-  const previous = ctx
-  ctx = await g.getContext()
-  const next = langOf(ctx.locale)
-  if (next !== lang) {
-    // The program's words (rule titles, reasons, errors) are inside the results: show this language's saved
-    // results, or calculate them. A running calculation recalculates itself when it ends (see refresh).
-    speak(next)
-    if (dialog.open) dialog.close()
-    if (loading) { render(); return }
-    machines = []; entries = []; lastAt = null; problem = ''
-    if (loadSnapshot()) render()
-    else await refresh()
-    return
+    const codex = rules.filter((row) => row.script === 'codex')
+    if (codex.length) { const folderBytes = codex.filter((row) => row.kind === 'folder-rule').reduce((sum, row) => sum + row.bytes, 0)
+      groups.push([`${target.name} · Codex`, at, codex.map((row) => part(t.kind[row.kind], short(row.file), amount(row), row.kind === 'folder-rule' ? t.limitCodex : t.limitNone, row.kind === 'folder-rule' ? (folderBytes > LIMIT.codex ? [t.cut, 'near'] : [t.fits, 'fine']) : null)), codex.reduce((sum, row) => sum + row.bytes, 0)]) }
   }
-  // Coming back to the tab shows what is already here; recalculating is the person's 「重新计算」.
-  if (previous.workspace?.deviceId !== ctx.workspace?.deviceId) render()
+  return groups.map(([title, at, list, total]) => `<div class="box load"><div class="lhead">${esc(title)}<span class="grow"></span><span>${at ? ago(at) : ''}</span></div><ul>${list.join('')}<li class="sum"><div class="what"><b>${t.total}</b></div><div class="size">${size(total)}</div><div class="cap2"></div></li></ul></div>`).join('')
+}
+
+/* ── Pipelines: pick a machine; one finder script per kind of agent, its text in view ── */
+function pipes() {
+  const target = targetOf(state.target), readings = data.readings[target.key] ?? {}
+  const waiting = data.scripts.filter((script) => !enabled(script))
+  const item = (one) => `<button type="button" role="menuitem" data-target="${esc(one.key)}">${icon('monitor')}${esc(one.name)}${one.online ? '' : `<small>${t.offline}</small>`}${one.key === target.key ? `<small>${icon('check')}</small>` : ''}</button>`
+  const all = targets()
+  const menu = !state.menu ? '' : `<div class="menu" role="menu"><h6>${t.devices}</h6>${all.filter((one) => !one.ssh).map(item).join('')}<h6>${t.sshNames}</h6>${all.filter((one) => one.ssh).map(item).join('')}
+    <form data-form="name"><input name="name" placeholder="${t.addName}" aria-label="${t.nameAsk}" autocomplete="off" spellcheck="false"><button type="submit">${t.add}</button></form></div>`
+  const kinds = (rows) => Object.entries(rows.reduce((count, row) => ({ ...count, [row.kind]: (count[row.kind] ?? 0) + 1 }), {})).map(([kind, count]) => `${t.kind[kind] ?? esc(kind)} ${count}`).join(' · ')
+  const table = (rows) => { const shown = rows.filter((row) => !row.kind.includes('session') && row.kind !== 'folder'), rest = rows.filter((row) => row.kind.includes('session')).length
+    return `<ul class="found">${shown.map((row) => `<li><span class="k">${t.kind[row.kind] ?? esc(row.kind)}</span><span class="p">${esc(short(row.file))}</span><span class="n">${row.kind === 'memory-folder' ? `${t.filesCount(row.lines)} · ${size(row.bytes)}` : [size(row.bytes), row.lines === null ? '' : t.linesOf(row.lines), row.chars === '?' ? t.charsUnknown : row.chars === null ? '' : t.charsOf(row.chars)].filter(Boolean).join(' · ')}</span><span class="d">${esc(row.day)}</span></li>`).join('')}${rest ? `<li class="rest">${t.restSessions(rest)}</li>` : ''}</ul>` }
+  const narrow = matchMedia('(max-width: 720px)').matches
+  const card = (script) => {
+    const reading = readings[script.id], busy = state.busy.has(`${target.key}/${script.id}`), fresh = !runnable(script), shownText = fresh || enabled(script) ? script.script : scriptEnabled(script)
+    const by = script.by !== undefined ? t.writtenBy(who(script.by), script.at ? ago(script.at) : '') : t.bundled
+    const meta = busy ? `<span class="busy"><span class="spin"></span>${t.runningNow}</span>` : fresh ? `<span class="muted">${esc(by)} · ${t.neverRan}</span>`
+      : reading?.foundAt ? `<b>${t.found(reading.rows.length, reading.ms === undefined ? '' : `${(reading.ms / 1000).toFixed(2)} s`)}</b><span class="muted">${reading.rows.length ? ` · ${kinds(reading.rows)}` : ''} · ${ago(reading.foundAt)}</span>` : `<span class="muted">${esc(by)} · ${t.neverRan}</span>`
+    const acts = fresh ? `${script.by !== undefined ? `<button type="button" data-drop="${esc(script.id)}">${t.drop}</button>` : ''}<button type="button" class="primary" data-enable="${esc(script.id)}">${t.enable}</button>`
+      : `<button type="button" data-run="${esc(script.id)}" ${busy || !target.online ? 'disabled' : ''}>${t.rerun}</button>`
+    return `<li class="pipe"><div class="top"><div><div class="t">${esc(script.name)}${fresh ? `<span class="tag wait">${t.waiting}</span>` : ''}</div><div class="d">${meta}</div></div><div class="a">${acts}</div></div>
+      ${reading?.problem ? `<div class="note bad" role="alert"><span>${reading.unreachable ? `<strong>${esc(t.unreachable(target.name))}</strong>` : ''}${esc(reading.problem)}${reading.foundAt ? `<br>${t.lastTime(ago(reading.foundAt))}` : ''}</span></div>` : ''}
+      <details class="src"${narrow ? '' : ' open'}><summary>${t.script} <small>${t.scriptLines(shownText.trim().split('\n').length)}</small></summary><pre class="code">${esc(shownText)}</pre></details>
+      ${!fresh && !enabled(script) ? `<div class="note wait"><span><strong>${t.changed}</strong>${esc(t.changedNote(by))}</span><button type="button" data-enable="${esc(script.id)}">${t.seeChange}</button></div><details class="src"><summary>${t.script} <small>${t.scriptLines(script.script.trim().split('\n').length)}</small></summary><pre class="code">${esc(script.script)}</pre></details>` : ''}
+      ${reading?.rows.length ? `<details${narrow ? '' : ' open'}><summary>${t.foundFiles} <small>${t.countOf(reading.rows.length)}</small></summary>${table(reading.rows)}</details>` : ''}</li>` }
+  return `<nav class="crumb"><button type="button" class="link" data-do="home">${t.back}</button><span>/</span><span>${t.pipelines}</span></nav>
+    <header class="bar" style="margin-top:0"><button type="button" id="picker" aria-haspopup="menu" aria-expanded="${state.menu}">${icon('monitor')} ${named(target)}${target.online ? '' : ` <span class="muted">${t.offline}</span>`} ${icon('chevron-down')}</button>${menu}
+      <span class="sub">${t.target}</span><span class="grow"></span>${waiting.length ? `<button type="button" class="primary" data-do="enable-all">${t.enableAll(waiting.length)}</button>` : ''}
+      <button type="button" data-do="new"><span class="long">${t.newScript}</span><span class="short">${t.newScriptShort}</span></button></header>
+    ${waiting.length ? `<div class="note wait"><span>${t.whyEnable}</span></div>` : ''}
+    <div class="box"><ul class="pipes">${data.scripts.map(card).join('')}</ul></div>
+    <details class="fold"><summary>${t.statsTitle} <small>${t.statsNote}</small></summary><pre class="code">${esc(data.stats)}</pre></details>
+    <p class="muted" style="margin-top:12px;font-size:var(--em-font-caption)">${t.pipeNote}</p>`
+}
+
+function draw() {
+  root.innerHTML = `${state.error ? `<div class="note bad" role="alert"><span>${esc(state.error)}</span></div>` : ''}${{ home, folder, pipes }[state.view]()}`
+}
+
+/* ── What the person does ── */
+// Words for an agent go through the host's own sheet: one of the person's agents, or a new one. A new one joins no
+// chat: what it reads is on the computer, not in a group's folder.
+const hand = (words) => g.dispatch(words, { offer: ['my-agent', 'new-agent'], spawn: { chat: 'not_in_any_chat' } })
+const act = {
+  home: () => { state.view = 'home' }, pipes: () => { state.view = 'pipes' }, all: () => { state.all = true },
+  check: () => data.scripts.some(runnable) ? void checkAgain() : (state.view = 'pipes', void enable(data.scripts.filter((script) => script.by === undefined))),
+  'enable-all': () => void enable(data.scripts.filter((script) => !enabled(script))),
+  new: () => hand(t.newWords),
+  ask: () => hand(t.checkWords(folders().find((entry) => entry.key === state.folder).folder)),
+}
+root.addEventListener('click', async (event) => {
+  const hit = (name) => event.target.closest(`[data-${name}]`)?.dataset[name]
+  state.error = ''
+  try {
+    if (event.target.closest('#picker')) state.menu = !state.menu
+    else if (event.target.closest('.menu form')) return
+    else if (hit('target')) Object.assign(state, { target: hit('target'), menu: false })
+    else if (hit('folder')) Object.assign(state, { view: 'folder', folder: hit('folder') })
+    else if (hit('enable')) return void await enable([data.scripts.find((script) => script.id === hit('enable'))])
+    else if (hit('run')) { const script = data.scripts.find((one) => one.id === hit('run')); return void await run(targetOf(state.target), { ...script, script: scriptEnabled(script) }) }
+    else if (hit('drop')) { data.scripts = data.scripts.filter((script) => script.id !== hit('drop')); await writeJson(`scripts/${hit('drop')}.json`, null); await loadScripts() }
+    else if (event.target.closest('[data-decide]')) {
+      const entry = folders().find((one) => one.key === state.folder), key = `${slug(entry.folder)}/${hit('item')}`, decision = event.target.closest('[data-decide]').dataset.decide
+      const item = data.findings[slug(entry.folder)].items.find((one) => one.id === hit('item'))
+      if (decision === 'asked' && (await hand(t.fixWords(entry.folder, item.title, item.fix))).cancelled) return
+      if (decision) data.decisions[key] = decision; else delete data.decisions[key]
+      await writeJson('decisions.json', data.decisions)
+    } else if (hit('do')) await act[hit('do')]()
+    else if (state.menu) state.menu = false
+    else return
+  } catch (error) { state.error = t.error(error.message) }
+  draw()
 })
-if (loadSnapshot()) render()
-else await refresh()
+root.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  const name = new FormData(event.target).get('name').trim()
+  if (!name) return
+  if (!data.names.includes(name)) { data.names.push(name); await writeJson('ssh-names.json', data.names) }
+  Object.assign(state, { target: `ssh-${slug(name)}`, menu: false })
+  draw()
+})
+// An agent saved a script or what it found: show it.
+g.onProgramNotification?.(async () => { await load(); draw() })
+g.onContextChanged?.((next) => { ctx = next; t = wordsFor(langOf(ctx.locale)); document.title = t.app; draw() })
+
+await load()
+draw()
