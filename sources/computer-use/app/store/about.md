@@ -1,6 +1,6 @@
 Lets agents work web pages and the desktop apps on the computer running their task, and shows you what they do. It replaces Browser Use: web pages open in Gugu’s own browser tabs, signed in with the task’s profile, and this App works the computer’s own software.
 
-**Standalone browser engine**: Gugu’s browser settings can switch web pages to a separately installed Chrome for Testing build. This App downloads it, checks its pinned sha256 before unpacking, and keeps it in Gugu’s data folder; an engine downloaded earlier keeps working.
+**Standalone browser engine**: this App carries the installer for Gugu’s standalone browser engine, a pinned Chrome for Testing build. It downloads the engine, checks its pinned sha256 before unpacking, and keeps it in Gugu’s data folder; an engine downloaded earlier stays installed. Web pages still open in Gugu’s built-in browser for now.
 
 **The Computer tab**: one per task. On the first successful use, the tab appears beside the task’s conversation without taking you away from the tab you are reading. It shows the real window, the agent’s actually sampled cursor and its recent steps. Each task sees only its own picture. You can click the picture, enter or paste text, and pause or continue the target app.
 
