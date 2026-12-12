@@ -1,1 +1,1 @@
-Agents can follow a page a website opens in a new tab, such as a sign-in popup: they find the tab with Gugu's own tab list and act on it with `tab_id`. Needs Gugu with App interface 79; nothing else changes.
+Gugu can install a separate Chrome for its browser through this App; nothing changes for agents.

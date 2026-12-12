@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.5
+
+- `program/lib/install-browser.mjs`: the installer Gugu runs to set up its standalone browser engine (`info`, `install --dir`, `remove --dir`; one JSON object per stdout line). It installs the Chrome for Testing build of the bundled playwright-core through Playwright's own download child, from the npmmirror copy first and Playwright's address second, and keeps it only if the archive matches the sha256 and size pinned from the official download. Agents' tools are unchanged; the program and the installer share one bundled chunk.
+
 ## 0.4.4
 
 - Every tool takes an optional `tab_id`: a browser tab of this task as `session_list_tabs` lists it. Browser Use hands its current page back (it stays open) and borrows that tab through `gugu.pages.acquire({ tab })` (App interface 79). This is how an agent follows a page a site opened in a new tab. On an older Gugu a `tab_id` is refused with a reason; without one nothing changes.
