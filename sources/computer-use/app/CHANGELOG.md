@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1
+
+- New store pictures: whole-window captures of an agent reading a Chinese web page and of an agent using the Calculator in the Computer tab, and a new cover.
+- 商店图片重拍：整窗截图分别展示智能体读中文网页、在「电脑」标签里用计算器，并换了新封面。
+
 ## 0.6.0
 
 - Browser Use is merged into Computer Use. The standalone browser engine's installer source moved here unchanged; it now ships as one self-contained file (`program/lib/install-browser.mjs`) that pins the same Chrome build.

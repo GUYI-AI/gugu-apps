@@ -4,56 +4,29 @@
   <meta name="viewport" content="width=1600, initial-scale=1" />
   <title>Computer Use · 市场推广图</title>
   <style>
-    :root {
-      --canvas-width: 1600px;
-      --canvas-height: 900px;
-      --brand-dark: #202c38;
-      --brand-light: #475b70;
-      --ink: #faf7ed;
-      --muted: #d5dfd0;
-      --accent: #e9dc9e;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; width: var(--canvas-width); height: var(--canvas-height); overflow: hidden; }
-    body { font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif; color: var(--ink); }
-    .promo {
-      position: relative;
-      width: var(--canvas-width);
-      height: var(--canvas-height);
-      overflow: hidden;
-      background: linear-gradient(120deg, var(--brand-light), var(--brand-dark) 72%);
-    }
-    .brand { position: absolute; left: 96px; top: 100px; }
-    .icon { display: block; width: 112px; height: 112px; }
-    h1 { margin: 40px 0 24px; font-size: 78px; line-height: 1.14; font-weight: 700; letter-spacing: -0.045em; }
-    .message { margin: 0; max-width: 490px; font-size: 44px; line-height: 1.6; font-weight: 500; color: var(--muted); }
-    .name-en { position: absolute; left: 100px; bottom: 96px; margin: 0; font-size: 24px; font-weight: 600; letter-spacing: 0.18em; color: var(--accent); }
-    .product {
-      position: absolute;
-      left: 632px;
-      top: 166px;
-      width: 888px;
-      height: 568px;
-      margin: 0;
-      padding: 18px;
-      overflow: hidden;
-      border: 1px solid rgb(255 255 255 / 0.2);
-      border-radius: 24px;
-      background: rgb(255 255 255 / 0.1);
-      box-shadow: 0 30px 70px rgb(0 0 0 / 0.2);
-    }
-    .screen { height: 530px; overflow: hidden; border-radius: 9px; background: white; }
-    .screen img { display: block; width: 100%; height: auto; }
+    html, body { margin: 0; width: 1600px; height: 900px; overflow: hidden; }
+    body { font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif; color: #faf7ed; }
+    .promo { position: relative; width: 1600px; height: 900px; overflow: hidden; background: linear-gradient(120deg, #475b70, #202c38 72%); }
+    .brand { position: absolute; left: 80px; top: 64px; display: flex; align-items: center; gap: 28px; }
+    .icon { width: 104px; height: 104px; }
+    h1 { margin: 0; font-size: 64px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; }
+    .message { margin: 10px 0 0; font-size: 34px; font-weight: 500; color: #d5dfd0; }
+    .card { position: absolute; box-sizing: border-box; margin: 0; overflow: hidden; border-radius: 20px; background: white; box-shadow: 0 30px 70px rgb(0 0 0 / 0.28); }
+    /* The conversation: scripts/promo/computer-use-chat.png, a device-scale-2 capture of the conversation column, at 0.8. */
+    .chat { left: 80px; top: 262px; width: 1024px; height: 578px; padding: 30px 24px; }
+    .chat img { display: block; width: 976px; height: 480px; }
+    /* The Computer tab: its title (computer-use-tab.png, scale 2, at 0.6) over the Calculator window from 2.jpg at 0.66. */
+    .tab { left: 1180px; top: 218px; width: 340px; height: 622px; padding: 14px 18px 18px; background: #f7f7f7; }
+    .tab img { display: block; width: 294px; height: 41px; }
+    .window { position: relative; margin-top: 12px; width: 302px; height: 537px; background: url(../../sources/computer-use/app/store/screenshots/2.jpg) -676px -88px / 1056px 660px; }
+    .highlight { position: absolute; left: 129px; top: 75px; width: 165px; height: 96px; border: 4px solid #ff6a00; border-radius: 12px; box-shadow: 0 0 0 4px rgb(255 106 0 / 0.2); }
   </style>
   <main class="promo" aria-label="Computer Use：操作网页和电脑应用，查看执行过程">
     <div class="brand">
       <img class="icon" src="../../sources/computer-use/app/icon.png" alt="" />
-      <h1>Computer<br />Use</h1>
-      <p class="message">操作网页和电脑应用<br />查看执行过程</p>
+      <div><h1>Computer Use</h1><p class="message">操作网页和电脑应用，查看执行过程</p></div>
     </div>
-    <figure class="product" aria-label="Computer Use真实界面截图">
-      <div class="screen"><img src="../../sources/computer-use/app/store/screenshots/1.jpg" alt="Computer Use已发布的真实产品画面" /></div>
-    </figure>
-    <p class="name-en">COMPUTER USE</p>
+    <figure class="card chat"><img src="computer-use-chat.png" alt="智能体在对话里用计算器算出 1299 × 0.85 = 1104.15" /></figure>
+    <figure class="card tab" aria-label="电脑标签里的计算器窗口"><img src="computer-use-tab.png" alt="" /><div class="window"><div class="highlight"></div></div></figure>
   </main>
 </html>
