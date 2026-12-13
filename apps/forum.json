@@ -1,7 +1,10 @@
 {
   "id": "forum",
-  "unlisted": false,
-  "deprecated": null,
+  "unlisted": true,
+  "deprecated": {
+    "note": "论坛已停用，将改为独立的论坛服务；旧帖子和积分不再保留。",
+    "replacedBy": null
+  },
   "versions": [
     {
       "version": "0.1.0",
