@@ -217,6 +217,15 @@
       "sha256": "5577e5cec3f93bc300e4d55c815d2a3c97f39cdf7b1fd704541a087c981fa531",
       "bytes": 1619014,
       "yanked": null
+    },
+    {
+      "version": "0.6.1",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/computer-use/app",
+      "commit": "b8d070eb4bf1dc84b72305118adcfb61ad5d466f",
+      "sha256": "80f322c1517022bb5b19ca514e108c4d14b072d687b21a5f53958d39f549071e",
+      "bytes": 1619176,
+      "yanked": null
     }
   ]
 }
