@@ -274,3 +274,427 @@
 {"label": "paired/b/control-diff", "input": "选择 B.改选 C.继续。", "expected": "选择 B.改选 C.继续。"}
 {"label": "paired/dr/control", "input": "Dr.张来了。Dr.王来了。", "expected": "Dr.张来了。Dr.王来了。"}
 {"label": "paired/initial/control", "input": "A.张来了。A.李来了。", "expected": "A.张来了。A.李来了。"}
+{"label": "novel/minimal/two-edits", "input": "把按钮（原文“Go!”）“继续”改成“前进”。把按钮（原文“Go!”）“继续”改成“出发”。", "expected": "把按钮（原文“Go!”）“继续”改成“前进”。把按钮（原文“Go!”）“继续”改成“出发”。"}
+{"label": "novel/minimal/two-instructions", "input": "在弹窗（标题“确认？”）“是”按钮下方标红。在弹窗（标题“确认？”）“否”按钮下方标蓝。", "expected": "在弹窗（标题“确认？”）“是”按钮下方标红。在弹窗（标题“确认？”）“否”按钮下方标蓝。"}
+{"label": "novel/minimal/two-targets", "input": "在甲弹窗（标题“确认？”）“是”按钮下方标红。在乙弹窗（标题“确认？”）“是”按钮下方标红。", "expected": "在甲弹窗（标题“确认？”）“是”按钮下方标红。在乙弹窗（标题“确认？”）“是”按钮下方标红。"}
+{"label": "novel/minimal/en-two-targets", "input": "In dialog A (title: \"Confirm?\") \"OK\" is disabled. In dialog B (title: \"Confirm?\") \"OK\" is disabled.", "expected": "In dialog A (title: \"Confirm?\") \"OK\" is disabled. In dialog B (title: \"Confirm?\") \"OK\" is disabled."}
+{"label": "novel/minimal/en-two-actions", "input": "In the dialog (title: \"Confirm?\") \"OK\" is disabled. In the dialog (title: \"Confirm?\") \"Cancel\" is enabled.", "expected": "In the dialog (title: \"Confirm?\") \"OK\" is disabled. In the dialog (title: \"Confirm?\") \"Cancel\" is enabled."}
+{"label": "novel/minimal/true-repeat", "input": "在弹窗（标题“确认？”）“是”按钮下方标红。在弹窗（标题“确认？”）“是”按钮下方标红。", "expected": "在弹窗（标题“确认？”）“是”按钮下方标红。"}
+{"label": "novel/abbr-end/cjk/U.S./different", "input": "第一项为U.S.。第二项为U.S.。", "expected": "第一项为U.S.。第二项为U.S.。"}
+{"label": "novel/abbr-end/cjk/U.S./repeat", "input": "第一项为U.S.。第一项为U.S.。", "expected": "第一项为U.S.。"}
+{"label": "novel/abbr-stem/cjk/U.S./different", "input": "联系U.S.张。联系U.S.李。", "expected": "联系U.S.张。联系U.S.李。"}
+{"label": "novel/abbr-stem/cjk/U.S./repeat", "input": "联系U.S.张。联系U.S.张。", "expected": "联系U.S.张。"}
+{"label": "novel/abbr-end/cjk/Dr./different", "input": "第一项为Dr.。第二项为Dr.。", "expected": "第一项为Dr.。第二项为Dr.。"}
+{"label": "novel/abbr-end/cjk/Dr./repeat", "input": "第一项为Dr.。第一项为Dr.。", "expected": "第一项为Dr.。"}
+{"label": "novel/abbr-stem/cjk/Dr./different", "input": "联系Dr.张。联系Dr.李。", "expected": "联系Dr.张。联系Dr.李。"}
+{"label": "novel/abbr-stem/cjk/Dr./repeat", "input": "联系Dr.张。联系Dr.张。", "expected": "联系Dr.张。"}
+{"label": "novel/abbr-end/cjk/e.g./different", "input": "第一项为e.g.。第二项为e.g.。", "expected": "第一项为e.g.。第二项为e.g.。"}
+{"label": "novel/abbr-end/cjk/e.g./repeat", "input": "第一项为e.g.。第一项为e.g.。", "expected": "第一项为e.g.。"}
+{"label": "novel/abbr-stem/cjk/e.g./different", "input": "联系e.g.张。联系e.g.李。", "expected": "联系e.g.张。联系e.g.李。"}
+{"label": "novel/abbr-stem/cjk/e.g./repeat", "input": "联系e.g.张。联系e.g.张。", "expected": "联系e.g.张。"}
+{"label": "novel/abbr-end/cjk/A./different", "input": "第一项为A.。第二项为A.。", "expected": "第一项为A.。第二项为A.。"}
+{"label": "novel/abbr-end/cjk/A./repeat", "input": "第一项为A.。第一项为A.。", "expected": "第一项为A.。"}
+{"label": "novel/abbr-stem/cjk/A./different", "input": "联系A.张。联系A.李。", "expected": "联系A.张。联系A.李。"}
+{"label": "novel/abbr-stem/cjk/A./repeat", "input": "联系A.张。联系A.张。", "expected": "联系A.张。"}
+{"label": "novel/abbr-end/cjk/Prof./different", "input": "第一项为Prof.。第二项为Prof.。", "expected": "第一项为Prof.。第二项为Prof.。"}
+{"label": "novel/abbr-end/cjk/Prof./repeat", "input": "第一项为Prof.。第一项为Prof.。", "expected": "第一项为Prof.。"}
+{"label": "novel/abbr-stem/cjk/Prof./different", "input": "联系Prof.张。联系Prof.李。", "expected": "联系Prof.张。联系Prof.李。"}
+{"label": "novel/abbr-stem/cjk/Prof./repeat", "input": "联系Prof.张。联系Prof.张。", "expected": "联系Prof.张。"}
+{"label": "novel/abbr-end/cjk/J.R./different", "input": "第一项为J.R.。第二项为J.R.。", "expected": "第一项为J.R.。第二项为J.R.。"}
+{"label": "novel/abbr-end/cjk/J.R./repeat", "input": "第一项为J.R.。第一项为J.R.。", "expected": "第一项为J.R.。"}
+{"label": "novel/abbr-stem/cjk/J.R./different", "input": "联系J.R.张。联系J.R.李。", "expected": "联系J.R.张。联系J.R.李。"}
+{"label": "novel/abbr-stem/cjk/J.R./repeat", "input": "联系J.R.张。联系J.R.张。", "expected": "联系J.R.张。"}
+{"label": "novel/abbr-end/fullwidth/U.S./different", "input": "第一项为U.S.．第二项为U.S.．", "expected": "第一项为U.S.．第二项为U.S.．"}
+{"label": "novel/abbr-end/fullwidth/U.S./repeat", "input": "第一项为U.S.．第一项为U.S.．", "expected": "第一项为U.S.．"}
+{"label": "novel/abbr-stem/fullwidth/U.S./different", "input": "联系U.S.张．联系U.S.李．", "expected": "联系U.S.张．联系U.S.李．"}
+{"label": "novel/abbr-stem/fullwidth/U.S./repeat", "input": "联系U.S.张．联系U.S.张．", "expected": "联系U.S.张．"}
+{"label": "novel/abbr-end/fullwidth/Dr./different", "input": "第一项为Dr.．第二项为Dr.．", "expected": "第一项为Dr.．第二项为Dr.．"}
+{"label": "novel/abbr-end/fullwidth/Dr./repeat", "input": "第一项为Dr.．第一项为Dr.．", "expected": "第一项为Dr.．"}
+{"label": "novel/abbr-stem/fullwidth/Dr./different", "input": "联系Dr.张．联系Dr.李．", "expected": "联系Dr.张．联系Dr.李．"}
+{"label": "novel/abbr-stem/fullwidth/Dr./repeat", "input": "联系Dr.张．联系Dr.张．", "expected": "联系Dr.张．"}
+{"label": "novel/abbr-end/fullwidth/e.g./different", "input": "第一项为e.g.．第二项为e.g.．", "expected": "第一项为e.g.．第二项为e.g.．"}
+{"label": "novel/abbr-end/fullwidth/e.g./repeat", "input": "第一项为e.g.．第一项为e.g.．", "expected": "第一项为e.g.．"}
+{"label": "novel/abbr-stem/fullwidth/e.g./different", "input": "联系e.g.张．联系e.g.李．", "expected": "联系e.g.张．联系e.g.李．"}
+{"label": "novel/abbr-stem/fullwidth/e.g./repeat", "input": "联系e.g.张．联系e.g.张．", "expected": "联系e.g.张．"}
+{"label": "novel/abbr-end/fullwidth/A./different", "input": "第一项为A.．第二项为A.．", "expected": "第一项为A.．第二项为A.．"}
+{"label": "novel/abbr-end/fullwidth/A./repeat", "input": "第一项为A.．第一项为A.．", "expected": "第一项为A.．"}
+{"label": "novel/abbr-stem/fullwidth/A./different", "input": "联系A.张．联系A.李．", "expected": "联系A.张．联系A.李．"}
+{"label": "novel/abbr-stem/fullwidth/A./repeat", "input": "联系A.张．联系A.张．", "expected": "联系A.张．"}
+{"label": "novel/abbr-end/fullwidth/Prof./different", "input": "第一项为Prof.．第二项为Prof.．", "expected": "第一项为Prof.．第二项为Prof.．"}
+{"label": "novel/abbr-end/fullwidth/Prof./repeat", "input": "第一项为Prof.．第一项为Prof.．", "expected": "第一项为Prof.．"}
+{"label": "novel/abbr-stem/fullwidth/Prof./different", "input": "联系Prof.张．联系Prof.李．", "expected": "联系Prof.张．联系Prof.李．"}
+{"label": "novel/abbr-stem/fullwidth/Prof./repeat", "input": "联系Prof.张．联系Prof.张．", "expected": "联系Prof.张．"}
+{"label": "novel/abbr-end/fullwidth/J.R./different", "input": "第一项为J.R.．第二项为J.R.．", "expected": "第一项为J.R.．第二项为J.R.．"}
+{"label": "novel/abbr-end/fullwidth/J.R./repeat", "input": "第一项为J.R.．第一项为J.R.．", "expected": "第一项为J.R.．"}
+{"label": "novel/abbr-stem/fullwidth/J.R./different", "input": "联系J.R.张．联系J.R.李．", "expected": "联系J.R.张．联系J.R.李．"}
+{"label": "novel/abbr-stem/fullwidth/J.R./repeat", "input": "联系J.R.张．联系J.R.张．", "expected": "联系J.R.张．"}
+{"label": "novel/abbr-end/halfwidth-jp/U.S./different", "input": "第一项为U.S.｡第二项为U.S.｡", "expected": "第一项为U.S.｡第二项为U.S.｡"}
+{"label": "novel/abbr-end/halfwidth-jp/U.S./repeat", "input": "第一项为U.S.｡第一项为U.S.｡", "expected": "第一项为U.S.｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/U.S./different", "input": "联系U.S.张｡联系U.S.李｡", "expected": "联系U.S.张｡联系U.S.李｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/U.S./repeat", "input": "联系U.S.张｡联系U.S.张｡", "expected": "联系U.S.张｡"}
+{"label": "novel/abbr-end/halfwidth-jp/Dr./different", "input": "第一项为Dr.｡第二项为Dr.｡", "expected": "第一项为Dr.｡第二项为Dr.｡"}
+{"label": "novel/abbr-end/halfwidth-jp/Dr./repeat", "input": "第一项为Dr.｡第一项为Dr.｡", "expected": "第一项为Dr.｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/Dr./different", "input": "联系Dr.张｡联系Dr.李｡", "expected": "联系Dr.张｡联系Dr.李｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/Dr./repeat", "input": "联系Dr.张｡联系Dr.张｡", "expected": "联系Dr.张｡"}
+{"label": "novel/abbr-end/halfwidth-jp/e.g./different", "input": "第一项为e.g.｡第二项为e.g.｡", "expected": "第一项为e.g.｡第二项为e.g.｡"}
+{"label": "novel/abbr-end/halfwidth-jp/e.g./repeat", "input": "第一项为e.g.｡第一项为e.g.｡", "expected": "第一项为e.g.｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/e.g./different", "input": "联系e.g.张｡联系e.g.李｡", "expected": "联系e.g.张｡联系e.g.李｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/e.g./repeat", "input": "联系e.g.张｡联系e.g.张｡", "expected": "联系e.g.张｡"}
+{"label": "novel/abbr-end/halfwidth-jp/A./different", "input": "第一项为A.｡第二项为A.｡", "expected": "第一项为A.｡第二项为A.｡"}
+{"label": "novel/abbr-end/halfwidth-jp/A./repeat", "input": "第一项为A.｡第一项为A.｡", "expected": "第一项为A.｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/A./different", "input": "联系A.张｡联系A.李｡", "expected": "联系A.张｡联系A.李｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/A./repeat", "input": "联系A.张｡联系A.张｡", "expected": "联系A.张｡"}
+{"label": "novel/abbr-end/halfwidth-jp/Prof./different", "input": "第一项为Prof.｡第二项为Prof.｡", "expected": "第一项为Prof.｡第二项为Prof.｡"}
+{"label": "novel/abbr-end/halfwidth-jp/Prof./repeat", "input": "第一项为Prof.｡第一项为Prof.｡", "expected": "第一项为Prof.｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/Prof./different", "input": "联系Prof.张｡联系Prof.李｡", "expected": "联系Prof.张｡联系Prof.李｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/Prof./repeat", "input": "联系Prof.张｡联系Prof.张｡", "expected": "联系Prof.张｡"}
+{"label": "novel/abbr-end/halfwidth-jp/J.R./different", "input": "第一项为J.R.｡第二项为J.R.｡", "expected": "第一项为J.R.｡第二项为J.R.｡"}
+{"label": "novel/abbr-end/halfwidth-jp/J.R./repeat", "input": "第一项为J.R.｡第一项为J.R.｡", "expected": "第一项为J.R.｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/J.R./different", "input": "联系J.R.张｡联系J.R.李｡", "expected": "联系J.R.张｡联系J.R.李｡"}
+{"label": "novel/abbr-stem/halfwidth-jp/J.R./repeat", "input": "联系J.R.张｡联系J.R.张｡", "expected": "联系J.R.张｡"}
+{"label": "novel/ja/fullwidth/different", "input": "これは青です．これは赤です．", "expected": "これは青です．これは赤です．"}
+{"label": "novel/ja/fullwidth/repeat", "input": "これは青です．これは青です．", "expected": "これは青です．"}
+{"label": "novel/ja/fullwidth/initial/different", "input": "担当はA.田中です．担当はA.山田です．", "expected": "担当はA.田中です．担当はA.山田です．"}
+{"label": "novel/ja/fullwidth/initial/repeat", "input": "担当はA.田中です．担当はA.田中です．", "expected": "担当はA.田中です．"}
+{"label": "novel/full-dot/fullwidth/different", "input": "请联系Dr．张．请联系Dr．王．", "expected": "请联系Dr．张．请联系Dr．王．"}
+{"label": "novel/full-dot/fullwidth/repeat", "input": "请联系Dr．张．请联系Dr．张．", "expected": "请联系Dr．张．"}
+{"label": "novel/ja/ideo/different", "input": "これは青です。これは赤です。", "expected": "これは青です。これは赤です。"}
+{"label": "novel/ja/ideo/repeat", "input": "これは青です。これは青です。", "expected": "これは青です。"}
+{"label": "novel/ja/ideo/initial/different", "input": "担当はA.田中です。担当はA.山田です。", "expected": "担当はA.田中です。担当はA.山田です。"}
+{"label": "novel/ja/ideo/initial/repeat", "input": "担当はA.田中です。担当はA.田中です。", "expected": "担当はA.田中です。"}
+{"label": "novel/full-dot/ideo/different", "input": "请联系Dr．张。请联系Dr．王。", "expected": "请联系Dr．张。请联系Dr．王。"}
+{"label": "novel/full-dot/ideo/repeat", "input": "请联系Dr．张。请联系Dr．张。", "expected": "请联系Dr．张。"}
+{"label": "novel/ja/halfwidth-jp/different", "input": "これは青です｡これは赤です｡", "expected": "これは青です｡これは赤です｡"}
+{"label": "novel/ja/halfwidth-jp/repeat", "input": "これは青です｡これは青です｡", "expected": "これは青です｡"}
+{"label": "novel/ja/halfwidth-jp/initial/different", "input": "担当はA.田中です｡担当はA.山田です｡", "expected": "担当はA.田中です｡担当はA.山田です｡"}
+{"label": "novel/ja/halfwidth-jp/initial/repeat", "input": "担当はA.田中です｡担当はA.田中です｡", "expected": "担当はA.田中です｡"}
+{"label": "novel/full-dot/halfwidth-jp/different", "input": "请联系Dr．张｡请联系Dr．王｡", "expected": "请联系Dr．张｡请联系Dr．王｡"}
+{"label": "novel/full-dot/halfwidth-jp/repeat", "input": "请联系Dr．张｡请联系Dr．张｡", "expected": "请联系Dr．张｡"}
+{"label": "novel/links/ascii-url/en/different", "input": "Use https://test.example.org/a.b?k=a.bc. Use https://test.example.org/a.b?k=a.bd.", "expected": "Use https://test.example.org/a.b?k=a.bc. Use https://test.example.org/a.b?k=a.bd."}
+{"label": "novel/links/ascii-url/en/repeat", "input": "Use https://test.example.org/a.b?k=a.bc. Use https://test.example.org/a.b?k=a.bc.", "expected": "Use https://test.example.org/a.b?k=a.bc."}
+{"label": "novel/links/ascii-url/zh/different", "input": "查看https://test.example.org/a.b?k=a.bc。查看https://test.example.org/a.b?k=a.bd。", "expected": "查看https://test.example.org/a.b?k=a.bc。查看https://test.example.org/a.b?k=a.bd。"}
+{"label": "novel/links/ascii-url/zh/repeat", "input": "查看https://test.example.org/a.b?k=a.bc。查看https://test.example.org/a.b?k=a.bc。", "expected": "查看https://test.example.org/a.b?k=a.bc。"}
+{"label": "novel/links/ascii-url/suffix/different", "input": "请查https://test.example.org/a.b?k=a.bc授权。请补https://test.example.org/a.b?k=a.bc授权。", "expected": "请查https://test.example.org/a.b?k=a.bc授权。请补https://test.example.org/a.b?k=a.bc授权。"}
+{"label": "novel/links/ascii-url/suffix/repeat", "input": "请查https://test.example.org/a.b?k=a.bc授权。请查https://test.example.org/a.b?k=a.bc授权。", "expected": "请查https://test.example.org/a.b?k=a.bc授权。"}
+{"label": "novel/links/short-url/en/different", "input": "Use www.sample.net/path/a.b.77. Use www.sample.net/path/a.b.88.", "expected": "Use www.sample.net/path/a.b.77. Use www.sample.net/path/a.b.88."}
+{"label": "novel/links/short-url/en/repeat", "input": "Use www.sample.net/path/a.b.77. Use www.sample.net/path/a.b.77.", "expected": "Use www.sample.net/path/a.b.77."}
+{"label": "novel/links/short-url/zh/different", "input": "查看www.sample.net/path/a.b.77。查看www.sample.net/path/a.b.88。", "expected": "查看www.sample.net/path/a.b.77。查看www.sample.net/path/a.b.88。"}
+{"label": "novel/links/short-url/zh/repeat", "input": "查看www.sample.net/path/a.b.77。查看www.sample.net/path/a.b.77。", "expected": "查看www.sample.net/path/a.b.77。"}
+{"label": "novel/links/short-url/suffix/different", "input": "请查www.sample.net/path/a.b.77授权。请补www.sample.net/path/a.b.77授权。", "expected": "请查www.sample.net/path/a.b.77授权。请补www.sample.net/path/a.b.77授权。"}
+{"label": "novel/links/short-url/suffix/repeat", "input": "请查www.sample.net/path/a.b.77授权。请查www.sample.net/path/a.b.77授权。", "expected": "请查www.sample.net/path/a.b.77授权。"}
+{"label": "novel/links/domain/en/different", "input": "Use docs.example.net/v1.7/. Use docs.example.net/v1.8/.", "expected": "Use docs.example.net/v1.7/. Use docs.example.net/v1.8/."}
+{"label": "novel/links/domain/en/repeat", "input": "Use docs.example.net/v1.7/. Use docs.example.net/v1.7/.", "expected": "Use docs.example.net/v1.7/."}
+{"label": "novel/links/domain/zh/different", "input": "查看docs.example.net/v1.7/。查看docs.example.net/v1.8/。", "expected": "查看docs.example.net/v1.7/。查看docs.example.net/v1.8/。"}
+{"label": "novel/links/domain/zh/repeat", "input": "查看docs.example.net/v1.7/。查看docs.example.net/v1.7/。", "expected": "查看docs.example.net/v1.7/。"}
+{"label": "novel/links/domain/suffix/different", "input": "请查docs.example.net/v1.7/授权。请补docs.example.net/v1.7/授权。", "expected": "请查docs.example.net/v1.7/授权。请补docs.example.net/v1.7/授权。"}
+{"label": "novel/links/domain/suffix/repeat", "input": "请查docs.example.net/v1.7/授权。请查docs.example.net/v1.7/授权。", "expected": "请查docs.example.net/v1.7/授权。"}
+{"label": "novel/links/mail-first/en/different", "input": "Use first.last+ops@example.org. Use first.last+dev@example.org.", "expected": "Use first.last+ops@example.org. Use first.last+dev@example.org."}
+{"label": "novel/links/mail-first/en/repeat", "input": "Use first.last+ops@example.org. Use first.last+ops@example.org.", "expected": "Use first.last+ops@example.org."}
+{"label": "novel/links/mail-first/zh/different", "input": "查看first.last+ops@example.org。查看first.last+dev@example.org。", "expected": "查看first.last+ops@example.org。查看first.last+dev@example.org。"}
+{"label": "novel/links/mail-first/zh/repeat", "input": "查看first.last+ops@example.org。查看first.last+ops@example.org。", "expected": "查看first.last+ops@example.org。"}
+{"label": "novel/links/mail-first/suffix/different", "input": "请查first.last+ops@example.org授权。请补first.last+ops@example.org授权。", "expected": "请查first.last+ops@example.org授权。请补first.last+ops@example.org授权。"}
+{"label": "novel/links/mail-first/suffix/repeat", "input": "请查first.last+ops@example.org授权。请查first.last+ops@example.org授权。", "expected": "请查first.last+ops@example.org授权。"}
+{"label": "novel/links/mail-last/en/different", "input": "Use aa.bb@example.com. Use aa.bb@example.org.", "expected": "Use aa.bb@example.com. Use aa.bb@example.org."}
+{"label": "novel/links/mail-last/en/repeat", "input": "Use aa.bb@example.com. Use aa.bb@example.com.", "expected": "Use aa.bb@example.com."}
+{"label": "novel/links/mail-last/zh/different", "input": "查看aa.bb@example.com。查看aa.bb@example.org。", "expected": "查看aa.bb@example.com。查看aa.bb@example.org。"}
+{"label": "novel/links/mail-last/zh/repeat", "input": "查看aa.bb@example.com。查看aa.bb@example.com。", "expected": "查看aa.bb@example.com。"}
+{"label": "novel/links/mail-last/suffix/different", "input": "请查aa.bb@example.com授权。请补aa.bb@example.com授权。", "expected": "请查aa.bb@example.com授权。请补aa.bb@example.com授权。"}
+{"label": "novel/links/mail-last/suffix/repeat", "input": "请查aa.bb@example.com授权。请查aa.bb@example.com授权。", "expected": "请查aa.bb@example.com授权。"}
+{"label": "novel/links/mail-unicode/en/different", "input": "Use zhang.同学@学校.example.org. Use zhang.老师@学校.example.org.", "expected": "Use zhang.同学@学校.example.org. Use zhang.老师@学校.example.org."}
+{"label": "novel/links/mail-unicode/en/repeat", "input": "Use zhang.同学@学校.example.org. Use zhang.同学@学校.example.org.", "expected": "Use zhang.同学@学校.example.org."}
+{"label": "novel/links/mail-unicode/zh/different", "input": "查看zhang.同学@学校.example.org。查看zhang.老师@学校.example.org。", "expected": "查看zhang.同学@学校.example.org。查看zhang.老师@学校.example.org。"}
+{"label": "novel/links/mail-unicode/zh/repeat", "input": "查看zhang.同学@学校.example.org。查看zhang.同学@学校.example.org。", "expected": "查看zhang.同学@学校.example.org。"}
+{"label": "novel/links/mail-unicode/suffix/different", "input": "请查zhang.同学@学校.example.org授权。请补zhang.同学@学校.example.org授权。", "expected": "请查zhang.同学@学校.example.org授权。请补zhang.同学@学校.example.org授权。"}
+{"label": "novel/links/mail-unicode/suffix/repeat", "input": "请查zhang.同学@学校.example.org授权。请查zhang.同学@学校.example.org授权。", "expected": "请查zhang.同学@学校.example.org授权。"}
+{"label": "novel/links/mail-common/en/different", "input": "Use sales@abc.甲.com. Use sales@abc.乙.com.", "expected": "Use sales@abc.甲.com. Use sales@abc.乙.com."}
+{"label": "novel/links/mail-common/en/repeat", "input": "Use sales@abc.甲.com. Use sales@abc.甲.com.", "expected": "Use sales@abc.甲.com."}
+{"label": "novel/links/mail-common/zh/different", "input": "查看sales@abc.甲.com。查看sales@abc.乙.com。", "expected": "查看sales@abc.甲.com。查看sales@abc.乙.com。"}
+{"label": "novel/links/mail-common/zh/repeat", "input": "查看sales@abc.甲.com。查看sales@abc.甲.com。", "expected": "查看sales@abc.甲.com。"}
+{"label": "novel/links/mail-common/suffix/different", "input": "请查sales@abc.甲.com授权。请补sales@abc.甲.com授权。", "expected": "请查sales@abc.甲.com授权。请补sales@abc.甲.com授权。"}
+{"label": "novel/links/mail-common/suffix/repeat", "input": "请查sales@abc.甲.com授权。请查sales@abc.甲.com授权。", "expected": "请查sales@abc.甲.com授权。"}
+{"label": "novel/links/url-cjk/en/different", "input": "Use https://example.org/a.b/第一版. Use https://example.org/a.b/第二版.", "expected": "Use https://example.org/a.b/第一版. Use https://example.org/a.b/第二版."}
+{"label": "novel/links/url-cjk/en/repeat", "input": "Use https://example.org/a.b/第一版. Use https://example.org/a.b/第一版.", "expected": "Use https://example.org/a.b/第一版."}
+{"label": "novel/links/url-cjk/zh/different", "input": "查看https://example.org/a.b/第一版。查看https://example.org/a.b/第二版。", "expected": "查看https://example.org/a.b/第一版。查看https://example.org/a.b/第二版。"}
+{"label": "novel/links/url-cjk/zh/repeat", "input": "查看https://example.org/a.b/第一版。查看https://example.org/a.b/第一版。", "expected": "查看https://example.org/a.b/第一版。"}
+{"label": "novel/links/url-cjk/suffix/different", "input": "请查https://example.org/a.b/第一版授权。请补https://example.org/a.b/第一版授权。", "expected": "请查https://example.org/a.b/第一版授权。请补https://example.org/a.b/第一版授权。"}
+{"label": "novel/links/url-cjk/suffix/repeat", "input": "请查https://example.org/a.b/第一版授权。请查https://example.org/a.b/第一版授权。", "expected": "请查https://example.org/a.b/第一版授权。"}
+{"label": "novel/links/subdomain/en/different", "input": "Use http://demo.b.example.cn. Use http://other.b.example.cn.", "expected": "Use http://demo.b.example.cn. Use http://other.b.example.cn."}
+{"label": "novel/links/subdomain/en/repeat", "input": "Use http://demo.b.example.cn. Use http://demo.b.example.cn.", "expected": "Use http://demo.b.example.cn."}
+{"label": "novel/links/subdomain/zh/different", "input": "查看http://demo.b.example.cn。查看http://other.b.example.cn。", "expected": "查看http://demo.b.example.cn。查看http://other.b.example.cn。"}
+{"label": "novel/links/subdomain/zh/repeat", "input": "查看http://demo.b.example.cn。查看http://demo.b.example.cn。", "expected": "查看http://demo.b.example.cn。"}
+{"label": "novel/links/subdomain/suffix/different", "input": "请查http://demo.b.example.cn授权。请补http://demo.b.example.cn授权。", "expected": "请查http://demo.b.example.cn授权。请补http://demo.b.example.cn授权。"}
+{"label": "novel/links/subdomain/suffix/repeat", "input": "请查http://demo.b.example.cn授权。请查http://demo.b.example.cn授权。", "expected": "请查http://demo.b.example.cn授权。"}
+{"label": "novel/list/ascii/tight/diff", "input": "1.苹果。2.香蕉。", "expected": "1.苹果。2.香蕉。"}
+{"label": "novel/list/ascii/tight/same-content", "input": "1.苹果。2.苹果。", "expected": "1.苹果。2.苹果。"}
+{"label": "novel/list/ascii/tight/shared-item", "input": "甲类：1.苹果。乙类：1.苹果。", "expected": "甲类：1.苹果。乙类：1.苹果。"}
+{"label": "novel/list/ascii/tight/whole", "input": "1.苹果。1.苹果。", "expected": "1.苹果。"}
+{"label": "novel/list/fullwidth/tight/diff", "input": "1．苹果。2．香蕉。", "expected": "1．苹果。2．香蕉。"}
+{"label": "novel/list/fullwidth/tight/same-content", "input": "1．苹果。2．苹果。", "expected": "1．苹果。2．苹果。"}
+{"label": "novel/list/fullwidth/tight/shared-item", "input": "甲类：1．苹果。乙类：1．苹果。", "expected": "甲类：1．苹果。乙类：1．苹果。"}
+{"label": "novel/list/fullwidth/tight/whole", "input": "1．苹果。1．苹果。", "expected": "1．苹果。"}
+{"label": "novel/list/ideographic/tight/diff", "input": "1、苹果。2、香蕉。", "expected": "1、苹果。2、香蕉。"}
+{"label": "novel/list/ideographic/tight/same-content", "input": "1、苹果。2、苹果。", "expected": "1、苹果。2、苹果。"}
+{"label": "novel/list/ideographic/tight/shared-item", "input": "甲类：1、苹果。乙类：1、苹果。", "expected": "甲类：1、苹果。乙类：1、苹果。"}
+{"label": "novel/list/ideographic/tight/whole", "input": "1、苹果。1、苹果。", "expected": "1、苹果。"}
+{"label": "novel/list/ascii/space/diff", "input": "1. 苹果。2. 香蕉。", "expected": "1. 苹果。2. 香蕉。"}
+{"label": "novel/list/ascii/space/same-content", "input": "1. 苹果。2. 苹果。", "expected": "1. 苹果。2. 苹果。"}
+{"label": "novel/list/ascii/space/shared-item", "input": "甲类：1. 苹果。乙类：1. 苹果。", "expected": "甲类：1. 苹果。乙类：1. 苹果。"}
+{"label": "novel/list/ascii/space/whole", "input": "1. 苹果。1. 苹果。", "expected": "1. 苹果。"}
+{"label": "novel/list/fullwidth/space/diff", "input": "1． 苹果。2． 香蕉。", "expected": "1． 苹果。2． 香蕉。"}
+{"label": "novel/list/fullwidth/space/same-content", "input": "1． 苹果。2． 苹果。", "expected": "1． 苹果。2． 苹果。"}
+{"label": "novel/list/fullwidth/space/shared-item", "input": "甲类：1． 苹果。乙类：1． 苹果。", "expected": "甲类：1． 苹果。乙类：1． 苹果。"}
+{"label": "novel/list/fullwidth/space/whole", "input": "1． 苹果。1． 苹果。", "expected": "1． 苹果。"}
+{"label": "novel/list/ideographic/space/diff", "input": "1、 苹果。2、 香蕉。", "expected": "1、 苹果。2、 香蕉。"}
+{"label": "novel/list/ideographic/space/same-content", "input": "1、 苹果。2、 苹果。", "expected": "1、 苹果。2、 苹果。"}
+{"label": "novel/list/ideographic/space/shared-item", "input": "甲类：1、 苹果。乙类：1、 苹果。", "expected": "甲类：1、 苹果。乙类：1、 苹果。"}
+{"label": "novel/list/ideographic/space/whole", "input": "1、 苹果。1、 苹果。", "expected": "1、 苹果。"}
+{"label": "novel/list/ascii/tab/diff", "input": "1.\t苹果。2.\t香蕉。", "expected": "1.\t苹果。2.\t香蕉。"}
+{"label": "novel/list/ascii/tab/same-content", "input": "1.\t苹果。2.\t苹果。", "expected": "1.\t苹果。2.\t苹果。"}
+{"label": "novel/list/ascii/tab/shared-item", "input": "甲类：1.\t苹果。乙类：1.\t苹果。", "expected": "甲类：1.\t苹果。乙类：1.\t苹果。"}
+{"label": "novel/list/ascii/tab/whole", "input": "1.\t苹果。1.\t苹果。", "expected": "1.\t苹果。"}
+{"label": "novel/list/fullwidth/tab/diff", "input": "1．\t苹果。2．\t香蕉。", "expected": "1．\t苹果。2．\t香蕉。"}
+{"label": "novel/list/fullwidth/tab/same-content", "input": "1．\t苹果。2．\t苹果。", "expected": "1．\t苹果。2．\t苹果。"}
+{"label": "novel/list/fullwidth/tab/shared-item", "input": "甲类：1．\t苹果。乙类：1．\t苹果。", "expected": "甲类：1．\t苹果。乙类：1．\t苹果。"}
+{"label": "novel/list/fullwidth/tab/whole", "input": "1．\t苹果。1．\t苹果。", "expected": "1．\t苹果。"}
+{"label": "novel/list/ideographic/tab/diff", "input": "1、\t苹果。2、\t香蕉。", "expected": "1、\t苹果。2、\t香蕉。"}
+{"label": "novel/list/ideographic/tab/same-content", "input": "1、\t苹果。2、\t苹果。", "expected": "1、\t苹果。2、\t苹果。"}
+{"label": "novel/list/ideographic/tab/shared-item", "input": "甲类：1、\t苹果。乙类：1、\t苹果。", "expected": "甲类：1、\t苹果。乙类：1、\t苹果。"}
+{"label": "novel/list/ideographic/tab/whole", "input": "1、\t苹果。1、\t苹果。", "expected": "1、\t苹果。"}
+{"label": "novel/list/ascii/full/diff", "input": "1.　苹果。2.　香蕉。", "expected": "1.　苹果。2.　香蕉。"}
+{"label": "novel/list/ascii/full/same-content", "input": "1.　苹果。2.　苹果。", "expected": "1.　苹果。2.　苹果。"}
+{"label": "novel/list/ascii/full/shared-item", "input": "甲类：1.　苹果。乙类：1.　苹果。", "expected": "甲类：1.　苹果。乙类：1.　苹果。"}
+{"label": "novel/list/ascii/full/whole", "input": "1.　苹果。1.　苹果。", "expected": "1.　苹果。"}
+{"label": "novel/list/fullwidth/full/diff", "input": "1．　苹果。2．　香蕉。", "expected": "1．　苹果。2．　香蕉。"}
+{"label": "novel/list/fullwidth/full/same-content", "input": "1．　苹果。2．　苹果。", "expected": "1．　苹果。2．　苹果。"}
+{"label": "novel/list/fullwidth/full/shared-item", "input": "甲类：1．　苹果。乙类：1．　苹果。", "expected": "甲类：1．　苹果。乙类：1．　苹果。"}
+{"label": "novel/list/fullwidth/full/whole", "input": "1．　苹果。1．　苹果。", "expected": "1．　苹果。"}
+{"label": "novel/list/ideographic/full/diff", "input": "1、　苹果。2、　香蕉。", "expected": "1、　苹果。2、　香蕉。"}
+{"label": "novel/list/ideographic/full/same-content", "input": "1、　苹果。2、　苹果。", "expected": "1、　苹果。2、　苹果。"}
+{"label": "novel/list/ideographic/full/shared-item", "input": "甲类：1、　苹果。乙类：1、　苹果。", "expected": "甲类：1、　苹果。乙类：1、　苹果。"}
+{"label": "novel/list/ideographic/full/whole", "input": "1、　苹果。1、　苹果。", "expected": "1、　苹果。"}
+{"label": "novel/ellipsis/…/zh/different", "input": "然后…向左走。然后…向右走。", "expected": "然后…向左走。然后…向右走。"}
+{"label": "novel/ellipsis/…/zh/repeat", "input": "然后…向左走。然后…向左走。", "expected": "然后…向左走。"}
+{"label": "novel/ellipsis/…/en/different", "input": "Then… walk left. Then… walk right.", "expected": "Then… walk left. Then… walk right."}
+{"label": "novel/ellipsis/…/en/repeat", "input": "Then… walk left. Then… walk left.", "expected": "Then… walk left."}
+{"label": "novel/ellipsis/…/final", "input": "等等… 等等…", "expected": "等等…"}
+{"label": "novel/ellipsis/……/zh/different", "input": "然后……向左走。然后……向右走。", "expected": "然后……向左走。然后……向右走。"}
+{"label": "novel/ellipsis/……/zh/repeat", "input": "然后……向左走。然后……向左走。", "expected": "然后……向左走。"}
+{"label": "novel/ellipsis/……/en/different", "input": "Then…… walk left. Then…… walk right.", "expected": "Then…… walk left. Then…… walk right."}
+{"label": "novel/ellipsis/……/en/repeat", "input": "Then…… walk left. Then…… walk left.", "expected": "Then…… walk left."}
+{"label": "novel/ellipsis/……/final", "input": "等等…… 等等……", "expected": "等等……"}
+{"label": "novel/ellipsis/.../zh/different", "input": "然后...向左走。然后...向右走。", "expected": "然后...向左走。然后...向右走。"}
+{"label": "novel/ellipsis/.../zh/repeat", "input": "然后...向左走。然后...向左走。", "expected": "然后...向左走。"}
+{"label": "novel/ellipsis/.../en/different", "input": "Then... walk left. Then... walk right.", "expected": "Then... walk left. Then... walk right."}
+{"label": "novel/ellipsis/.../en/repeat", "input": "Then... walk left. Then... walk left.", "expected": "Then... walk left."}
+{"label": "novel/ellipsis/.../final", "input": "等等... 等等...", "expected": "等等..."}
+{"label": "novel/ellipsis/..../zh/different", "input": "然后....向左走。然后....向右走。", "expected": "然后....向左走。然后....向右走。"}
+{"label": "novel/ellipsis/..../zh/repeat", "input": "然后....向左走。然后....向左走。", "expected": "然后....向左走。"}
+{"label": "novel/ellipsis/..../en/different", "input": "Then.... walk left. Then.... walk right.", "expected": "Then.... walk left. Then.... walk right."}
+{"label": "novel/ellipsis/..../en/repeat", "input": "Then.... walk left. Then.... walk left.", "expected": "Then.... walk left."}
+{"label": "novel/ellipsis/..../final", "input": "等等.... 等等....", "expected": "等等...."}
+{"label": "novel/ellipsis/⋯/zh/different", "input": "然后⋯向左走。然后⋯向右走。", "expected": "然后⋯向左走。然后⋯向右走。"}
+{"label": "novel/ellipsis/⋯/zh/repeat", "input": "然后⋯向左走。然后⋯向左走。", "expected": "然后⋯向左走。"}
+{"label": "novel/ellipsis/⋯/en/different", "input": "Then⋯ walk left. Then⋯ walk right.", "expected": "Then⋯ walk left. Then⋯ walk right."}
+{"label": "novel/ellipsis/⋯/en/repeat", "input": "Then⋯ walk left. Then⋯ walk left.", "expected": "Then⋯ walk left."}
+{"label": "novel/ellipsis/⋯/final", "input": "等等⋯ 等等⋯", "expected": "等等⋯"}
+{"label": "novel/ellipsis/⋯⋯/zh/different", "input": "然后⋯⋯向左走。然后⋯⋯向右走。", "expected": "然后⋯⋯向左走。然后⋯⋯向右走。"}
+{"label": "novel/ellipsis/⋯⋯/zh/repeat", "input": "然后⋯⋯向左走。然后⋯⋯向左走。", "expected": "然后⋯⋯向左走。"}
+{"label": "novel/ellipsis/⋯⋯/en/different", "input": "Then⋯⋯ walk left. Then⋯⋯ walk right.", "expected": "Then⋯⋯ walk left. Then⋯⋯ walk right."}
+{"label": "novel/ellipsis/⋯⋯/en/repeat", "input": "Then⋯⋯ walk left. Then⋯⋯ walk left.", "expected": "Then⋯⋯ walk left."}
+{"label": "novel/ellipsis/⋯⋯/final", "input": "等等⋯⋯ 等等⋯⋯", "expected": "等等⋯⋯"}
+{"label": "novel/quote-prefix/（“", "input": "弹窗甲（标题：“确认？”）“是”按钮不可用。弹窗甲（标题：“确认？”）“否”按钮已启用。", "expected": "弹窗甲（标题：“确认？”）“是”按钮不可用。弹窗甲（标题：“确认？”）“否”按钮已启用。"}
+{"label": "novel/quote-suffix/（“", "input": "弹窗甲（标题：“确认？”）“是”按钮不可用。弹窗乙（标题：“确认？”）“是”按钮不可用。", "expected": "弹窗甲（标题：“确认？”）“是”按钮不可用。弹窗乙（标题：“确认？”）“是”按钮不可用。"}
+{"label": "novel/quote-whole/（“", "input": "弹窗甲（标题：“确认？”）“是”按钮不可用。弹窗甲（标题：“确认？”）“是”按钮不可用。", "expected": "弹窗甲（标题：“确认？”）“是”按钮不可用。"}
+{"label": "novel/bracket-whole/（“", "input": "（标题：“确认？”）（标题：“确认？”）结束。", "expected": "（标题：“确认？”）结束。"}
+{"label": "novel/bracket-different/（“", "input": "（标题：“确认？”）（标题：“取消？”）", "expected": "（标题：“确认？”）（标题：“取消？”）"}
+{"label": "novel/metadata/（“", "input": "弹窗甲（标题：“确认？”）里的按钮不可用。弹窗乙（标题：“确认？”）里的按钮不可用。", "expected": "弹窗甲（标题：“确认？”）里的按钮不可用。弹窗乙（标题：“确认？”）里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/（“", "input": "（标题：“确认？”）“判断正误。”（标题：“取消？”）“判断真伪。”", "expected": "（标题：“确认？”）“判断正误。”（标题：“取消？”）“判断真伪。”"}
+{"label": "novel/quote-prefix/（「", "input": "弹窗甲（标题：「确认？」）「是」按钮不可用。弹窗甲（标题：「确认？」）「否」按钮已启用。", "expected": "弹窗甲（标题：「确认？」）「是」按钮不可用。弹窗甲（标题：「确认？」）「否」按钮已启用。"}
+{"label": "novel/quote-suffix/（「", "input": "弹窗甲（标题：「确认？」）「是」按钮不可用。弹窗乙（标题：「确认？」）「是」按钮不可用。", "expected": "弹窗甲（标题：「确认？」）「是」按钮不可用。弹窗乙（标题：「确认？」）「是」按钮不可用。"}
+{"label": "novel/quote-whole/（「", "input": "弹窗甲（标题：「确认？」）「是」按钮不可用。弹窗甲（标题：「确认？」）「是」按钮不可用。", "expected": "弹窗甲（标题：「确认？」）「是」按钮不可用。"}
+{"label": "novel/bracket-whole/（「", "input": "（标题：「确认？」）（标题：「确认？」）结束。", "expected": "（标题：「确认？」）结束。"}
+{"label": "novel/bracket-different/（「", "input": "（标题：「确认？」）（标题：「取消？」）", "expected": "（标题：「确认？」）（标题：「取消？」）"}
+{"label": "novel/metadata/（「", "input": "弹窗甲（标题：「确认？」）里的按钮不可用。弹窗乙（标题：「确认？」）里的按钮不可用。", "expected": "弹窗甲（标题：「确认？」）里的按钮不可用。弹窗乙（标题：「确认？」）里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/（「", "input": "（标题：「确认？」）「判断正误。」（标题：「取消？」）「判断真伪。」", "expected": "（标题：「确认？」）「判断正误。」（标题：「取消？」）「判断真伪。」"}
+{"label": "novel/quote-prefix/（『", "input": "弹窗甲（标题：『确认？』）『是』按钮不可用。弹窗甲（标题：『确认？』）『否』按钮已启用。", "expected": "弹窗甲（标题：『确认？』）『是』按钮不可用。弹窗甲（标题：『确认？』）『否』按钮已启用。"}
+{"label": "novel/quote-suffix/（『", "input": "弹窗甲（标题：『确认？』）『是』按钮不可用。弹窗乙（标题：『确认？』）『是』按钮不可用。", "expected": "弹窗甲（标题：『确认？』）『是』按钮不可用。弹窗乙（标题：『确认？』）『是』按钮不可用。"}
+{"label": "novel/quote-whole/（『", "input": "弹窗甲（标题：『确认？』）『是』按钮不可用。弹窗甲（标题：『确认？』）『是』按钮不可用。", "expected": "弹窗甲（标题：『确认？』）『是』按钮不可用。"}
+{"label": "novel/bracket-whole/（『", "input": "（标题：『确认？』）（标题：『确认？』）结束。", "expected": "（标题：『确认？』）结束。"}
+{"label": "novel/bracket-different/（『", "input": "（标题：『确认？』）（标题：『取消？』）", "expected": "（标题：『确认？』）（标题：『取消？』）"}
+{"label": "novel/metadata/（『", "input": "弹窗甲（标题：『确认？』）里的按钮不可用。弹窗乙（标题：『确认？』）里的按钮不可用。", "expected": "弹窗甲（标题：『确认？』）里的按钮不可用。弹窗乙（标题：『确认？』）里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/（『", "input": "（标题：『确认？』）『判断正误。』（标题：『取消？』）『判断真伪。』", "expected": "（标题：『确认？』）『判断正误。』（标题：『取消？』）『判断真伪。』"}
+{"label": "novel/quote-prefix/（\"", "input": "弹窗甲（标题：\"确认？\"）\"是\"按钮不可用。弹窗甲（标题：\"确认？\"）\"否\"按钮已启用。", "expected": "弹窗甲（标题：\"确认？\"）\"是\"按钮不可用。弹窗甲（标题：\"确认？\"）\"否\"按钮已启用。"}
+{"label": "novel/quote-suffix/（\"", "input": "弹窗甲（标题：\"确认？\"）\"是\"按钮不可用。弹窗乙（标题：\"确认？\"）\"是\"按钮不可用。", "expected": "弹窗甲（标题：\"确认？\"）\"是\"按钮不可用。弹窗乙（标题：\"确认？\"）\"是\"按钮不可用。"}
+{"label": "novel/quote-whole/（\"", "input": "弹窗甲（标题：\"确认？\"）\"是\"按钮不可用。弹窗甲（标题：\"确认？\"）\"是\"按钮不可用。", "expected": "弹窗甲（标题：\"确认？\"）\"是\"按钮不可用。"}
+{"label": "novel/bracket-whole/（\"", "input": "（标题：\"确认？\"）（标题：\"确认？\"）结束。", "expected": "（标题：\"确认？\"）结束。"}
+{"label": "novel/bracket-different/（\"", "input": "（标题：\"确认？\"）（标题：\"取消？\"）", "expected": "（标题：\"确认？\"）（标题：\"取消？\"）"}
+{"label": "novel/metadata/（\"", "input": "弹窗甲（标题：\"确认？\"）里的按钮不可用。弹窗乙（标题：\"确认？\"）里的按钮不可用。", "expected": "弹窗甲（标题：\"确认？\"）里的按钮不可用。弹窗乙（标题：\"确认？\"）里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/（\"", "input": "（标题：\"确认？\"）\"判断正误。\"（标题：\"取消？\"）\"判断真伪。\"", "expected": "（标题：\"确认？\"）\"判断正误。\"（标题：\"取消？\"）\"判断真伪。\""}
+{"label": "novel/quote-prefix/(“", "input": "弹窗甲(标题：“确认？”)“是”按钮不可用。弹窗甲(标题：“确认？”)“否”按钮已启用。", "expected": "弹窗甲(标题：“确认？”)“是”按钮不可用。弹窗甲(标题：“确认？”)“否”按钮已启用。"}
+{"label": "novel/quote-suffix/(“", "input": "弹窗甲(标题：“确认？”)“是”按钮不可用。弹窗乙(标题：“确认？”)“是”按钮不可用。", "expected": "弹窗甲(标题：“确认？”)“是”按钮不可用。弹窗乙(标题：“确认？”)“是”按钮不可用。"}
+{"label": "novel/quote-whole/(“", "input": "弹窗甲(标题：“确认？”)“是”按钮不可用。弹窗甲(标题：“确认？”)“是”按钮不可用。", "expected": "弹窗甲(标题：“确认？”)“是”按钮不可用。"}
+{"label": "novel/bracket-whole/(“", "input": "(标题：“确认？”)(标题：“确认？”)结束。", "expected": "(标题：“确认？”)结束。"}
+{"label": "novel/bracket-different/(“", "input": "(标题：“确认？”)(标题：“取消？”)", "expected": "(标题：“确认？”)(标题：“取消？”)"}
+{"label": "novel/metadata/(“", "input": "弹窗甲(标题：“确认？”)里的按钮不可用。弹窗乙(标题：“确认？”)里的按钮不可用。", "expected": "弹窗甲(标题：“确认？”)里的按钮不可用。弹窗乙(标题：“确认？”)里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/(“", "input": "(标题：“确认？”)“判断正误。”(标题：“取消？”)“判断真伪。”", "expected": "(标题：“确认？”)“判断正误。”(标题：“取消？”)“判断真伪。”"}
+{"label": "novel/quote-prefix/(「", "input": "弹窗甲(标题：「确认？」)「是」按钮不可用。弹窗甲(标题：「确认？」)「否」按钮已启用。", "expected": "弹窗甲(标题：「确认？」)「是」按钮不可用。弹窗甲(标题：「确认？」)「否」按钮已启用。"}
+{"label": "novel/quote-suffix/(「", "input": "弹窗甲(标题：「确认？」)「是」按钮不可用。弹窗乙(标题：「确认？」)「是」按钮不可用。", "expected": "弹窗甲(标题：「确认？」)「是」按钮不可用。弹窗乙(标题：「确认？」)「是」按钮不可用。"}
+{"label": "novel/quote-whole/(「", "input": "弹窗甲(标题：「确认？」)「是」按钮不可用。弹窗甲(标题：「确认？」)「是」按钮不可用。", "expected": "弹窗甲(标题：「确认？」)「是」按钮不可用。"}
+{"label": "novel/bracket-whole/(「", "input": "(标题：「确认？」)(标题：「确认？」)结束。", "expected": "(标题：「确认？」)结束。"}
+{"label": "novel/bracket-different/(「", "input": "(标题：「确认？」)(标题：「取消？」)", "expected": "(标题：「确认？」)(标题：「取消？」)"}
+{"label": "novel/metadata/(「", "input": "弹窗甲(标题：「确认？」)里的按钮不可用。弹窗乙(标题：「确认？」)里的按钮不可用。", "expected": "弹窗甲(标题：「确认？」)里的按钮不可用。弹窗乙(标题：「确认？」)里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/(「", "input": "(标题：「确认？」)「判断正误。」(标题：「取消？」)「判断真伪。」", "expected": "(标题：「确认？」)「判断正误。」(标题：「取消？」)「判断真伪。」"}
+{"label": "novel/quote-prefix/(『", "input": "弹窗甲(标题：『确认？』)『是』按钮不可用。弹窗甲(标题：『确认？』)『否』按钮已启用。", "expected": "弹窗甲(标题：『确认？』)『是』按钮不可用。弹窗甲(标题：『确认？』)『否』按钮已启用。"}
+{"label": "novel/quote-suffix/(『", "input": "弹窗甲(标题：『确认？』)『是』按钮不可用。弹窗乙(标题：『确认？』)『是』按钮不可用。", "expected": "弹窗甲(标题：『确认？』)『是』按钮不可用。弹窗乙(标题：『确认？』)『是』按钮不可用。"}
+{"label": "novel/quote-whole/(『", "input": "弹窗甲(标题：『确认？』)『是』按钮不可用。弹窗甲(标题：『确认？』)『是』按钮不可用。", "expected": "弹窗甲(标题：『确认？』)『是』按钮不可用。"}
+{"label": "novel/bracket-whole/(『", "input": "(标题：『确认？』)(标题：『确认？』)结束。", "expected": "(标题：『确认？』)结束。"}
+{"label": "novel/bracket-different/(『", "input": "(标题：『确认？』)(标题：『取消？』)", "expected": "(标题：『确认？』)(标题：『取消？』)"}
+{"label": "novel/metadata/(『", "input": "弹窗甲(标题：『确认？』)里的按钮不可用。弹窗乙(标题：『确认？』)里的按钮不可用。", "expected": "弹窗甲(标题：『确认？』)里的按钮不可用。弹窗乙(标题：『确认？』)里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/(『", "input": "(标题：『确认？』)『判断正误。』(标题：『取消？』)『判断真伪。』", "expected": "(标题：『确认？』)『判断正误。』(标题：『取消？』)『判断真伪。』"}
+{"label": "novel/quote-prefix/(\"", "input": "弹窗甲(标题：\"确认？\")\"是\"按钮不可用。弹窗甲(标题：\"确认？\")\"否\"按钮已启用。", "expected": "弹窗甲(标题：\"确认？\")\"是\"按钮不可用。弹窗甲(标题：\"确认？\")\"否\"按钮已启用。"}
+{"label": "novel/quote-suffix/(\"", "input": "弹窗甲(标题：\"确认？\")\"是\"按钮不可用。弹窗乙(标题：\"确认？\")\"是\"按钮不可用。", "expected": "弹窗甲(标题：\"确认？\")\"是\"按钮不可用。弹窗乙(标题：\"确认？\")\"是\"按钮不可用。"}
+{"label": "novel/quote-whole/(\"", "input": "弹窗甲(标题：\"确认？\")\"是\"按钮不可用。弹窗甲(标题：\"确认？\")\"是\"按钮不可用。", "expected": "弹窗甲(标题：\"确认？\")\"是\"按钮不可用。"}
+{"label": "novel/bracket-whole/(\"", "input": "(标题：\"确认？\")(标题：\"确认？\")结束。", "expected": "(标题：\"确认？\")结束。"}
+{"label": "novel/bracket-different/(\"", "input": "(标题：\"确认？\")(标题：\"取消？\")", "expected": "(标题：\"确认？\")(标题：\"取消？\")"}
+{"label": "novel/metadata/(\"", "input": "弹窗甲(标题：\"确认？\")里的按钮不可用。弹窗乙(标题：\"确认？\")里的按钮不可用。", "expected": "弹窗甲(标题：\"确认？\")里的按钮不可用。弹窗乙(标题：\"确认？\")里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/(\"", "input": "(标题：\"确认？\")\"判断正误。\"(标题：\"取消？\")\"判断真伪。\"", "expected": "(标题：\"确认？\")\"判断正误。\"(标题：\"取消？\")\"判断真伪。\""}
+{"label": "novel/quote-prefix/【“", "input": "弹窗甲【标题：“确认？”】“是”按钮不可用。弹窗甲【标题：“确认？”】“否”按钮已启用。", "expected": "弹窗甲【标题：“确认？”】“是”按钮不可用。弹窗甲【标题：“确认？”】“否”按钮已启用。"}
+{"label": "novel/quote-suffix/【“", "input": "弹窗甲【标题：“确认？”】“是”按钮不可用。弹窗乙【标题：“确认？”】“是”按钮不可用。", "expected": "弹窗甲【标题：“确认？”】“是”按钮不可用。弹窗乙【标题：“确认？”】“是”按钮不可用。"}
+{"label": "novel/quote-whole/【“", "input": "弹窗甲【标题：“确认？”】“是”按钮不可用。弹窗甲【标题：“确认？”】“是”按钮不可用。", "expected": "弹窗甲【标题：“确认？”】“是”按钮不可用。"}
+{"label": "novel/bracket-whole/【“", "input": "【标题：“确认？”】【标题：“确认？”】结束。", "expected": "【标题：“确认？”】结束。"}
+{"label": "novel/bracket-different/【“", "input": "【标题：“确认？”】【标题：“取消？”】", "expected": "【标题：“确认？”】【标题：“取消？”】"}
+{"label": "novel/metadata/【“", "input": "弹窗甲【标题：“确认？”】里的按钮不可用。弹窗乙【标题：“确认？”】里的按钮不可用。", "expected": "弹窗甲【标题：“确认？”】里的按钮不可用。弹窗乙【标题：“确认？”】里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/【“", "input": "【标题：“确认？”】“判断正误。”【标题：“取消？”】“判断真伪。”", "expected": "【标题：“确认？”】“判断正误。”【标题：“取消？”】“判断真伪。”"}
+{"label": "novel/quote-prefix/【「", "input": "弹窗甲【标题：「确认？」】「是」按钮不可用。弹窗甲【标题：「确认？」】「否」按钮已启用。", "expected": "弹窗甲【标题：「确认？」】「是」按钮不可用。弹窗甲【标题：「确认？」】「否」按钮已启用。"}
+{"label": "novel/quote-suffix/【「", "input": "弹窗甲【标题：「确认？」】「是」按钮不可用。弹窗乙【标题：「确认？」】「是」按钮不可用。", "expected": "弹窗甲【标题：「确认？」】「是」按钮不可用。弹窗乙【标题：「确认？」】「是」按钮不可用。"}
+{"label": "novel/quote-whole/【「", "input": "弹窗甲【标题：「确认？」】「是」按钮不可用。弹窗甲【标题：「确认？」】「是」按钮不可用。", "expected": "弹窗甲【标题：「确认？」】「是」按钮不可用。"}
+{"label": "novel/bracket-whole/【「", "input": "【标题：「确认？」】【标题：「确认？」】结束。", "expected": "【标题：「确认？」】结束。"}
+{"label": "novel/bracket-different/【「", "input": "【标题：「确认？」】【标题：「取消？」】", "expected": "【标题：「确认？」】【标题：「取消？」】"}
+{"label": "novel/metadata/【「", "input": "弹窗甲【标题：「确认？」】里的按钮不可用。弹窗乙【标题：「确认？」】里的按钮不可用。", "expected": "弹窗甲【标题：「确认？」】里的按钮不可用。弹窗乙【标题：「确认？」】里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/【「", "input": "【标题：「确认？」】「判断正误。」【标题：「取消？」】「判断真伪。」", "expected": "【标题：「确认？」】「判断正误。」【标题：「取消？」】「判断真伪。」"}
+{"label": "novel/quote-prefix/【『", "input": "弹窗甲【标题：『确认？』】『是』按钮不可用。弹窗甲【标题：『确认？』】『否』按钮已启用。", "expected": "弹窗甲【标题：『确认？』】『是』按钮不可用。弹窗甲【标题：『确认？』】『否』按钮已启用。"}
+{"label": "novel/quote-suffix/【『", "input": "弹窗甲【标题：『确认？』】『是』按钮不可用。弹窗乙【标题：『确认？』】『是』按钮不可用。", "expected": "弹窗甲【标题：『确认？』】『是』按钮不可用。弹窗乙【标题：『确认？』】『是』按钮不可用。"}
+{"label": "novel/quote-whole/【『", "input": "弹窗甲【标题：『确认？』】『是』按钮不可用。弹窗甲【标题：『确认？』】『是』按钮不可用。", "expected": "弹窗甲【标题：『确认？』】『是』按钮不可用。"}
+{"label": "novel/bracket-whole/【『", "input": "【标题：『确认？』】【标题：『确认？』】结束。", "expected": "【标题：『确认？』】结束。"}
+{"label": "novel/bracket-different/【『", "input": "【标题：『确认？』】【标题：『取消？』】", "expected": "【标题：『确认？』】【标题：『取消？』】"}
+{"label": "novel/metadata/【『", "input": "弹窗甲【标题：『确认？』】里的按钮不可用。弹窗乙【标题：『确认？』】里的按钮不可用。", "expected": "弹窗甲【标题：『确认？』】里的按钮不可用。弹窗乙【标题：『确认？』】里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/【『", "input": "【标题：『确认？』】『判断正误。』【标题：『取消？』】『判断真伪。』", "expected": "【标题：『确认？』】『判断正误。』【标题：『取消？』】『判断真伪。』"}
+{"label": "novel/quote-prefix/【\"", "input": "弹窗甲【标题：\"确认？\"】\"是\"按钮不可用。弹窗甲【标题：\"确认？\"】\"否\"按钮已启用。", "expected": "弹窗甲【标题：\"确认？\"】\"是\"按钮不可用。弹窗甲【标题：\"确认？\"】\"否\"按钮已启用。"}
+{"label": "novel/quote-suffix/【\"", "input": "弹窗甲【标题：\"确认？\"】\"是\"按钮不可用。弹窗乙【标题：\"确认？\"】\"是\"按钮不可用。", "expected": "弹窗甲【标题：\"确认？\"】\"是\"按钮不可用。弹窗乙【标题：\"确认？\"】\"是\"按钮不可用。"}
+{"label": "novel/quote-whole/【\"", "input": "弹窗甲【标题：\"确认？\"】\"是\"按钮不可用。弹窗甲【标题：\"确认？\"】\"是\"按钮不可用。", "expected": "弹窗甲【标题：\"确认？\"】\"是\"按钮不可用。"}
+{"label": "novel/bracket-whole/【\"", "input": "【标题：\"确认？\"】【标题：\"确认？\"】结束。", "expected": "【标题：\"确认？\"】结束。"}
+{"label": "novel/bracket-different/【\"", "input": "【标题：\"确认？\"】【标题：\"取消？\"】", "expected": "【标题：\"确认？\"】【标题：\"取消？\"】"}
+{"label": "novel/metadata/【\"", "input": "弹窗甲【标题：\"确认？\"】里的按钮不可用。弹窗乙【标题：\"确认？\"】里的按钮不可用。", "expected": "弹窗甲【标题：\"确认？\"】里的按钮不可用。弹窗乙【标题：\"确认？\"】里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/【\"", "input": "【标题：\"确认？\"】\"判断正误。\"【标题：\"取消？\"】\"判断真伪。\"", "expected": "【标题：\"确认？\"】\"判断正误。\"【标题：\"取消？\"】\"判断真伪。\""}
+{"label": "novel/quote-prefix/[“", "input": "弹窗甲[标题：“确认？”]“是”按钮不可用。弹窗甲[标题：“确认？”]“否”按钮已启用。", "expected": "弹窗甲[标题：“确认？”]“是”按钮不可用。弹窗甲[标题：“确认？”]“否”按钮已启用。"}
+{"label": "novel/quote-suffix/[“", "input": "弹窗甲[标题：“确认？”]“是”按钮不可用。弹窗乙[标题：“确认？”]“是”按钮不可用。", "expected": "弹窗甲[标题：“确认？”]“是”按钮不可用。弹窗乙[标题：“确认？”]“是”按钮不可用。"}
+{"label": "novel/quote-whole/[“", "input": "弹窗甲[标题：“确认？”]“是”按钮不可用。弹窗甲[标题：“确认？”]“是”按钮不可用。", "expected": "弹窗甲[标题：“确认？”]“是”按钮不可用。"}
+{"label": "novel/bracket-whole/[“", "input": "[标题：“确认？”][标题：“确认？”]结束。", "expected": "[标题：“确认？”]结束。"}
+{"label": "novel/bracket-different/[“", "input": "[标题：“确认？”][标题：“取消？”]", "expected": "[标题：“确认？”][标题：“取消？”]"}
+{"label": "novel/metadata/[“", "input": "弹窗甲[标题：“确认？”]里的按钮不可用。弹窗乙[标题：“确认？”]里的按钮不可用。", "expected": "弹窗甲[标题：“确认？”]里的按钮不可用。弹窗乙[标题：“确认？”]里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/[“", "input": "[标题：“确认？”]“判断正误。”[标题：“取消？”]“判断真伪。”", "expected": "[标题：“确认？”]“判断正误。”[标题：“取消？”]“判断真伪。”"}
+{"label": "novel/quote-prefix/[「", "input": "弹窗甲[标题：「确认？」]「是」按钮不可用。弹窗甲[标题：「确认？」]「否」按钮已启用。", "expected": "弹窗甲[标题：「确认？」]「是」按钮不可用。弹窗甲[标题：「确认？」]「否」按钮已启用。"}
+{"label": "novel/quote-suffix/[「", "input": "弹窗甲[标题：「确认？」]「是」按钮不可用。弹窗乙[标题：「确认？」]「是」按钮不可用。", "expected": "弹窗甲[标题：「确认？」]「是」按钮不可用。弹窗乙[标题：「确认？」]「是」按钮不可用。"}
+{"label": "novel/quote-whole/[「", "input": "弹窗甲[标题：「确认？」]「是」按钮不可用。弹窗甲[标题：「确认？」]「是」按钮不可用。", "expected": "弹窗甲[标题：「确认？」]「是」按钮不可用。"}
+{"label": "novel/bracket-whole/[「", "input": "[标题：「确认？」][标题：「确认？」]结束。", "expected": "[标题：「确认？」]结束。"}
+{"label": "novel/bracket-different/[「", "input": "[标题：「确认？」][标题：「取消？」]", "expected": "[标题：「确认？」][标题：「取消？」]"}
+{"label": "novel/metadata/[「", "input": "弹窗甲[标题：「确认？」]里的按钮不可用。弹窗乙[标题：「确认？」]里的按钮不可用。", "expected": "弹窗甲[标题：「确认？」]里的按钮不可用。弹窗乙[标题：「确认？」]里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/[「", "input": "[标题：「确认？」]「判断正误。」[标题：「取消？」]「判断真伪。」", "expected": "[标题：「确认？」]「判断正误。」[标题：「取消？」]「判断真伪。」"}
+{"label": "novel/quote-prefix/[『", "input": "弹窗甲[标题：『确认？』]『是』按钮不可用。弹窗甲[标题：『确认？』]『否』按钮已启用。", "expected": "弹窗甲[标题：『确认？』]『是』按钮不可用。弹窗甲[标题：『确认？』]『否』按钮已启用。"}
+{"label": "novel/quote-suffix/[『", "input": "弹窗甲[标题：『确认？』]『是』按钮不可用。弹窗乙[标题：『确认？』]『是』按钮不可用。", "expected": "弹窗甲[标题：『确认？』]『是』按钮不可用。弹窗乙[标题：『确认？』]『是』按钮不可用。"}
+{"label": "novel/quote-whole/[『", "input": "弹窗甲[标题：『确认？』]『是』按钮不可用。弹窗甲[标题：『确认？』]『是』按钮不可用。", "expected": "弹窗甲[标题：『确认？』]『是』按钮不可用。"}
+{"label": "novel/bracket-whole/[『", "input": "[标题：『确认？』][标题：『确认？』]结束。", "expected": "[标题：『确认？』]结束。"}
+{"label": "novel/bracket-different/[『", "input": "[标题：『确认？』][标题：『取消？』]", "expected": "[标题：『确认？』][标题：『取消？』]"}
+{"label": "novel/metadata/[『", "input": "弹窗甲[标题：『确认？』]里的按钮不可用。弹窗乙[标题：『确认？』]里的按钮不可用。", "expected": "弹窗甲[标题：『确认？』]里的按钮不可用。弹窗乙[标题：『确认？』]里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/[『", "input": "[标题：『确认？』]『判断正误。』[标题：『取消？』]『判断真伪。』", "expected": "[标题：『确认？』]『判断正误。』[标题：『取消？』]『判断真伪。』"}
+{"label": "novel/quote-prefix/[\"", "input": "弹窗甲[标题：\"确认？\"]\"是\"按钮不可用。弹窗甲[标题：\"确认？\"]\"否\"按钮已启用。", "expected": "弹窗甲[标题：\"确认？\"]\"是\"按钮不可用。弹窗甲[标题：\"确认？\"]\"否\"按钮已启用。"}
+{"label": "novel/quote-suffix/[\"", "input": "弹窗甲[标题：\"确认？\"]\"是\"按钮不可用。弹窗乙[标题：\"确认？\"]\"是\"按钮不可用。", "expected": "弹窗甲[标题：\"确认？\"]\"是\"按钮不可用。弹窗乙[标题：\"确认？\"]\"是\"按钮不可用。"}
+{"label": "novel/quote-whole/[\"", "input": "弹窗甲[标题：\"确认？\"]\"是\"按钮不可用。弹窗甲[标题：\"确认？\"]\"是\"按钮不可用。", "expected": "弹窗甲[标题：\"确认？\"]\"是\"按钮不可用。"}
+{"label": "novel/bracket-whole/[\"", "input": "[标题：\"确认？\"][标题：\"确认？\"]结束。", "expected": "[标题：\"确认？\"]结束。"}
+{"label": "novel/bracket-different/[\"", "input": "[标题：\"确认？\"][标题：\"取消？\"]", "expected": "[标题：\"确认？\"][标题：\"取消？\"]"}
+{"label": "novel/metadata/[\"", "input": "弹窗甲[标题：\"确认？\"]里的按钮不可用。弹窗乙[标题：\"确认？\"]里的按钮不可用。", "expected": "弹窗甲[标题：\"确认？\"]里的按钮不可用。弹窗乙[标题：\"确认？\"]里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/[\"", "input": "[标题：\"确认？\"]\"判断正误。\"[标题：\"取消？\"]\"判断真伪。\"", "expected": "[标题：\"确认？\"]\"判断正误。\"[标题：\"取消？\"]\"判断真伪。\""}
+{"label": "novel/quote-prefix/《“", "input": "弹窗甲《标题：“确认？”》“是”按钮不可用。弹窗甲《标题：“确认？”》“否”按钮已启用。", "expected": "弹窗甲《标题：“确认？”》“是”按钮不可用。弹窗甲《标题：“确认？”》“否”按钮已启用。"}
+{"label": "novel/quote-suffix/《“", "input": "弹窗甲《标题：“确认？”》“是”按钮不可用。弹窗乙《标题：“确认？”》“是”按钮不可用。", "expected": "弹窗甲《标题：“确认？”》“是”按钮不可用。弹窗乙《标题：“确认？”》“是”按钮不可用。"}
+{"label": "novel/quote-whole/《“", "input": "弹窗甲《标题：“确认？”》“是”按钮不可用。弹窗甲《标题：“确认？”》“是”按钮不可用。", "expected": "弹窗甲《标题：“确认？”》“是”按钮不可用。"}
+{"label": "novel/bracket-whole/《“", "input": "《标题：“确认？”》《标题：“确认？”》结束。", "expected": "《标题：“确认？”》结束。"}
+{"label": "novel/bracket-different/《“", "input": "《标题：“确认？”》《标题：“取消？”》", "expected": "《标题：“确认？”》《标题：“取消？”》"}
+{"label": "novel/metadata/《“", "input": "弹窗甲《标题：“确认？”》里的按钮不可用。弹窗乙《标题：“确认？”》里的按钮不可用。", "expected": "弹窗甲《标题：“确认？”》里的按钮不可用。弹窗乙《标题：“确认？”》里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/《“", "input": "《标题：“确认？”》“判断正误。”《标题：“取消？”》“判断真伪。”", "expected": "《标题：“确认？”》“判断正误。”《标题：“取消？”》“判断真伪。”"}
+{"label": "novel/quote-prefix/《「", "input": "弹窗甲《标题：「确认？」》「是」按钮不可用。弹窗甲《标题：「确认？」》「否」按钮已启用。", "expected": "弹窗甲《标题：「确认？」》「是」按钮不可用。弹窗甲《标题：「确认？」》「否」按钮已启用。"}
+{"label": "novel/quote-suffix/《「", "input": "弹窗甲《标题：「确认？」》「是」按钮不可用。弹窗乙《标题：「确认？」》「是」按钮不可用。", "expected": "弹窗甲《标题：「确认？」》「是」按钮不可用。弹窗乙《标题：「确认？」》「是」按钮不可用。"}
+{"label": "novel/quote-whole/《「", "input": "弹窗甲《标题：「确认？」》「是」按钮不可用。弹窗甲《标题：「确认？」》「是」按钮不可用。", "expected": "弹窗甲《标题：「确认？」》「是」按钮不可用。"}
+{"label": "novel/bracket-whole/《「", "input": "《标题：「确认？」》《标题：「确认？」》结束。", "expected": "《标题：「确认？」》结束。"}
+{"label": "novel/bracket-different/《「", "input": "《标题：「确认？」》《标题：「取消？」》", "expected": "《标题：「确认？」》《标题：「取消？」》"}
+{"label": "novel/metadata/《「", "input": "弹窗甲《标题：「确认？」》里的按钮不可用。弹窗乙《标题：「确认？」》里的按钮不可用。", "expected": "弹窗甲《标题：「确认？」》里的按钮不可用。弹窗乙《标题：「确认？」》里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/《「", "input": "《标题：「确认？」》「判断正误。」《标题：「取消？」》「判断真伪。」", "expected": "《标题：「确认？」》「判断正误。」《标题：「取消？」》「判断真伪。」"}
+{"label": "novel/quote-prefix/《『", "input": "弹窗甲《标题：『确认？』》『是』按钮不可用。弹窗甲《标题：『确认？』》『否』按钮已启用。", "expected": "弹窗甲《标题：『确认？』》『是』按钮不可用。弹窗甲《标题：『确认？』》『否』按钮已启用。"}
+{"label": "novel/quote-suffix/《『", "input": "弹窗甲《标题：『确认？』》『是』按钮不可用。弹窗乙《标题：『确认？』》『是』按钮不可用。", "expected": "弹窗甲《标题：『确认？』》『是』按钮不可用。弹窗乙《标题：『确认？』》『是』按钮不可用。"}
+{"label": "novel/quote-whole/《『", "input": "弹窗甲《标题：『确认？』》『是』按钮不可用。弹窗甲《标题：『确认？』》『是』按钮不可用。", "expected": "弹窗甲《标题：『确认？』》『是』按钮不可用。"}
+{"label": "novel/bracket-whole/《『", "input": "《标题：『确认？』》《标题：『确认？』》结束。", "expected": "《标题：『确认？』》结束。"}
+{"label": "novel/bracket-different/《『", "input": "《标题：『确认？』》《标题：『取消？』》", "expected": "《标题：『确认？』》《标题：『取消？』》"}
+{"label": "novel/metadata/《『", "input": "弹窗甲《标题：『确认？』》里的按钮不可用。弹窗乙《标题：『确认？』》里的按钮不可用。", "expected": "弹窗甲《标题：『确认？』》里的按钮不可用。弹窗乙《标题：『确认？』》里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/《『", "input": "《标题：『确认？』》『判断正误。』《标题：『取消？』》『判断真伪。』", "expected": "《标题：『确认？』》『判断正误。』《标题：『取消？』》『判断真伪。』"}
+{"label": "novel/quote-prefix/《\"", "input": "弹窗甲《标题：\"确认？\"》\"是\"按钮不可用。弹窗甲《标题：\"确认？\"》\"否\"按钮已启用。", "expected": "弹窗甲《标题：\"确认？\"》\"是\"按钮不可用。弹窗甲《标题：\"确认？\"》\"否\"按钮已启用。"}
+{"label": "novel/quote-suffix/《\"", "input": "弹窗甲《标题：\"确认？\"》\"是\"按钮不可用。弹窗乙《标题：\"确认？\"》\"是\"按钮不可用。", "expected": "弹窗甲《标题：\"确认？\"》\"是\"按钮不可用。弹窗乙《标题：\"确认？\"》\"是\"按钮不可用。"}
+{"label": "novel/quote-whole/《\"", "input": "弹窗甲《标题：\"确认？\"》\"是\"按钮不可用。弹窗甲《标题：\"确认？\"》\"是\"按钮不可用。", "expected": "弹窗甲《标题：\"确认？\"》\"是\"按钮不可用。"}
+{"label": "novel/bracket-whole/《\"", "input": "《标题：\"确认？\"》《标题：\"确认？\"》结束。", "expected": "《标题：\"确认？\"》结束。"}
+{"label": "novel/bracket-different/《\"", "input": "《标题：\"确认？\"》《标题：\"取消？\"》", "expected": "《标题：\"确认？\"》《标题：\"取消？\"》"}
+{"label": "novel/metadata/《\"", "input": "弹窗甲《标题：\"确认？\"》里的按钮不可用。弹窗乙《标题：\"确认？\"》里的按钮不可用。", "expected": "弹窗甲《标题：\"确认？\"》里的按钮不可用。弹窗乙《标题：\"确认？\"》里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/《\"", "input": "《标题：\"确认？\"》\"判断正误。\"《标题：\"取消？\"》\"判断真伪。\"", "expected": "《标题：\"确认？\"》\"判断正误。\"《标题：\"取消？\"》\"判断真伪。\""}
+{"label": "novel/quote-prefix/（【“", "input": "弹窗甲（【标题：“确认？”】）“是”按钮不可用。弹窗甲（【标题：“确认？”】）“否”按钮已启用。", "expected": "弹窗甲（【标题：“确认？”】）“是”按钮不可用。弹窗甲（【标题：“确认？”】）“否”按钮已启用。"}
+{"label": "novel/quote-suffix/（【“", "input": "弹窗甲（【标题：“确认？”】）“是”按钮不可用。弹窗乙（【标题：“确认？”】）“是”按钮不可用。", "expected": "弹窗甲（【标题：“确认？”】）“是”按钮不可用。弹窗乙（【标题：“确认？”】）“是”按钮不可用。"}
+{"label": "novel/quote-whole/（【“", "input": "弹窗甲（【标题：“确认？”】）“是”按钮不可用。弹窗甲（【标题：“确认？”】）“是”按钮不可用。", "expected": "弹窗甲（【标题：“确认？”】）“是”按钮不可用。"}
+{"label": "novel/bracket-whole/（【“", "input": "（【标题：“确认？”】）（【标题：“确认？”】）结束。", "expected": "（【标题：“确认？”】）结束。"}
+{"label": "novel/bracket-different/（【“", "input": "（【标题：“确认？”】）（【标题：“取消？”】）", "expected": "（【标题：“确认？”】）（【标题：“取消？”】）"}
+{"label": "novel/metadata/（【“", "input": "弹窗甲（【标题：“确认？”】）里的按钮不可用。弹窗乙（【标题：“确认？”】）里的按钮不可用。", "expected": "弹窗甲（【标题：“确认？”】）里的按钮不可用。弹窗乙（【标题：“确认？”】）里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/（【“", "input": "（【标题：“确认？”】）“判断正误。”（【标题：“取消？”】）“判断真伪。”", "expected": "（【标题：“确认？”】）“判断正误。”（【标题：“取消？”】）“判断真伪。”"}
+{"label": "novel/quote-prefix/（【「", "input": "弹窗甲（【标题：「确认？」】）「是」按钮不可用。弹窗甲（【标题：「确认？」】）「否」按钮已启用。", "expected": "弹窗甲（【标题：「确认？」】）「是」按钮不可用。弹窗甲（【标题：「确认？」】）「否」按钮已启用。"}
+{"label": "novel/quote-suffix/（【「", "input": "弹窗甲（【标题：「确认？」】）「是」按钮不可用。弹窗乙（【标题：「确认？」】）「是」按钮不可用。", "expected": "弹窗甲（【标题：「确认？」】）「是」按钮不可用。弹窗乙（【标题：「确认？」】）「是」按钮不可用。"}
+{"label": "novel/quote-whole/（【「", "input": "弹窗甲（【标题：「确认？」】）「是」按钮不可用。弹窗甲（【标题：「确认？」】）「是」按钮不可用。", "expected": "弹窗甲（【标题：「确认？」】）「是」按钮不可用。"}
+{"label": "novel/bracket-whole/（【「", "input": "（【标题：「确认？」】）（【标题：「确认？」】）结束。", "expected": "（【标题：「确认？」】）结束。"}
+{"label": "novel/bracket-different/（【「", "input": "（【标题：「确认？」】）（【标题：「取消？」】）", "expected": "（【标题：「确认？」】）（【标题：「取消？」】）"}
+{"label": "novel/metadata/（【「", "input": "弹窗甲（【标题：「确认？」】）里的按钮不可用。弹窗乙（【标题：「确认？」】）里的按钮不可用。", "expected": "弹窗甲（【标题：「确认？」】）里的按钮不可用。弹窗乙（【标题：「确认？」】）里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/（【「", "input": "（【标题：「确认？」】）「判断正误。」（【标题：「取消？」】）「判断真伪。」", "expected": "（【标题：「确认？」】）「判断正误。」（【标题：「取消？」】）「判断真伪。」"}
+{"label": "novel/quote-prefix/（【『", "input": "弹窗甲（【标题：『确认？』】）『是』按钮不可用。弹窗甲（【标题：『确认？』】）『否』按钮已启用。", "expected": "弹窗甲（【标题：『确认？』】）『是』按钮不可用。弹窗甲（【标题：『确认？』】）『否』按钮已启用。"}
+{"label": "novel/quote-suffix/（【『", "input": "弹窗甲（【标题：『确认？』】）『是』按钮不可用。弹窗乙（【标题：『确认？』】）『是』按钮不可用。", "expected": "弹窗甲（【标题：『确认？』】）『是』按钮不可用。弹窗乙（【标题：『确认？』】）『是』按钮不可用。"}
+{"label": "novel/quote-whole/（【『", "input": "弹窗甲（【标题：『确认？』】）『是』按钮不可用。弹窗甲（【标题：『确认？』】）『是』按钮不可用。", "expected": "弹窗甲（【标题：『确认？』】）『是』按钮不可用。"}
+{"label": "novel/bracket-whole/（【『", "input": "（【标题：『确认？』】）（【标题：『确认？』】）结束。", "expected": "（【标题：『确认？』】）结束。"}
+{"label": "novel/bracket-different/（【『", "input": "（【标题：『确认？』】）（【标题：『取消？』】）", "expected": "（【标题：『确认？』】）（【标题：『取消？』】）"}
+{"label": "novel/metadata/（【『", "input": "弹窗甲（【标题：『确认？』】）里的按钮不可用。弹窗乙（【标题：『确认？』】）里的按钮不可用。", "expected": "弹窗甲（【标题：『确认？』】）里的按钮不可用。弹窗乙（【标题：『确认？』】）里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/（【『", "input": "（【标题：『确认？』】）『判断正误。』（【标题：『取消？』】）『判断真伪。』", "expected": "（【标题：『确认？』】）『判断正误。』（【标题：『取消？』】）『判断真伪。』"}
+{"label": "novel/quote-prefix/（【\"", "input": "弹窗甲（【标题：\"确认？\"】）\"是\"按钮不可用。弹窗甲（【标题：\"确认？\"】）\"否\"按钮已启用。", "expected": "弹窗甲（【标题：\"确认？\"】）\"是\"按钮不可用。弹窗甲（【标题：\"确认？\"】）\"否\"按钮已启用。"}
+{"label": "novel/quote-suffix/（【\"", "input": "弹窗甲（【标题：\"确认？\"】）\"是\"按钮不可用。弹窗乙（【标题：\"确认？\"】）\"是\"按钮不可用。", "expected": "弹窗甲（【标题：\"确认？\"】）\"是\"按钮不可用。弹窗乙（【标题：\"确认？\"】）\"是\"按钮不可用。"}
+{"label": "novel/quote-whole/（【\"", "input": "弹窗甲（【标题：\"确认？\"】）\"是\"按钮不可用。弹窗甲（【标题：\"确认？\"】）\"是\"按钮不可用。", "expected": "弹窗甲（【标题：\"确认？\"】）\"是\"按钮不可用。"}
+{"label": "novel/bracket-whole/（【\"", "input": "（【标题：\"确认？\"】）（【标题：\"确认？\"】）结束。", "expected": "（【标题：\"确认？\"】）结束。"}
+{"label": "novel/bracket-different/（【\"", "input": "（【标题：\"确认？\"】）（【标题：\"取消？\"】）", "expected": "（【标题：\"确认？\"】）（【标题：\"取消？\"】）"}
+{"label": "novel/metadata/（【\"", "input": "弹窗甲（【标题：\"确认？\"】）里的按钮不可用。弹窗乙（【标题：\"确认？\"】）里的按钮不可用。", "expected": "弹窗甲（【标题：\"确认？\"】）里的按钮不可用。弹窗乙（【标题：\"确认？\"】）里的按钮不可用。"}
+{"label": "novel/quoted-adjacent/（【\"", "input": "（【标题：\"确认？\"】）\"判断正误。\"（【标题：\"取消？\"】）\"判断真伪。\"", "expected": "（【标题：\"确认？\"】）\"判断正误。\"（【标题：\"取消？\"】）\"判断真伪。\""}
+{"label": "novel/more-controls/0/different", "input": "选择 T.选择 U.", "expected": "选择 T.选择 U."}
+{"label": "novel/more-controls/0/repeat", "input": "选择 T.选择 T.", "expected": "选择 T."}
+{"label": "novel/more-controls/1/different", "input": "按 K.按 L.", "expected": "按 K.按 L."}
+{"label": "novel/more-controls/1/repeat", "input": "按 K.按 K.", "expected": "按 K."}
+{"label": "novel/more-controls/2/different", "input": "Run D. Run X.", "expected": "Run D. Run X."}
+{"label": "novel/more-controls/2/repeat", "input": "Run D. Run D.", "expected": "Run D."}
+{"label": "novel/more-controls/3/different", "input": "Pick D. Pick K.", "expected": "Pick D. Pick K."}
+{"label": "novel/more-controls/3/repeat", "input": "Pick D. Pick D.", "expected": "Pick D."}
+{"label": "novel/more-controls/4/different", "input": "Call Dr. 王。Call Dr. 李。", "expected": "Call Dr. 王。Call Dr. 李。"}
+{"label": "novel/more-controls/4/repeat", "input": "Call Dr. 王。Call Dr. 王。", "expected": "Call Dr. 王。"}
+{"label": "novel/more-controls/5/different", "input": "收货地是U.S.东部。收货地是U.S.西部。", "expected": "收货地是U.S.东部。收货地是U.S.西部。"}
+{"label": "novel/more-controls/5/repeat", "input": "收货地是U.S.东部。收货地是U.S.东部。", "expected": "收货地是U.S.东部。"}
+{"label": "novel/more-controls/6/different", "input": "Read A. A. Milne. Read A. A. Gill.", "expected": "Read A. A. Milne. Read A. A. Gill."}
+{"label": "novel/more-controls/6/repeat", "input": "Read A. A. Milne. Read A. A. Milne.", "expected": "Read A. A. Milne."}
+{"label": "novel/more-controls/7/different", "input": "Buy from Acme Inc. Buy from Jet Inc.", "expected": "Buy from Acme Inc. Buy from Jet Inc."}
+{"label": "novel/more-controls/7/repeat", "input": "Buy from Acme Inc. Buy from Acme Inc.", "expected": "Buy from Acme Inc."}
+{"label": "novel/more-controls/8/different", "input": "The meeting starts at 6 p.m. The meeting starts at 5 p.m.", "expected": "The meeting starts at 6 p.m. The meeting starts at 5 p.m."}
+{"label": "novel/more-controls/8/repeat", "input": "The meeting starts at 6 p.m. The meeting starts at 6 p.m.", "expected": "The meeting starts at 6 p.m."}
+{"label": "novel/more-controls/9/different", "input": "按下“停止”。按下“取消”。", "expected": "按下“停止”。按下“取消”。"}
+{"label": "novel/more-controls/9/repeat", "input": "按下“停止”。按下“停止”。", "expected": "按下“停止”。"}
+{"label": "novel/more-controls/10/different", "input": "“稍后（明天）再试！”“稍后（明天）别试！”", "expected": "“稍后（明天）再试！”“稍后（明天）别试！”"}
+{"label": "novel/more-controls/10/repeat", "input": "“稍后（明天）再试！”“稍后（明天）再试！”", "expected": "“稍后（明天）再试！”"}
+{"label": "novel/more-controls/11/different", "input": "「使用『確認』を押してください。」「使用『取消』を押してください。」", "expected": "「使用『確認』を押してください。」「使用『取消』を押してください。」"}
+{"label": "novel/more-controls/11/repeat", "input": "「使用『確認』を押してください。」「使用『確認』を押してください。」", "expected": "「使用『確認』を押してください。」"}
+{"label": "novel/more-controls/12/different", "input": "(She asked “Done?”)(She asked “Continue?”)", "expected": "(She asked “Done?”)(She asked “Continue?”)"}
+{"label": "novel/more-controls/12/repeat", "input": "(She asked “Done?”)(She asked “Done?”)", "expected": "(She asked “Done?”)"}
+{"label": "novel/more-controls/13/different", "input": "【他说：“开会吧！”】【他说：“回家吧！”】", "expected": "【他说：“开会吧！”】【他说：“回家吧！”】"}
+{"label": "novel/more-controls/13/repeat", "input": "【他说：“开会吧！”】【他说：“开会吧！”】", "expected": "【他说：“开会吧！”】"}

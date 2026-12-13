@@ -29,7 +29,7 @@ class SentenceFilterTest(unittest.TestCase):
     def test_full_sentence_replay(self):
         fixture = Path(__file__).with_name("dataflow-sentences.jsonl")
         cases = [json.loads(line) for line in fixture.read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(len(cases), 276)
+        self.assertEqual(len(cases), 700)
         self.assertEqual(len({case["label"] for case in cases}), len(cases))
         self.check_rows([(case["input"], case["expected"]) for case in cases])
 
@@ -48,6 +48,38 @@ class SentenceFilterTest(unittest.TestCase):
             (unit + unit + "再见。", unit + "再见。")
             for unit in ("（她说：“好！”）", '(He said "OK!")', "【「请进。」】")
         ] + [(text, text) for text in ("（她说：“好！”）（他说：“好！”）", "（她说：“好！”）（她说：“再见！”）")])
+
+    def test_inline_quotes_do_not_split_instructions(self):
+        rows = []
+        for title in ("（标题“确认？”）", "【「確認！」】", '("Confirm?")', "标题“确认？”"):
+            left = f"在甲弹窗{title}“是”按钮下方标红。"
+            other_target = f"在乙弹窗{title}“是”按钮下方标红。"
+            other_action = f"在甲弹窗{title}“否”按钮下方标蓝。"
+            for other in (other_target, other_action):
+                rows.append((left + other, left + other))
+            rows.append((left + left, left))
+        self.check_rows(rows)
+
+    def test_adjacent_labels_belong_to_the_instruction(self):
+        rows = []
+        for opening, closing in ("“”", "「」", "『』", "‘’", '""', "''"):
+            quote = opening + "完成！" + closing
+            next_quote = opening + "继续！" + closing
+            rows.append((quote + next_quote + quote, quote + next_quote))
+            title = opening + "确认？" + closing
+            first = title + opening + "是" + closing + "按钮标红。"
+            other = title + opening + "否" + closing + "按钮标蓝。"
+            rows.extend([(first + other, first + other), (first + first, first)])
+        self.check_rows(rows)
+
+    def test_labels_and_email_addresses_stay_with_their_content(self):
+        rows = []
+        for unit in ("1.项目", "10． 项目", "sales@abc.甲.com", "张.同学@学校.example.org"):
+            first, other = "甲：" + unit + "。", "乙：" + unit + "。"
+            rows.extend([(first + other, first + other), (first + first, first)])
+        for stop in ("．", "｡", "⋯", "⋯⋯"):
+            rows.append(("继续" + stop + "继续" + stop, "继续" + stop))
+        self.check_rows(rows)
 
     def test_fragment_boundaries(self):
         # Vary the initials, separators, sentence position and number of copies.
