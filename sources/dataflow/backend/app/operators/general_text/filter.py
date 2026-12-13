@@ -19,7 +19,12 @@ def collapse_adjacent_lines(text):
         line = parts[index]
         if line and not line.isspace() and line == parts[previous]:
             continue
-        kept.extend((parts[previous + 1], line))
+        separator = parts[previous + 1]
+        # A removed line can bring a bare CR next to an empty line's LF.
+        # Keep the CR and encode just that empty line's ending as CRLF.
+        if separator == "\n" and kept[-2:] == ["\r", ""]:
+            separator = "\r\n"
+        kept.extend((separator, line))
         previous = index
     return "".join(kept)
 

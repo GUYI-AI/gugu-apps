@@ -2,6 +2,7 @@
 import json
 import sys
 import unittest
+from itertools import product
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -10,6 +11,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sources/dataflow/backend"))
 from app.gugu_policy import LLM_OPERATORS, OPERATORS
 from app.services.operator_registry import OperatorRegistry
+from app.operators.general_text.filter import collapse_adjacent_lines
 
 
 class SentenceFilterTest(unittest.TestCase):
@@ -48,6 +50,23 @@ class SentenceFilterTest(unittest.TestCase):
                 (sep.join(["A", "", "A"]), sep.join(["A", "", "A"])),
             ])
         self.check_rows(rows + [("one\r\none\ntwo", "one\r\ntwo"), ("two\ntwo\r\ntwo", "two")])
+
+    def test_blank_line_survives_mixed_endings_and_a_second_pass(self):
+        rows = []
+        for first, removed, blank in product(("\r", "\n", "\r\n"), repeat=3):
+            if removed + blank == "\r\n":
+                continue  # One line ending in the source, not an empty line.
+            for tail in ("B", "A."):
+                line = "A" if tail == "B" else "A."
+                text = line + first + line + removed + blank + tail
+                expected = line + first + ("\r\n" if first + blank == "\r\n" else blank) + tail
+                with self.subTest(text=text):
+                    result = collapse_adjacent_lines(text)
+                    self.assertEqual(result.splitlines(), [line, "", tail])
+                    self.assertEqual(collapse_adjacent_lines(result), result)
+                rows.append((text, expected))
+        self.assertEqual(len(rows), 48)
+        self.check_rows(rows)
 
     def test_preserve_content_and_record_boundaries(self):
         inputs = [
