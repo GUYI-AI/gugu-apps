@@ -7,7 +7,8 @@ interface was not redrawn. A test-rig label in the window's corner was hidden fo
 over the capture afterwards to mark the key point.
 
 - `1.jpg`: an agent opens the Chinese "What's New in Python 3.13" page in the conversation's browser tab and sums up three
-  updates. The box marks the page's address and heading.
+  updates. The page is scrolled to its list of interpreter improvements, which the box marks; the lines above it carry a
+  markup error of the page's own that would read as a rendering fault.
 - `2.jpg`: an agent works the Calculator on this computer; the Computer tab beside the conversation shows the real
   Calculator window. The box marks the result, 1,104.15.
 - `0-promo.png`: the market cover, `scripts/promo/computer-use.html`: the conversation from `2.jpg` (a device-scale-2
