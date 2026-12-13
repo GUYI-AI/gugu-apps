@@ -45,7 +45,7 @@ function run(locale, response, mount = false) {
       context = listen;
       return () => { context = undefined; };
     };
-    state.getConfig = () => { pending = method.call(state); };
+    state.getConfig = (event) => { pending = method.call(state, event); return pending; };
     state.i18nInit = state.timerInit = state.clearTimer = () => {};
     env.component.mounted.call(state);
     return {
@@ -140,7 +140,7 @@ try {
     }
     assert.equal(env.calls.length, 3, 'one initial request plus two automatic retries');
     assert.equal(env.state.startupFailure.retry, 'Retry');
-    assert.match(sfc, /<button type="button" @click="getConfig">/);
+    assert.match(sfc, /<button type="button"[^>]*@click="getConfig"/);
     env.state.getConfig();
     await env.settled();
     assert.equal(env.calls.length, 4);
@@ -158,6 +158,56 @@ try {
       env.notify({ visible: true });
     }
     assert.equal(env.calls.length, 5);
+    env.unmount();
+  });
+  test('the second click 92 ms after an immediate failure is still part of one retry', async () => {
+    const env = run('en-US', () => { throw new Error(processFailure.stderr.trim()); }, true);
+    await env.result;
+    await env.state.getConfig({ detail: 1, timeStamp: 1000 });
+    assert.ok(env.state.startupFailure);
+    assert.equal(env.state.starting, false);
+    assert.equal(env.calls.length, 2);
+    await env.state.getConfig({ detail: 2, timeStamp: 1092 });
+    assert.equal(env.calls.length, 2, 'initial load and one manual retry');
+    env.unmount();
+  });
+  test('two separate single clicks and a keyboard activation each retry', async () => {
+    const env = run('en-US', () => { throw new Error(processFailure.stderr.trim()); }, true);
+    await env.result;
+    await env.state.getConfig({ detail: 1, timeStamp: 1000 });
+    assert.equal(env.calls.length, 2);
+    await env.state.getConfig({ detail: 1, timeStamp: 2000 });
+    assert.equal(env.calls.length, 3);
+    await env.state.getConfig({ detail: 0, timeStamp: 2092 });
+    assert.equal(env.calls.length, 4);
+    env.unmount();
+  });
+  test('manual retry keeps the button disabled until settled and leaves automatic retries available', async () => {
+    const retry = Promise.withResolvers();
+    let attempt = 0;
+    const env = run('zh-CN', () => {
+      if (++attempt === 2) return retry.promise;
+      throw new Error(processFailure.stderr.trim());
+    }, true);
+    await env.result;
+    const notice = env.state.startupFailure;
+    const pending = env.state.getConfig({ detail: 1 });
+    assert.equal(env.state.starting, true);
+    assert.equal(env.state.startupFailure, notice);
+    assert.match(sfc, /<button type="button"[^>]*:disabled="starting"/);
+    await env.state.getConfig({ detail: 1 });
+    env.notify({ visible: false });
+    env.notify({ visible: true });
+    assert.equal(env.calls.length, 2);
+    retry.reject(new Error(processFailure.stderr.trim()));
+    await pending;
+    assert.equal(env.state.starting, false);
+    for (let i = 0; i < 3; i++) {
+      env.notify({ visible: false });
+      env.notify({ visible: true });
+      await env.settled();
+    }
+    assert.equal(env.calls.length, 4, 'an in-flight manual retry did not consume the two automatic attempts');
     env.unmount();
   });
   test('a different rejection is visible, not misdiagnosed or raw stderr', async () => {

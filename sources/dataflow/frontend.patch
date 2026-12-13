@@ -1,16 +1,19 @@
 diff --git a/frontend/src/App.vue b/frontend/src/App.vue
-index 8fee5f8..d8b5e0e 100644
+index 8fee5f8..d937df4 100644
 --- a/frontend/src/App.vue
 +++ b/frontend/src/App.vue
-@@ -1,6 +1,17 @@
+@@ -1,6 +1,20 @@
  <template>
      <div id="app">
 -        <router-view />
-+        <main v-if="startupFailure" class="startup-notice" role="alert">
++        <main v-if="startupFailure" class="startup-notice" role="alert"
++            tabindex="-1" :aria-busy="starting" @pointerdown.capture="trackRetryTarget">
 +            <h1>{{ startupFailure.title }}</h1>
 +            <p>{{ startupFailure.action }}</p>
 +            <code v-if="startupFailure.command">{{ startupFailure.command }}</code>
-+            <button type="button" @click="getConfig">{{ startupFailure.retry }}</button>
++            <button type="button" ref="retryButton" :disabled="starting" @click="getConfig">
++                {{ starting ? loading?.title : startupFailure.retry }}
++            </button>
 +        </main>
 +        <main v-else-if="!ready" class="startup-wait" role="status">
 +            <span id="startup-title">{{ loading?.title }}</span>
@@ -21,7 +24,7 @@ index 8fee5f8..d8b5e0e 100644
      </div>
  </template>
  
-@@ -10,10 +21,38 @@ import { mapActions } from 'pinia'
+@@ -10,10 +24,39 @@ import { mapActions } from 'pinia'
  import { useAppConfig } from '@/stores/appConfig'
  import { useTheme } from './stores/theme';
  
@@ -55,12 +58,13 @@ index 8fee5f8..d8b5e0e 100644
          return {
 +            startupFailure: null,
 +            starting: false,
++            retryClicks: 0,
 +            ready: false,
 +            loading: null,
              timer: {
                  screenWidth: null
              }
-@@ -23,6 +62,23 @@ export default {
+@@ -23,6 +66,23 @@ export default {
          $route() { }
      },
      mounted() {
@@ -76,7 +80,7 @@ index 8fee5f8..d8b5e0e 100644
 +            if (typeof layout?.visible !== 'boolean') return
 +            const reopened = hidden && layout.visible
 +            hidden = !layout.visible
-+            if (reopened && this.startupFailure && autoRetriesLeft > 0) {
++            if (reopened && !this.starting && this.startupFailure && autoRetriesLeft > 0) {
 +                autoRetriesLeft--
 +                this.getConfig()
 +            }
@@ -84,7 +88,7 @@ index 8fee5f8..d8b5e0e 100644
          this.getConfig()
          this.i18nInit()
          this.timerInit()
-@@ -36,17 +92,25 @@ export default {
+@@ -36,17 +96,39 @@ export default {
          ...mapActions(useTheme, {
              reviseTheme: 'reviseTheme'
          }),
@@ -99,10 +103,23 @@ index 8fee5f8..d8b5e0e 100644
 -                    }
 -                }
 -            })
-+        async getConfig() {
++        trackRetryTarget(event) {
++            // Touch click counts can span different targets, including a disabled button.
++            if (this.starting || event.target !== this.$refs.retryButton) this.retryClicks = 0
++        },
++        async getConfig(click) {
 +            if (this.starting || this.ready) return
++            const count = click?.detail ?? 0
++            const repeated = count > 1 && count === this.retryClicks + 1
++            this.retryClicks = count
++            if (repeated) return
++            // Keep the keyboard position before Retry while it is disabled. Never
++            // move focus on completion: the user may have tabbed to the host.
++            if (click?.detail === 0 && click.currentTarget?.matches(':focus')) {
++                click.currentTarget.parentElement.focus({ preventScroll: true })
++            }
 +            this.starting = true
-+            this.startupFailure = null
++            if (!click) this.startupFailure = null
 +            try {
 +                const deadline = Date.now() + 10 * 60_000
 +                let res
@@ -112,6 +129,7 @@ index 8fee5f8..d8b5e0e 100644
 +                if (res.code !== 200) throw new Error('DataFlow did not become ready')
 +                if (res.data?.language) this.reviseLanguage(res.data.language)
 +                if (res.data?.theme) this.reviseTheme(res.data.theme)
++                this.startupFailure = null
 +                this.ready = true
 +            } catch (error) {
 +                this.startupFailure = await startupNotice(error)
@@ -121,7 +139,7 @@ index 8fee5f8..d8b5e0e 100644
          },
          i18nInit() {
              this.reviseI18N(i18n)
-@@ -63,7 +127,8 @@ export default {
+@@ -63,7 +145,8 @@ export default {
              }
          }
      },
@@ -131,7 +149,7 @@ index 8fee5f8..d8b5e0e 100644
          this.clearTimer()
      }
  }
-@@ -85,6 +150,71 @@ body {
+@@ -85,6 +168,76 @@ body {
      overflow: hidden;
  }
  
@@ -189,6 +207,11 @@ index 8fee5f8..d8b5e0e 100644
 +    color: var(--em-accent-contrast, #fff);
 +    font: inherit;
 +    cursor: pointer;
++}
++
++.startup-notice button:disabled {
++    opacity: 0.6;
++    cursor: wait;
 +}
 +
 +.startup-notice code {
