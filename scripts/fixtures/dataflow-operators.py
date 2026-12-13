@@ -29,9 +29,25 @@ class SentenceFilterTest(unittest.TestCase):
     def test_full_sentence_replay(self):
         fixture = Path(__file__).with_name("dataflow-sentences.jsonl")
         cases = [json.loads(line) for line in fixture.read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(len(cases), 164)
+        self.assertEqual(len(cases), 276)
         self.assertEqual(len({case["label"] for case in cases}), len(cases))
         self.check_rows([(case["input"], case["expected"]) for case in cases])
+
+    def test_mixed_script_spacing_does_not_change_abbreviations(self):
+        rows = []
+        for title in ("Dr.", "Prof.", "A.", "J.J.", "e.g.", "U.S.", "Ph.", "Ch."):
+            for gap in ("", " ", "\t", "\u00a0", "\u3000"):
+                left = f"联系{title}{gap}张。"
+                for right in (f"联系{title}{gap}王。", f"拜访{title}{gap}张。"):
+                    rows.append((left + right, left + right))
+                rows.append((left + left + "结束。", left + "结束。"))
+        self.check_rows(rows)
+
+    def test_closing_brackets_belong_to_the_whole_quote(self):
+        self.check_rows([
+            (unit + unit + "再见。", unit + "再见。")
+            for unit in ("（她说：“好！”）", '(He said "OK!")', "【「请进。」】")
+        ] + [(text, text) for text in ("（她说：“好！”）（他说：“好！”）", "（她说：“好！”）（她说：“再见！”）")])
 
     def test_fragment_boundaries(self):
         # Vary the initials, separators, sentence position and number of copies.

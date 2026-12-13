@@ -162,3 +162,115 @@
 {"label": "initials/name-repeated-initial-en", "input": "A. A. 的两个字母相同。", "expected": "A. A. 的两个字母相同。"}
 {"label": "abbreviation/abbreviation-single", "input": "Ph. Ph. Miller", "expected": "Ph. Ph. Miller"}
 {"label": "abbreviation/abbreviation-repeat", "input": "Ph. Ph. Miller wrote it. Ph. Ph. Miller wrote it.", "expected": "Ph. Ph. Miller wrote it."}
+{"label": "independent/dr/diff", "input": "Ask Dr. Martin. Ask Dr. Stewart.", "expected": "Ask Dr. Martin. Ask Dr. Stewart."}
+{"label": "independent/dr/same", "input": "Dr. Diaz came early. Dr. Diaz came early.", "expected": "Dr. Diaz came early."}
+{"label": "independent/dr/only", "input": "Dr. Dr. Young", "expected": "Dr. Dr. Young"}
+{"label": "independent/eg/diff", "input": "Include e.g. apples. Include e.g. pears.", "expected": "Include e.g. apples. Include e.g. pears."}
+{"label": "independent/eg/same", "input": "Give one example, e.g. apples. Give one example, e.g. apples.", "expected": "Give one example, e.g. apples."}
+{"label": "independent/eg/only", "input": "e.g. e.g. examples", "expected": "e.g. e.g. examples"}
+{"label": "independent/us/diff", "input": "Read the U.S. Constitution. Read the U.S. Code.", "expected": "Read the U.S. Constitution. Read the U.S. Code."}
+{"label": "independent/us/same", "input": "Visit the U.S. Embassy. Visit the U.S. Embassy.", "expected": "Visit the U.S. Embassy."}
+{"label": "independent/us/only", "input": "U.S. U.S. Army.", "expected": "U.S. U.S. Army."}
+{"label": "independent/numeral/diff", "input": "Use 3.14 radians. Use 3.15 radians.", "expected": "Use 3.14 radians. Use 3.15 radians."}
+{"label": "independent/numeral/same", "input": "The value is 3.14. The value is 3.14.", "expected": "The value is 3.14."}
+{"label": "independent/numeral/shared", "input": "Total 3. Total 3.14 is correct.", "expected": "Total 3. Total 3.14 is correct."}
+{"label": "independent/version/same", "input": "Install v1.2. Install v1.2. Then retry.", "expected": "Install v1.2. Then retry."}
+{"label": "independent/version/diff", "input": "Install v1.2.1 first. Install v1.2.2 next.", "expected": "Install v1.2.1 first. Install v1.2.2 next."}
+{"label": "independent/ellipsis/diff", "input": "It was… quiet. It was… dark.", "expected": "It was… quiet. It was… dark."}
+{"label": "independent/ellipsis/same", "input": "等等……等等……好了。", "expected": "等等……好了。"}
+{"label": "independent/ellipsis/three", "input": "Go on... Go on... Right.", "expected": "Go on... Right."}
+{"label": "independent/ellipsis/lower", "input": "Well… well… maybe.", "expected": "Well… well… maybe."}
+{"label": "independent/mixed/lang", "input": "规则 ok!规则 ok!结束。", "expected": "规则 ok!结束。"}
+{"label": "independent/mixed/no-space", "input": "选择 Z.选择 Z.结束。", "expected": "选择 Z.结束。"}
+{"label": "independent/mixed/window", "input": "中文 ok!其他中文 ok!", "expected": "中文 ok!其他中文 ok!"}
+{"label": "independent/mixed/dr-no-space", "input": "请找 Dr.张。请找 Dr.王。", "expected": "请找 Dr.张。请找 Dr.王。"}
+{"label": "independent/mixed/us-no-space", "input": "我在 U.S.工作。我在 U.S.旅行。", "expected": "我在 U.S.工作。我在 U.S.旅行。"}
+{"label": "independent/mixed/eg-no-space", "input": "请列举 e.g.苹果。请列举 e.g.香蕉。", "expected": "请列举 e.g.苹果。请列举 e.g.香蕉。"}
+{"label": "independent/mixed/initial-no-space", "input": "致 A.张。致 A.李。", "expected": "致 A.张。致 A.李。"}
+{"label": "independent/mixed/dr-spaced", "input": "请找 Dr. 张。请找 Dr. 王。", "expected": "请找 Dr. 张。请找 Dr. 王。"}
+{"label": "independent/mixed/us-spaced", "input": "我在 U.S. 工作。我在 U.S. 旅行。", "expected": "我在 U.S. 工作。我在 U.S. 旅行。"}
+{"label": "independent/mixed/eg-spaced", "input": "请列举 e.g. 苹果。请列举 e.g. 香蕉。", "expected": "请列举 e.g. 苹果。请列举 e.g. 香蕉。"}
+{"label": "independent/mixed/initial-spaced", "input": "致 A. 张。致 A. 李。", "expected": "致 A. 张。致 A. 李。"}
+{"label": "independent/mixed/dr-equal", "input": "请找 Dr.张。请找 Dr.张。", "expected": "请找 Dr.张。"}
+{"label": "independent/mixed/us-equal", "input": "我在 U.S.工作。我在 U.S.工作。", "expected": "我在 U.S.工作。"}
+{"label": "independent/quoted/within", "input": "He said “Come! Come!” and left.", "expected": "He said “Come! Come!” and left."}
+{"label": "independent/quoted/tag", "input": "“Wait!” he said. “Wait!” she said.", "expected": "“Wait!” he said. “Wait!” she said."}
+{"label": "independent/quoted/whole", "input": "She said “Good night.” She said “Good night.”", "expected": "She said “Good night.”"}
+{"label": "independent/quoted/paren", "input": "（她说：“好！”）（她说：“好！”）再见。", "expected": "（她说：“好！”）再见。"}
+{"label": "independent/paren/whole", "input": "(All done.) (All done.) Good.", "expected": "(All done.) Good."}
+{"label": "independent/paren/zh", "input": "（结束！）（结束！）再见。", "expected": "（结束！）再见。"}
+{"label": "independent/paren/tag", "input": "(Yes!) she answered. (Yes!) he answered.", "expected": "(Yes!) she answered. (Yes!) he answered."}
+{"label": "independent/initial/duo", "input": "C. C. Chen called. C. C. Cho called.", "expected": "C. C. Chen called. C. C. Cho called."}
+{"label": "independent/initial/final", "input": "Take route J. Take route J. Wait.", "expected": "Take route J. Wait."}
+{"label": "independent/initial/alone", "input": "A.\nA.\nAuthor", "expected": "A.\nA.\nAuthor"}
+{"label": "independent/initial/repeated-surname", "input": "E. E. Cummings wrote it. E. E. Cummings wrote it.", "expected": "E. E. Cummings wrote it."}
+{"label": "independent/initial/consecutive", "input": "A. A. S. A. A. S. Labs", "expected": "A. A. S. A. A. S. Labs"}
+{"label": "independent/initial/compact", "input": "J.J. Fox and J.J. Lin.", "expected": "J.J. Fox and J.J. Lin."}
+{"label": "independent/url/diff", "input": "See https://example.com/甲！乙。See https://example.com/甲！丙。", "expected": "See https://example.com/甲！乙。See https://example.com/甲！丙。"}
+{"label": "independent/url/nonend-dot", "input": "See https://example.com/甲。乙。See https://example.com/甲。丙。", "expected": "See https://example.com/甲。乙。See https://example.com/甲。丙。"}
+{"label": "independent/url/embedded", "input": "Read https://example.com/t?a=1.1&b=2. Read https://example.com/t?a=1.2&b=2.", "expected": "Read https://example.com/t?a=1.1&b=2. Read https://example.com/t?a=1.2&b=2."}
+{"label": "independent/url/repeat", "input": "请到 https://a.co/a!b。请到 https://a.co/a!b。再见。", "expected": "请到 https://a.co/a!b。再见。"}
+{"label": "paired/dr/tight/prefix", "input": "提及 Dr.张。提及 Dr.李。", "expected": "提及 Dr.张。提及 Dr.李。"}
+{"label": "paired/dr/tight/suffix", "input": "提及 Dr.张。另见 Dr.张。", "expected": "提及 Dr.张。另见 Dr.张。"}
+{"label": "paired/dr/tight/equal", "input": "提及 Dr.张。提及 Dr.张。", "expected": "提及 Dr.张。"}
+{"label": "paired/dr/space/prefix", "input": "提及 Dr. 张。提及 Dr. 李。", "expected": "提及 Dr. 张。提及 Dr. 李。"}
+{"label": "paired/dr/space/suffix", "input": "提及 Dr. 张。另见 Dr. 张。", "expected": "提及 Dr. 张。另见 Dr. 张。"}
+{"label": "paired/dr/space/equal", "input": "提及 Dr. 张。提及 Dr. 张。", "expected": "提及 Dr. 张。"}
+{"label": "paired/dr/tab/prefix", "input": "提及 Dr.\t张。提及 Dr.\t李。", "expected": "提及 Dr.\t张。提及 Dr.\t李。"}
+{"label": "paired/dr/tab/suffix", "input": "提及 Dr.\t张。另见 Dr.\t张。", "expected": "提及 Dr.\t张。另见 Dr.\t张。"}
+{"label": "paired/dr/tab/equal", "input": "提及 Dr.\t张。提及 Dr.\t张。", "expected": "提及 Dr.\t张。"}
+{"label": "paired/eg/tight/prefix", "input": "提及 e.g.张。提及 e.g.李。", "expected": "提及 e.g.张。提及 e.g.李。"}
+{"label": "paired/eg/tight/suffix", "input": "提及 e.g.张。另见 e.g.张。", "expected": "提及 e.g.张。另见 e.g.张。"}
+{"label": "paired/eg/tight/equal", "input": "提及 e.g.张。提及 e.g.张。", "expected": "提及 e.g.张。"}
+{"label": "paired/eg/space/prefix", "input": "提及 e.g. 张。提及 e.g. 李。", "expected": "提及 e.g. 张。提及 e.g. 李。"}
+{"label": "paired/eg/space/suffix", "input": "提及 e.g. 张。另见 e.g. 张。", "expected": "提及 e.g. 张。另见 e.g. 张。"}
+{"label": "paired/eg/space/equal", "input": "提及 e.g. 张。提及 e.g. 张。", "expected": "提及 e.g. 张。"}
+{"label": "paired/eg/tab/prefix", "input": "提及 e.g.\t张。提及 e.g.\t李。", "expected": "提及 e.g.\t张。提及 e.g.\t李。"}
+{"label": "paired/eg/tab/suffix", "input": "提及 e.g.\t张。另见 e.g.\t张。", "expected": "提及 e.g.\t张。另见 e.g.\t张。"}
+{"label": "paired/eg/tab/equal", "input": "提及 e.g.\t张。提及 e.g.\t张。", "expected": "提及 e.g.\t张。"}
+{"label": "paired/us/tight/prefix", "input": "提及 U.S.张。提及 U.S.李。", "expected": "提及 U.S.张。提及 U.S.李。"}
+{"label": "paired/us/tight/suffix", "input": "提及 U.S.张。另见 U.S.张。", "expected": "提及 U.S.张。另见 U.S.张。"}
+{"label": "paired/us/tight/equal", "input": "提及 U.S.张。提及 U.S.张。", "expected": "提及 U.S.张。"}
+{"label": "paired/us/space/prefix", "input": "提及 U.S. 张。提及 U.S. 李。", "expected": "提及 U.S. 张。提及 U.S. 李。"}
+{"label": "paired/us/space/suffix", "input": "提及 U.S. 张。另见 U.S. 张。", "expected": "提及 U.S. 张。另见 U.S. 张。"}
+{"label": "paired/us/space/equal", "input": "提及 U.S. 张。提及 U.S. 张。", "expected": "提及 U.S. 张。"}
+{"label": "paired/us/tab/prefix", "input": "提及 U.S.\t张。提及 U.S.\t李。", "expected": "提及 U.S.\t张。提及 U.S.\t李。"}
+{"label": "paired/us/tab/suffix", "input": "提及 U.S.\t张。另见 U.S.\t张。", "expected": "提及 U.S.\t张。另见 U.S.\t张。"}
+{"label": "paired/us/tab/equal", "input": "提及 U.S.\t张。提及 U.S.\t张。", "expected": "提及 U.S.\t张。"}
+{"label": "paired/initial/tight/prefix", "input": "提及 A.张。提及 A.李。", "expected": "提及 A.张。提及 A.李。"}
+{"label": "paired/initial/tight/suffix", "input": "提及 A.张。另见 A.张。", "expected": "提及 A.张。另见 A.张。"}
+{"label": "paired/initial/tight/equal", "input": "提及 A.张。提及 A.张。", "expected": "提及 A.张。"}
+{"label": "paired/initial/space/prefix", "input": "提及 A. 张。提及 A. 李。", "expected": "提及 A. 张。提及 A. 李。"}
+{"label": "paired/initial/space/suffix", "input": "提及 A. 张。另见 A. 张。", "expected": "提及 A. 张。另见 A. 张。"}
+{"label": "paired/initial/space/equal", "input": "提及 A. 张。提及 A. 张。", "expected": "提及 A. 张。"}
+{"label": "paired/initial/tab/prefix", "input": "提及 A.\t张。提及 A.\t李。", "expected": "提及 A.\t张。提及 A.\t李。"}
+{"label": "paired/initial/tab/suffix", "input": "提及 A.\t张。另见 A.\t张。", "expected": "提及 A.\t张。另见 A.\t张。"}
+{"label": "paired/initial/tab/equal", "input": "提及 A.\t张。提及 A.\t张。", "expected": "提及 A.\t张。"}
+{"label": "paired/initials/tight/prefix", "input": "提及 J.J.张。提及 J.J.李。", "expected": "提及 J.J.张。提及 J.J.李。"}
+{"label": "paired/initials/tight/suffix", "input": "提及 J.J.张。另见 J.J.张。", "expected": "提及 J.J.张。另见 J.J.张。"}
+{"label": "paired/initials/tight/equal", "input": "提及 J.J.张。提及 J.J.张。", "expected": "提及 J.J.张。"}
+{"label": "paired/initials/space/prefix", "input": "提及 J.J. 张。提及 J.J. 李。", "expected": "提及 J.J. 张。提及 J.J. 李。"}
+{"label": "paired/initials/space/suffix", "input": "提及 J.J. 张。另见 J.J. 张。", "expected": "提及 J.J. 张。另见 J.J. 张。"}
+{"label": "paired/initials/space/equal", "input": "提及 J.J. 张。提及 J.J. 张。", "expected": "提及 J.J. 张。"}
+{"label": "paired/initials/tab/prefix", "input": "提及 J.J.\t张。提及 J.J.\t李。", "expected": "提及 J.J.\t张。提及 J.J.\t李。"}
+{"label": "paired/initials/tab/suffix", "input": "提及 J.J.\t张。另见 J.J.\t张。", "expected": "提及 J.J.\t张。另见 J.J.\t张。"}
+{"label": "paired/initials/tab/equal", "input": "提及 J.J.\t张。提及 J.J.\t张。", "expected": "提及 J.J.\t张。"}
+{"label": "paired/prof/tight/prefix", "input": "提及 Prof.张。提及 Prof.李。", "expected": "提及 Prof.张。提及 Prof.李。"}
+{"label": "paired/prof/tight/suffix", "input": "提及 Prof.张。另见 Prof.张。", "expected": "提及 Prof.张。另见 Prof.张。"}
+{"label": "paired/prof/tight/equal", "input": "提及 Prof.张。提及 Prof.张。", "expected": "提及 Prof.张。"}
+{"label": "paired/prof/space/prefix", "input": "提及 Prof. 张。提及 Prof. 李。", "expected": "提及 Prof. 张。提及 Prof. 李。"}
+{"label": "paired/prof/space/suffix", "input": "提及 Prof. 张。另见 Prof. 张。", "expected": "提及 Prof. 张。另见 Prof. 张。"}
+{"label": "paired/prof/space/equal", "input": "提及 Prof. 张。提及 Prof. 张。", "expected": "提及 Prof. 张。"}
+{"label": "paired/prof/tab/prefix", "input": "提及 Prof.\t张。提及 Prof.\t李。", "expected": "提及 Prof.\t张。提及 Prof.\t李。"}
+{"label": "paired/prof/tab/suffix", "input": "提及 Prof.\t张。另见 Prof.\t张。", "expected": "提及 Prof.\t张。另见 Prof.\t张。"}
+{"label": "paired/prof/tab/equal", "input": "提及 Prof.\t张。提及 Prof.\t张。", "expected": "提及 Prof.\t张。"}
+{"label": "paired/natural/object", "input": "请找Dr.张。别找Dr.张。", "expected": "请找Dr.张。别找Dr.张。"}
+{"label": "paired/natural/object2", "input": "请联系Dr.张。请联系Dr.王。", "expected": "请联系Dr.张。请联系Dr.王。"}
+{"label": "paired/natural/us", "input": "出口到U.S.市场。出口到U.S.港口。", "expected": "出口到U.S.市场。出口到U.S.港口。"}
+{"label": "paired/natural/eg", "input": "水果e.g.梨。蔬菜e.g.菜心。", "expected": "水果e.g.梨。蔬菜e.g.菜心。"}
+{"label": "paired/natural/honorific", "input": "我找 Dr.王医生。你找 Dr.王医生。", "expected": "我找 Dr.王医生。你找 Dr.王医生。"}
+{"label": "paired/natural/initial", "input": "收件人 A.陈。发件人 A.陈。", "expected": "收件人 A.陈。发件人 A.陈。"}
+{"label": "paired/b/control", "input": "选择 B.选择 B.继续。", "expected": "选择 B.继续。"}
+{"label": "paired/b/control-diff", "input": "选择 B.改选 C.继续。", "expected": "选择 B.改选 C.继续。"}
+{"label": "paired/dr/control", "input": "Dr.张来了。Dr.王来了。", "expected": "Dr.张来了。Dr.王来了。"}
+{"label": "paired/initial/control", "input": "A.张来了。A.李来了。", "expected": "A.张来了。A.李来了。"}

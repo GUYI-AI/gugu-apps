@@ -8,13 +8,16 @@ from dataflow.utils.storage import DataFlowStorage
 
 # Protect tokens before examining individual punctuation marks. With a missing
 # closing quote we cannot safely infer the end of the speech on this line.
+_BRACKETS = r"】）》)\]"
 _END = re.compile(
     r"""(?P<url>(?:https?://|www\.)[^\s<>"“”‘’「」『』]+)"""
-    r"""|(?P<quote>“[^“”\r\n]*”|‘[^‘’\r\n]*’|「[^「」\r\n]*」|『[^『』\r\n]*』|"[^"\r\n]*"|(?<!\w)'[^'\r\n]*'(?!\w))"""
+    r"""|(?P<quote>“[^“”\r\n]*”|‘[^‘’\r\n]*’|「[^「」\r\n]*」|『[^『』\r\n]*』|"[^"\r\n]*"|(?<!\w)'[^'\r\n]*'(?!\w))""" rf"[{_BRACKETS}]*"
     r"""|(?P<unclosed>[“‘「『]|(?<!\w)["'](?=\S))[^\r\n]*"""
-    r"|(?P<word>(?<![a-z])[a-z]{1,5})\.(?=[^\S\r\n])"
     r"|(?P<ellipsis>…+|\.{2,})"
-    r"""|(?P<stop>[。！？!?]+|(?<!\.)\.(?!\.))(?P<close>["'”’」』】）》)\]]*)"""
+    # Classify the word before a period independently of the next character.
+    # Spacing and script affect whether a stop is possible, never what it ends.
+    r"|(?P<stop>[。！？!?]+|(?P<word>(?<![a-z])[a-z]{1,5})?(?<!\.)\.(?!\.))"
+    rf"""(?P<close>["'”’」』{_BRACKETS}]*)"""
     r"|(?=\r|(?<!\r)\n)|\Z",
     re.IGNORECASE,
 )
@@ -40,7 +43,7 @@ def _stops(text):
                     yield stop.end(), mark
             if text[end - 1] not in ".!?。！？":
                 continue
-        if mark["quote"] and text[end - 2] not in ".!?。！？…":
+        if mark["quote"] and mark["quote"][-2] not in ".!?。！？…":
             continue
         if mark["stop"] and mark["stop"].isascii() and not mark["close"] and end < len(text):
             if not text[end].isspace() and not "\u3400" <= text[end] <= "\u9fff":
