@@ -1,8 +1,10 @@
 {
   "id": "browser-use",
-  "firstRun": true,
-  "unlisted": false,
-  "deprecated": null,
+  "unlisted": true,
+  "deprecated": {
+    "note": "Browser Use 已并入 Computer Use：网页和电脑应用都由 Computer Use 操作，请改装 Computer Use。",
+    "replacedBy": "computer-use"
+  },
   "versions": [
     {
       "version": "0.1.0",
