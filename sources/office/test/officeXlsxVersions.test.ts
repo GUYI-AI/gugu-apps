@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, test, vi } from 'vitest'
+import { fakeSelectionBar } from './support/selectionBar'
 import { until } from './support/awaitCondition'
 
 const appDir = resolve(__dirname, '../app')
@@ -27,6 +28,7 @@ const versions = new Map<number, Uint8Array>([[1, v1]])
 let stored = 1
 let listed = 1
 let changed: () => void = () => {}
+const selectionBar = fakeSelectionBar()
 const gugu = {
   setTabTitle: vi.fn(async () => {}),
   getContext: vi.fn(async () => ({ chat: { id: 'chat-1', name: 'G', kind: 'group', groupId: 'chat-1' }, file: { chat: 'chat-1', id: 'book' }, locale: 'zh-CN', capabilities: ['files:read'] })),
@@ -34,6 +36,7 @@ const gugu = {
   onContextChanged: vi.fn(() => () => {}),
   dispatch: vi.fn(async () => {}),
   files: {
+    showSelectionBar: selectionBar.show,
     list: vi.fn(async () => [{ ...entry, updatedAt: at(listed) }]),
     onChanged: vi.fn((_place: unknown, handler: (change: unknown) => void) => {
       // The chat says how its files are now (#7257): the App reads no list.
@@ -82,7 +85,7 @@ describe('咕咕办公 · 开着的 .xlsx 有了新版本', () => {
     budget.click()
     await until('the second sheet is shown', () => tab() === '2024 预算')
     $('preview').querySelector('.xlsx-scroll')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
-    await until('one cell is picked', () => $('pick-count').textContent === '1 处')
+    await until('one cell is picked', () => selectionBar.count() === '1 处')
 
     stored = 2
     listed = 2

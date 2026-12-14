@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test, vi } from 'vitest'
+import { fakeSelectionBar } from './support/selectionBar'
 
 const fixture = new Uint8Array(readFileSync(resolve(__dirname,'../app/blank.xlsx')))
 const dom = (id: string) => document.getElementById(id)!
@@ -24,15 +25,16 @@ test('keeps the drawn workbook and says an update is loading, then keeps it and 
     .mockResolvedValueOnce({entry,type:'binary',close:closeOld,blob:async()=>({arrayBuffer:async()=>fixture.slice().buffer})})
     .mockResolvedValueOnce({entry:updated,type:'binary',close:closeNew,blob:async()=>({arrayBuffer:read})})
   read.mockImplementationOnce(()=>new Promise((_ok,no)=>{ rejectRead=no }))
+  const selectionBar=fakeSelectionBar()
   const ctx={file:ref,chat:{id:ref.chat},locale:'en',capabilities:['files:read']}
   const host={getContext:async()=>ctx,onContextChanged:(cb:typeof handTo)=>{handTo=cb},onLink:()=>{},setTabTitle:async()=>{},
-    files:{open,onChanged:(_place:unknown, cb:typeof change)=>{change=cb;return ()=>{}}}}
+    files:{showSelectionBar:selectionBar.show,open,onChanged:(_place:unknown, cb:typeof change)=>{change=cb;return ()=>{}}}}
   Object.assign(globalThis,{gugu:host});Object.assign(window,{gugu:host})
   // @ts-expect-error standalone packaged browser JavaScript
   await import('../app/app.js')
   await vi.waitFor(()=>expect(document.body.dataset.state).toBe('doc'),{timeout:3000})
   expect(document.body.classList.contains('fingers')).toBe(true)
-  expect(dom('pick-bar').getAttribute('aria-hidden')).toBe('true')
+  expect(selectionBar.shown()).toBe(false)
   const drawn=dom('preview').firstElementChild
   expect(drawn).not.toBeNull()
   expect(dom('banner').hidden).toBe(true)

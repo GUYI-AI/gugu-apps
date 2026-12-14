@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { fakeSelectionBar } from './support/selectionBar'
 import { until } from './support/awaitCondition'
 
 const appDir = resolve(__dirname, '../app')
@@ -14,6 +15,7 @@ const entry = {
   size: book.length, createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 }
 const ctx = { chat: { id: 'group-1', name: 'G', kind: 'group', groupId: 'group-1' }, file: { id: 'book', chat: 'group-1' }, locale: 'zh-CN', capabilities: ['files:read'] }
+const selectionBar = fakeSelectionBar()
 const gugu = {
   setTabTitle: vi.fn(async () => {}),
   getContext: vi.fn(async () => ctx),
@@ -22,6 +24,7 @@ const gugu = {
   showContextMenu: vi.fn(async (_menu: { x: number; y: number; items: Array<Record<string, unknown>> }): Promise<string | null> => null),
   onLink: vi.fn((handler: (link: { query: Record<string, string>; file: string | null }) => void) => { linked = handler }),
   files: {
+    showSelectionBar: selectionBar.show,
     list: vi.fn(async () => [entry]),
     onChanged: vi.fn(() => () => {}),
     open: vi.fn(async () => ({ entry, type: 'binary', readOnly: true, blob: async () => ({ arrayBuffer: async () => book.slice().buffer }), close: vi.fn() })),
@@ -32,9 +35,9 @@ let linked: (link: { query: Record<string, string>; file: string | null }) => vo
 const $ = (id: string) => document.getElementById(id) as HTMLElement
 const rect = (left: number, top: number, width: number, height: number) =>
   ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
-const bar = () => $('pick-bar')
-const shown = () => bar().classList.contains('on')
-const place = () => [parseFloat(bar().style.left), parseFloat(bar().style.top)]
+const shown = () => selectionBar.shown()
+/** The box the bar is shown by, as [x, y, width, height]; null: docked at the bottom. */
+const place = () => { const r = selectionBar.rect(); return r && [r.x, r.y, r.width, r.height] }
 const sheet = () => $('preview').querySelector<HTMLElement>('.xlsx-scroll')!
 // The sheet's geometry as the view lays this file out (officeXlsxView): row numbers 36 px, header 22 px, row 1 frozen.
 const at = (r: number, c: number) => ({ clientX: 36 + [0, 89, 164, 239, 314][c]! + 5, clientY: 22 + 20 * r + 5 })
@@ -66,15 +69,13 @@ beforeAll(async () => {
   window.matchMedia = vi.fn((query: string) => ({ matches: false, media: query }) as unknown as MediaQueryList)
   // The panel: 600 × 800 at the top of the page (the sheet's box at its corner: jsdom lays nothing out); the bar 220 × 36.
   $('preview').getBoundingClientRect = () => rect(0, 0, 600, 800)
-  Object.defineProperty(bar(), 'offsetWidth', { value: 220 })
-  Object.defineProperty(bar(), 'offsetHeight', { value: 36 })
   // @ts-expect-error — 内置 App 是不经构建的纯 ES module,没有类型;运行时 import 可用。
   await import('../app/app.js')
   await until('the sheet is drawn', () => $('preview').querySelector('.xlsx-scroll') !== null)
 }, 30000)
 
 beforeEach(() => {
-  $('pick-clear').click()
+  selectionBar.clear()
   hand('mouse')
   scrolled(0)
   gugu.dispatch.mockClear()
@@ -94,7 +95,7 @@ const menu = () => gugu.showContextMenu.mock.calls.at(-1)![0] as unknown as Menu
 describe('咕咕办公 · 右键是宿主的文件菜单', () => {
   test('右键一格没选中的:先选上它,它就是交给宿主的选区,链接指着它;菜单里没有办公自己的项', () => {
     expect(rightClick(2, 2).defaultPrevented).toBe(true)
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(selectionBar.count()).toBe('1 处')
     expect(menu()).toEqual({ x: at(2, 2).clientX, y: at(2, 2).clientY, items: [], file, selection: { places: [cell('销售!C3')], text: expect.any(String) }, place: { at: { range: '销售!C3' } } })
     // The host does what is picked with it (Quote Selection is the pick bar's 放进输入框): the page sends nothing itself.
     expect(gugu.dispatch).not.toHaveBeenCalled()
@@ -105,9 +106,9 @@ describe('咕咕办公 · 右键是宿主的文件菜单', () => {
     sheet().dispatchEvent(pointer('pointerdown', { ...at(3, 3), shiftKey: true }))
     sheet().dispatchEvent(pointer('pointerup', at(3, 3)))
     click(5, 4, { metaKey: true })
-    expect($('pick-count').textContent).toBe('2 处')
+    expect(selectionBar.count()).toBe('2 处')
     rightClick(2, 2)
-    expect($('pick-count').textContent).toBe('2 处')
+    expect(selectionBar.count()).toBe('2 处')
     expect(menu().selection!.places).toEqual([cell('销售!B2:D4'), cell('销售!E6')])
     expect(menu().place).toBeUndefined()
   })
@@ -115,7 +116,7 @@ describe('咕咕办公 · 右键是宿主的文件菜单', () => {
   test('右键另一格:换成选它(不是加一处),交给宿主的就是这一格', () => {
     click(1, 1)
     rightClick(4, 3)
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(selectionBar.count()).toBe('1 处')
     expect(menu().selection!.places).toEqual([cell('销售!D5')])
   })
 
@@ -124,7 +125,7 @@ describe('咕咕办公 · 右键是宿主的文件菜单', () => {
     const one = menu().selection!.text
     const shownText = [...$('preview').querySelectorAll<HTMLElement>('.xc')].map((el) => el.textContent ?? '')
     expect(one && shownText.includes(one)).toBeTruthy()
-    $('pick-clear').click()
+    selectionBar.clear()
     click(1, 1)
     sheet().dispatchEvent(pointer('pointerdown', { ...at(2, 2), shiftKey: true }))
     sheet().dispatchEvent(pointer('pointerup', at(2, 2)))

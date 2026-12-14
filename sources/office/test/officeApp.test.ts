@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, test, vi } from 'vitest'
+import { fakeSelectionBar } from './support/selectionBar'
 
 const appDir = resolve(__dirname, '../app')
 const deck = new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/two-slides.pptx')))
@@ -20,6 +21,7 @@ const panel = { chat: { id: 'group-1', name: 'G', kind: 'group', groupId: 'group
 let handTo: (ctx: unknown) => void = () => {}
 /** What stops hearing a chat (onChanged's return). */
 const unwatch = vi.fn()
+const selectionBar = fakeSelectionBar()
 const gugu = {
   setTabTitle: vi.fn(async (_title: string) => {}),
   getContext: vi.fn(async () => panel),
@@ -30,6 +32,7 @@ const gugu = {
   }),
   dispatch: vi.fn(async () => {}),
   files: {
+    showSelectionBar: selectionBar.show,
     list: vi.fn(async () => [files.deck]),
     onChanged: vi.fn((_place: unknown, _handler: () => void) => unwatch),
     open: vi.fn(async (ref: { id: keyof typeof files }) => ({
@@ -74,7 +77,7 @@ describe('咕咕办公 · 页面外壳', () => {
     // Heard from before the file was read (#7257: a version saved meanwhile is not missed), let go once it is not one of its.
     expect(gugu.files.onChanged.mock.calls.map(([place]) => place)).toEqual([{ chat: 'group-1' }])
     expect(unwatch).toHaveBeenCalledTimes(1)
-    expect($('pick-bar').classList.contains('on')).toBe(false)
+    expect(selectionBar.shown()).toBe(false)
   })
 
   test('交给它 .pptx:画出来,标签页是文件名,听的是文件所在的群', async () => {
@@ -87,13 +90,13 @@ describe('咕咕办公 · 页面外壳', () => {
     // Its chat says what changed (#7257): the list is not read.
     expect(gugu.files.list).not.toHaveBeenCalled()
     // Nothing picked: no bar, nothing over the deck but the deck.
-    expect($('pick-bar').classList.contains('on')).toBe(false)
+    expect(selectionBar.shown()).toBe(false)
     expect($('banner').hidden).toBe(true)
     // A pick goes to the composer of the chat the file is in, with a pill to the file (compose's `refs`): the group's.
     $('preview').querySelector<HTMLButtonElement>('.pptx-slide[data-n="1"] .pptx-hit')!.click()
-    expect($('pick-bar').classList.contains('on')).toBe(true)
-    expect($('pick-count').textContent).toBe('1 处')
-    $('pick-send').click()
+    expect(selectionBar.shown()).toBe(true)
+    expect(selectionBar.count()).toBe('1 处')
+    selectionBar.press('send')
     await until(() => expect(gugu.dispatch).toHaveBeenCalledTimes(1))
     const [text, where] = gugu.dispatch.mock.calls[0] as unknown as [string, { refs: { file: { id: string; chat: string } }[] }]
     // The pick is the pill (App 引用 pill): no words of the App's own — the person says what to do.

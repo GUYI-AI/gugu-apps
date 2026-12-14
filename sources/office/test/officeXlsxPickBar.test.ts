@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-// 咕咕办公 · 表格接那条浮条(app.js;演示稿那份见 officePickBar):选中一处才出来、写着几处;表格的浮条桌面上也停在底部正中
+// 咕咕办公 · 表格接那条浮条(app.js;演示稿那份见 officePickBar):选中一处才出来、写着几处;表格的浮条桌面上也停靠底部正中(gugu.files.showSelectionBar 的 rect: null)
 // —— 格子铺满面板，贴着选区摆就压住下一处要点的格(10-15 A/B:选了 B2 再 ⌘ 点 C3,点在浮条上),view.anchor() 恒为 null。
 // Esc 全部取消、Enter 放进输入框是页面的 —— 表格自己的键(方向键、Shift 扩选、⌘A)照旧。手指按下以后浮条也在底部正中。
 // 运行时是假的(getContext / files.open / list / onChanged / dispatch);表是真的 fixtures/xlsx-sales.xlsx。
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { fakeSelectionBar } from './support/selectionBar'
 import { until } from './support/awaitCondition'
 
 const appDir = resolve(__dirname, '../app')
@@ -15,6 +16,7 @@ const entry = {
   size: book.length, createdAt: null, updatedAt: null, createdBy: { id: 'u1', name: 'A', kind: 'human' }, sourceMessageIds: [],
 }
 const ctx = { chat: { id: 'group-1', name: 'G', kind: 'group', groupId: 'group-1' }, file: { id: 'book', chat: 'group-1' }, locale: 'zh-CN', capabilities: ['files:read'] }
+const selectionBar = fakeSelectionBar()
 const gugu = {
   setTabTitle: vi.fn(async () => {}),
   getContext: vi.fn(async () => ctx),
@@ -22,6 +24,7 @@ const gugu = {
   dispatch: vi.fn(async (_text: string, _where: unknown) => {}),
   onLink: vi.fn((handler: (link: { query: Record<string, string>; file: string | null }) => void) => { linked = handler }),
   files: {
+    showSelectionBar: selectionBar.show,
     list: vi.fn(async () => [entry]),
     onChanged: vi.fn(() => () => {}),
     open: vi.fn(async () => ({ entry, type: 'binary', readOnly: true, blob: async () => ({ arrayBuffer: async () => book.slice().buffer }), close: vi.fn() })),
@@ -32,9 +35,9 @@ let linked: (link: { query: Record<string, string>; file: string | null }) => vo
 const $ = (id: string) => document.getElementById(id) as HTMLElement
 const rect = (left: number, top: number, width: number, height: number) =>
   ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
-const bar = () => $('pick-bar')
-const shown = () => bar().classList.contains('on')
-const place = () => [parseFloat(bar().style.left), parseFloat(bar().style.top)]
+const shown = () => selectionBar.shown()
+/** The box the bar is shown by, as [x, y, width, height]; null: docked at the bottom. */
+const place = () => { const r = selectionBar.rect(); return r && [r.x, r.y, r.width, r.height] }
 const sheet = () => $('preview').querySelector<HTMLElement>('.xlsx-scroll')!
 // The sheet's geometry as the view lays this file out (officeXlsxView): row numbers 36 px, header 22 px, row 1 frozen.
 const at = (r: number, c: number) => ({ clientX: 36 + [0, 89, 164, 239, 314][c]! + 5, clientY: 22 + 20 * r + 5 })
@@ -66,15 +69,13 @@ beforeAll(async () => {
   window.matchMedia = vi.fn((query: string) => ({ matches: false, media: query }) as unknown as MediaQueryList)
   // The panel: 600 × 800 at the top of the page (the sheet's box at its corner: jsdom lays nothing out); the bar 220 × 36.
   $('preview').getBoundingClientRect = () => rect(0, 0, 600, 800)
-  Object.defineProperty(bar(), 'offsetWidth', { value: 220 })
-  Object.defineProperty(bar(), 'offsetHeight', { value: 36 })
   // @ts-expect-error — 内置 App 是不经构建的纯 ES module,没有类型;运行时 import 可用。
   await import('../app/app.js')
   await until('the sheet is drawn', () => $('preview').querySelector('.xlsx-scroll') !== null)
 }, 30000)
 
 beforeEach(() => {
-  $('pick-clear').click()
+  selectionBar.clear()
   hand('mouse')
   scrolled(0)
   gugu.dispatch.mockClear()
@@ -85,22 +86,22 @@ describe('咕咕办公 · 表格接那条浮条', () => {
     expect(shown()).toBe(false)
     click(2, 2)
     expect(shown()).toBe(true)
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(selectionBar.count()).toBe('1 处')
     click(4, 1, { metaKey: true })
-    expect($('pick-count').textContent).toBe('2 处')
+    expect(selectionBar.count()).toBe('2 处')
     click(4, 3, { shiftKey: true })
-    expect($('pick-count').textContent).toBe('2 处')
+    expect(selectionBar.count()).toBe('2 处')
   })
 
-  test('桌面:不贴着选区，停在底部正中(底下留的那 100 px 里);加一处、滚动都不挪', () => {
-    // The panel 600 × 800, the bar 220 × 36: (600 − 220) / 2, 800 − 36 − 16.
-    const bottom = [190, 800 - 36 - 16]
+  test('桌面:不贴着选区，停靠底部正中(底下留的那 100 px 里);加一处、滚动都不挪', () => {
+    // Docked: the runtime puts it at the bottom middle (rect null).
+    const bottom = null
     click(2, 2)
+    expect(selectionBar.shown()).toBe(true)
     expect(place()).toEqual(bottom)
-    expect(bar().classList.contains('docked')).toBe(true)
     // The next pick is the cell under the first (B2, then C3 by it): nothing of the bar over the sheet.
     click(3, 2, { metaKey: true })
-    expect($('pick-count').textContent).toBe('2 处')
+    expect(selectionBar.count()).toBe('2 处')
     expect(place()).toEqual(bottom)
     scrolled(20)
     expect(place()).toEqual(bottom)
@@ -138,7 +139,7 @@ describe('咕咕办公 · 表格接那条浮条', () => {
     const badge = $('preview').querySelector<HTMLButtonElement>('.xlsx-badge[data-n="2"]')!
     badge.focus()
     badge.click()
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(selectionBar.count()).toBe('1 处')
     expect(document.activeElement).toBe(sheet())
     const tab = $('preview').querySelectorAll<HTMLButtonElement>('.xlsx-tab')[1]!
     tab.focus()
@@ -155,7 +156,7 @@ describe('咕咕办公 · 表格接那条浮条', () => {
     click(2, 2)
     expect(key(sheet(), { key: 'ArrowDown' }).defaultPrevented).toBe(true)
     expect(key(sheet(), { key: 'a', metaKey: true }).defaultPrevented).toBe(true)
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(selectionBar.count()).toBe('1 处')
     expect(gugu.dispatch).not.toHaveBeenCalled()
   })
 
@@ -165,7 +166,7 @@ describe('咕咕办公 · 表格接那条浮条', () => {
     sheet().dispatchEvent(touch('touchstart'))
     sheet().dispatchEvent(touch('touchend'))
     expect(shown()).toBe(true)
-    expect(place()).toEqual([190, 800 - 36 - 22])
+    expect(place()).toBeNull()
     key(sheet(), { key: 'Escape' })
     expect(shown()).toBe(true)
   })

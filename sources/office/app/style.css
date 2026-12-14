@@ -28,31 +28,6 @@ body[data-state="doc"] .doc-message { display: none; }
    it. The same in both layouts: the hand changing (app.js) must not move the file under the pointer. */
 .preview { padding-bottom: 100px; }
 
-/* The bar that gathers what is picked (app.js placeBar): a dark pill by the last pick — how many, put them in the
-   composer (Enter too), let them all go. Laid over the panel, so showing it moves nothing under it. */
-.pick-bar {
-  position: fixed; z-index: 5; top: 0; left: 0; display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px;
-  border-radius: 999px; background: var(--em-foreground); color: var(--em-background); white-space: nowrap;
-  box-shadow: var(--em-shadow-lift);
-  opacity: 0; transform: translateY(4px) scale(0.98); pointer-events: none; transition: opacity 0.12s, transform 0.12s;
-}
-.pick-bar.on { opacity: 1; transform: none; pointer-events: auto; }
-.pick-count { font-weight: 600; font-variant-numeric: tabular-nums; padding-right: 6px; }
-.pick-send {
-  border: 0; border-radius: 999px; background: var(--em-background); color: var(--em-foreground); font-weight: 600;
-  padding: 5px 12px; cursor: pointer;
-}
-.pick-send kbd { font: inherit; font-size: 11px; opacity: 0.55; margin-left: 4px; }
-.pick-clear {
-  width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--em-background);
-  opacity: 0.7; cursor: pointer;
-}
-.pick-clear:hover { opacity: 1; }
-body.fingers .pick-bar { padding: 6px 6px 6px 16px; }
-body.fingers .pick-send { padding: 8px 10px; }
-body.fingers .pick-send kbd { display: none; }
-body.fingers .pick-clear { width: 36px; height: 36px; }
-
 /* A .pptx (pptx-view.js): the slides, one under another, and the shapes' boxes over them to pick. */
 .pptx-deck { display: flex; flex-direction: column; gap: 14px; max-width: 1100px; margin: 0 auto; }
 /* One finger moving scrolls up and down; held first, the drag after is a box (touchmove is then the slide's own). Two
