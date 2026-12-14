@@ -403,10 +403,11 @@ function renderPicks(picks) {
 
 const BAR_ACTIONS = { send: () => sendPicks(), dispatch: () => sendPicks(false), clear: () => state.current?.view?.clear() }
 
-// On a desktop: by the last pick's mark, the part of it inside the panel; that pick out of sight (its mark cut to the
-// panel shows nothing of it), docked at the bottom middle until it comes back. On a phone: always docked, where the
-// panel leaves room for it (style.css). The mark is asked for each time (a view may draw it anew on a scroll) and only
-// one still on the page counts; a view with no mark to give (a sheet: its cells fill the panel) keeps it docked.
+// On a desktop: above the last pick's mark (below it when there is no room above), the part of it inside the panel;
+// that pick out of sight (its mark cut to the panel shows nothing of it), docked at the bottom middle until it comes
+// back. On a phone: always docked, where the panel leaves room for it (style.css). The mark is asked for each time (a
+// view may draw it anew on a scroll) and only one still on the page counts; a view with no mark to give (a sheet: its
+// cells fill the panel) keeps it docked.
 let barDrawn = false
 function placeBar() {
   const view = state.current?.view
