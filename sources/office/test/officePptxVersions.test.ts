@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, test, vi } from 'vitest'
+import { fakeSelectionBar } from './support/selectionBar'
 
 const appDir = resolve(__dirname, '../app')
 const v1 = new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/two-slides.pptx')))
@@ -35,6 +36,7 @@ let stored = 1 // the save files.open hands out (its updatedAt: at(stored))
 let listed = 1 // the save the chat says the file is at (files.onChanged, #7257)
 let failOpen = false
 let changed: () => void = () => {}
+const selectionBar = fakeSelectionBar()
 const gugu = {
   setTabTitle: vi.fn(async () => {}),
   getContext: vi.fn(async () => ({ chat: { id: 'chat-1', name: 'G', kind: 'group', groupId: 'chat-1' }, file: { chat: 'chat-1', id: 'deck' }, locale: 'zh-CN', capabilities: ['files:read'] })),
@@ -42,6 +44,7 @@ const gugu = {
   onContextChanged: vi.fn(() => () => {}),
   dispatch: vi.fn(async (_text: string) => {}),
   files: {
+    showSelectionBar: selectionBar.show,
     list: vi.fn(async () => [{ ...entry, updatedAt: at(listed) }]),
     onChanged: vi.fn((_place: unknown, handler: (change: unknown) => void) => {
       // The chat says how its files are now (#7257): the App reads no list.
@@ -81,7 +84,7 @@ async function listSays(version: number) {
 async function pickAndSend(n: number) {
   $('preview').querySelector<HTMLButtonElement>(`.pptx-slide[data-n="${n}"] .pptx-hit`)!.click()
   const before = gugu.dispatch.mock.calls.length
-  $('pick-send').click()
+  selectionBar.press('send')
   await vi.waitFor(() => expect(gugu.dispatch).toHaveBeenCalledTimes(before + 1))
   return (gugu.dispatch.mock.calls.at(-1) as unknown as [string, { refs: { at: Record<string, unknown>; label: string }[] }])[1].refs
 }
@@ -126,7 +129,7 @@ describe('咕咕办公 · 开着的 .pptx 有了新版本', () => {
 
   test('手上攒着的时候不自动重画:提示改过了;这时放进输入框的是画面上那一版里选的;点「打开新的一版」才重画', async () => {
     $('preview').querySelector<HTMLButtonElement>('.pptx-slide[data-n="2"] .pptx-hit')!.click()
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(selectionBar.count()).toBe('1 处')
     await save(3, retitled(versions.get(2)!, '第二版的标题', '第三版的标题'))
     await vi.waitFor(() => expect(banner().hidden).toBe(false))
     expect(banner().textContent).toContain('改过了；你攒着的 1 处是在改之前选的')
@@ -145,7 +148,7 @@ describe('咕咕办公 · 开着的 .pptx 有了新版本', () => {
     await redrawn(drawn)
     expect(gugu.files.open).toHaveBeenCalledTimes(3)
     expect(banner().hidden).toBe(true)
-    expect($('pick-bar').classList.contains('on')).toBe(false)
+    expect(selectionBar.shown()).toBe(false)
     const [fresh] = await pickAndSend(1)
     expect(fresh!.label).toContain('第三版的标题')
   })

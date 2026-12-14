@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.8
+
+**Picks gather in gugu's one selection bar.** The bar that counts what is picked on a slide or a sheet — put it in the
+composer (Enter too), hand it to an agent, let it all go — is now the same floating bar gugu shows over every selection
+(App interface 83, `gugu.files.showSelectionBar`), in its colours and type, beside the last pick or docked at the bottom
+as before. What each button does is unchanged.
+
+**选中后的浮条和咕咕其它地方统一。** 幻灯片、表格里选中后出现的「N 处 · 放进输入框 · 交给智能体 · ✕」改用咕咕统一的选中浮条
+（App 接口 83），样式和别处一致，位置仍在最后一处选中旁边或底部居中；每个按钮的作用不变。
+
 ## 0.6.7
 
 **An open document says when its update is being read.** The previous view stays visible while the new file opens. If

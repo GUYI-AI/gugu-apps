@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, test, vi } from 'vitest'
+import { fakeSelectionBar } from './support/selectionBar'
 import { until } from './support/awaitCondition'
 
 const appDir = resolve(__dirname, '../app')
@@ -25,6 +26,7 @@ const fileOf = (entry: ReturnType<typeof entryOf>) => ({
   entry, type: 'binary', readOnly: true, close: vi.fn(),
   blob: () => new Promise((done) => reads.push({ id: entry.id, answer: () => done({ arrayBuffer: async () => deck.slice().buffer }) })),
 })
+const selectionBar = fakeSelectionBar()
 const gugu = {
   setTabTitle: vi.fn(async (_title: string) => {}),
   getContext: vi.fn(async () => ctxOf('d1')),
@@ -35,6 +37,7 @@ const gugu = {
   }),
   dispatch: vi.fn(async (_text: string, _options: unknown) => {}),
   files: {
+    showSelectionBar: selectionBar.show,
     list: vi.fn(async () => []),
     onChanged: vi.fn((_place: unknown, fn: typeof heard) => {
       heard = fn
@@ -54,7 +57,7 @@ const drawn = (step: string) => until(step, () => document.body.dataset.state ==
 async function pillName() {
   $('preview').querySelector<HTMLButtonElement>('.pptx-slide[data-n="1"] .pptx-hit')!.click()
   const before = gugu.dispatch.mock.calls.length
-  $('pick-send').click()
+  selectionBar.press('send')
   await until('the pick is in the composer', () => gugu.dispatch.mock.calls.length === before + 1)
   const [, options] = gugu.dispatch.mock.calls.at(-1) as unknown as [string, { refs: { file: { name: string } }[] }]
   return options.refs[0]!.file.name

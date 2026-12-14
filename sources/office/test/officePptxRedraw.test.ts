@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, test, vi } from 'vitest'
+import { fakeSelectionBar } from './support/selectionBar'
 
 const glimpse = vi.hoisted(() => ({ armed: false, waiting: false, release: null as null | (() => void) }))
 vi.mock('../app/skills/office/vendor/pptx-glimpse.js', async (importOriginal) => {
@@ -63,6 +64,7 @@ const rt = {
   handTo: (_ctx: unknown) => {},
 }
 const ctxFor = (id: string) => ({ chat: { id: 'chat-1', name: 'G', kind: 'group', groupId: 'chat-1' }, file: { chat: 'chat-1', id }, locale: 'zh-CN', capabilities: ['files:read'] })
+const selectionBar = fakeSelectionBar()
 const gugu = {
   setTabTitle: vi.fn(async () => {}),
   getContext: vi.fn(async () => ctxFor('deck')),
@@ -73,6 +75,7 @@ const gugu = {
   }),
   dispatch: vi.fn(async (_text: string) => {}),
   files: {
+    showSelectionBar: selectionBar.show,
     list: vi.fn(async () => [entryOf('deck', rt.listed), entryOf('deck2', 1)]),
     onChanged: vi.fn((_place: unknown, handler: (change: unknown) => void) => {
       // The chat says how its files are now (#7257): the App reads no list.
@@ -152,12 +155,12 @@ describe('咕咕办公 · 重画的时候人还在用屏上的那份', () => {
     await until(() => expect(rt.openGate).not.toBeNull())
     // Version 1 still on screen: the person picks its title while version 2 is read.
     $('preview').querySelector<HTMLButtonElement>('.pptx-slide[data-n="1"] .pptx-hit')!.click()
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(selectionBar.count()).toBe('1 处')
     rt.openGate!()
     rt.openGate = null
     await until(() => expect($('banner').textContent).toContain('改过了；你攒着的 1 处是在改之前选的'))
     expect(srcs()).toEqual(before)
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(selectionBar.count()).toBe('1 处')
     expect($('preview').querySelectorAll('.pptx-hit.picked')).toHaveLength(1)
     // The new version's handle is not kept, and nothing is opened again on its own.
     expect(rt.handles.at(-1)!.close).toHaveBeenCalledTimes(1)
@@ -167,7 +170,7 @@ describe('咕咕办公 · 重画的时候人还在用屏上的那份', () => {
 
     $('banner').querySelector('button')!.click()
     await until(() => expect(srcs()[0]).not.toBe(before[0]))
-    expect($('pick-bar').classList.contains('on')).toBe(false)
+    expect(selectionBar.shown()).toBe(false)
     expect($('banner').hidden).toBe(true)
   })
 
@@ -183,7 +186,7 @@ describe('咕咕办公 · 重画的时候人还在用屏上的那份', () => {
     expect(srcs()).toEqual(before)
     pointer('pointermove', 500, 300)
     pointer('pointerup', 500, 300)
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(selectionBar.count()).toBe('1 处')
     expect($('banner').textContent).toContain('改过了；你攒着的 1 处是在改之前选的')
 
     $('banner').querySelector('button')!.click()

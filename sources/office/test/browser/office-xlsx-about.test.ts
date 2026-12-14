@@ -74,14 +74,15 @@ describe('咕咕办公 · the sheet ⓘ, a click and the hover countdown', () =>
   });
 
   // The A/B (10-14) drew the page's pick bar under the sheet's row numbers: the sheet's sticky layers (z-index up to 7)
-  // stacked with the page's bar (5). The sheet keeps its layers to itself.
-  it('the page\'s pick bar is drawn over the sheet, row numbers and all', async () => {
+  // stacked with the bar. The sheet keeps its layers to itself; the bar is gugu's one selection bar, drawn by the runtime
+  // in this page (gugu.files.showSelectionBar) as fixed and on top.
+  it('the selection bar is drawn over the sheet, row numbers and all', async () => {
     await mount();
     // Without the bar, a row number is at that point (what the bar must cover).
     expect(document.elementFromPoint(12, 118)?.closest('.xlsx-rowhead')).toBeTruthy();
     const bar = document.body.appendChild(document.createElement('div'));
-    bar.className = 'pick-bar on';
-    bar.style.cssText = 'left: 4px; top: 100px; width: 220px; height: 36px; transition: none;';
+    bar.className = 'gugu-selection-menu';
+    bar.style.cssText = 'position: fixed; z-index: 2147483000; left: 4px; top: 100px; width: 220px; height: 36px;';
     const hit = document.elementFromPoint(12, 118);
     bar.remove();
     expect(hit).toBe(bar);

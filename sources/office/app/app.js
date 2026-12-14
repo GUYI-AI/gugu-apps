@@ -144,8 +144,9 @@ const counted = (text, n) => fmt(text, { n, s: n === 1 ? '' : 's' })
 let fingers = matchMedia('(pointer: coarse)').matches
 let fingersNext = fingers
 const touchLayout = () => fingers
+let barShown = false
 const applyLayout = () => {
-  if ($('pick-bar').classList.contains('on')) return
+  if (barShown) return
   fingers = fingersNext
   document.body.classList.toggle('fingers', fingers)
 }
@@ -386,56 +387,53 @@ async function redraw(current) {
 
 // ─── the picks ──────────────────────────────────────────────────────────────
 
-// The bar: shown only while something is picked, by the last pick — never over it, never moving the file under it.
+// The bar: shown only while something is picked, the one selection bar gugu draws over every selection
+// (`gugu.files.showSelectionBar`, API 83) — how many, put them in the composer (Enter too), hand them to an agent, let
+// them all go. The runtime keeps it beside the last pick's mark as the page scrolls; this page says where the mark is.
 function labelBar() {
-  $('pick-send-label').textContent = state.t.picksSend
-  $('pick-dispatch').textContent = state.t.picksDispatch
-  $('pick-clear').title = state.t.picksClear
-  $('pick-clear').setAttribute('aria-label', state.t.picksClear)
   renderPicks(state.current?.view?.picks() ?? [])
 }
 
 function renderPicks(picks) {
-  const bar = $('pick-bar')
-  bar.classList.toggle('on', picks.length > 0)
-  bar.setAttribute('aria-hidden', String(picks.length === 0))
-  // Hidden, it is out of the way of the keyboard too: no Tab into its buttons.
-  bar.inert = picks.length === 0
+  barShown = picks.length > 0
   applyLayout()
-  $('pick-count').textContent = counted(state.t.picksCount, picks.length)
   placeBar()
   if (state.current?.held && state.current.view) showNewVersion(state.current)
 }
 
-// On a desktop: 10 px above the last pick's mark, right-aligned with it (below it when there is no room above), kept
-// inside the panel; that pick out of sight (its mark cut to the panel shows nothing of it), at the panel's bottom middle
-// until it comes back. On a phone: always at the bottom middle, where the panel leaves room for it (style.css). The
-// mark is asked for each time (a view may draw it anew on a scroll) and only one still on the page counts; a view with no
-// mark to give (a sheet: its cells fill the panel) keeps it at the bottom.
+const BAR_ACTIONS = { send: () => sendPicks(), dispatch: () => sendPicks(false), clear: () => state.current?.view?.clear() }
+
+// On a desktop: by the last pick's mark, the part of it inside the panel; that pick out of sight (its mark cut to the
+// panel shows nothing of it), docked at the bottom middle until it comes back. On a phone: always docked, where the
+// panel leaves room for it (style.css). The mark is asked for each time (a view may draw it anew on a scroll) and only
+// one still on the page counts; a view with no mark to give (a sheet: its cells fill the panel) keeps it docked.
+let barDrawn = false
 function placeBar() {
-  const bar = $('pick-bar')
   const view = state.current?.view
-  if (!view || !bar.classList.contains('on')) return
+  const picks = view?.picks() ?? []
+  if (!picks.length) {
+    // Taken away once, when the last pick goes: a scroll with nothing picked asks nothing of the runtime.
+    if (barDrawn) gugu.files.showSelectionBar(null)
+    barDrawn = false
+    return
+  }
+  barDrawn = true
   const panel = $('preview').getBoundingClientRect()
-  const [bw, bh] = [bar.offsetWidth, bar.offsetHeight]
   const mark = view.anchor()
   const r = mark?.isConnected ? mark.getBoundingClientRect() : null
   const seen = r && { top: Math.max(r.top, panel.top), bottom: Math.min(r.bottom, panel.bottom), left: Math.max(r.left, panel.left), right: Math.min(r.right, panel.right) }
-  let docked = touchLayout() || !seen || seen.bottom <= seen.top || seen.right <= seen.left
-  let top = 0
-  let left = 0
-  if (!docked) {
-    top = seen.top - bh - 10
-    if (top < panel.top + 4) top = seen.bottom + 10
-    left = Math.min(Math.max(seen.right - bw, panel.left + 8), panel.right - bw - 8)
-    if (top + bh > panel.bottom - 4) docked = true
-  }
-  if (docked) {
-    top = panel.bottom - bh - (touchLayout() ? 22 : 16)
-    left = panel.left + (panel.width - bw) / 2
-  }
-  bar.classList.toggle('docked', docked)
-  Object.assign(bar.style, { top: `${Math.round(top)}px`, left: `${Math.round(left)}px` })
+  const docked = touchLayout() || !seen || seen.bottom <= seen.top || seen.right <= seen.left
+  const t = state.t
+  gugu.files.showSelectionBar({
+    rect: docked ? null : { x: seen.left, y: seen.top, width: seen.right - seen.left, height: seen.bottom - seen.top },
+    items: [
+      { text: counted(t.picksCount, picks.length) },
+      { id: 'send', label: t.picksSend, icon: 'reply', ...(touchLayout() ? {} : { shortcut: '⏎' }) },
+      { id: 'dispatch', label: t.picksDispatch, icon: 'square-arrow-right' },
+      { id: 'clear', icon: 'x', title: t.picksClear },
+    ],
+    onPress: (id) => BAR_ACTIONS[id]?.(),
+  })
 }
 
 // The same file and places go either into the composer or to the host's dispatch sheet.
@@ -524,12 +522,9 @@ function start() {
     fingersNext = e.pointerType === 'touch'
     applyLayout()
   }, { capture: true })
-  $('pick-send').onclick = () => sendPicks()
-  $('pick-dispatch').onclick = () => sendPicks(false)
-  $('pick-clear').onclick = () => state.current?.view?.clear()
   // A right click (a mouse's; a finger's long press stays the view's own) is the host's file menu (API 68): what is under the
   // pointer is picked first, unless it is picked already (as a spreadsheet does), and the picks are its selection — Copy
-  // takes their words, Quote Selection puts them in the composer as the pick bar does. The bar keeps its own buttons.
+  // takes their words, Quote Selection puts them in the composer as the bar does. The bar keeps its own buttons.
   $('preview').addEventListener('contextmenu', (e) => {
     const current = state.current, view = current?.view
     if (!view || e.pointerType === 'touch') return
