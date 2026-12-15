@@ -1,3 +1,159 @@
+// src/words.js
+var isChinese = (locale) => locale.toLowerCase().startsWith("zh");
+var zh = {
+  name: "\u5927\u6C57",
+  title: "\u5927\u6C57 \xB7 \u5168\u8230\u961F",
+  refresh: "\u5237\u65B0",
+  board: "\u770B\u677F",
+  watches: "\u5173\u6CE8",
+  rules: "\u89C4\u5219",
+  individual: "\u5355\u4EBA\u5173\u6CE8",
+  followHelp: "\u8BA9\u667A\u80FD\u4F53\u7528 <code>khan__follow</code> \u5173\u6CE8\u53E6\u4E00\u4E2A\u667A\u80FD\u4F53\u3002\u9ED8\u8BA4\u53EA\u5728\u51FA\u95EE\u9898\u65F6\u63D0\u9192\uFF0C\u4E5F\u53EF\u4EE5\u52A0\u4E0A\u7B49\u4EBA\u5904\u7406\u548C\u5B8C\u6210\u63D0\u9192\u3002",
+  importTitle: "\u4ECE\u96F7\u8FBE\u5BFC\u5165",
+  importButton: "\u5BFC\u5165\u8BA2\u9605",
+  snapshot: "\u96F7\u8FBE\u5BFC\u51FA\u7684\u8BA2\u9605",
+  transfer: "\u5728\u8FD9\u53F0\u7535\u8111\u7684\u96F7\u8FBE\u91CC\u70B9\u300C\u5BFC\u51FA\u8BA2\u9605\u300D\uFF0C\u590D\u5236\u5168\u90E8\u5185\u5BB9\u3002\u4E3A\u907F\u514D\u91CD\u590D\u63D0\u9192\uFF0C\u8BF7\u505C\u7528\u96F7\u8FBE\u5E76\u4FDD\u7559\u5B89\u88C5\uFF0C\u7136\u540E\u7C98\u8D34\u5230\u8FD9\u91CC\u3002\u8BF7\u6838\u5BF9\u63D0\u9192\u63A5\u6536\u4EBA\uFF0C\u53EA\u5BFC\u5165\u81EA\u5DF1\u7684\u8BA2\u9605\u3002",
+  upgrade: "\u96F7\u8FBE\u6CA1\u6709\u300C\u5BFC\u51FA\u8BA2\u9605\u300D\u65F6\uFF0C\u8BF7\u8BA9\u667A\u80FD\u4F53\u89E3\u538B",
+  zip: "\u96F7\u8FBE 0.4.4 \u5B98\u65B9\u5B89\u88C5\u5305",
+  install: "\uFF0C\u7528 <code>app_install</code> \u4ECE\u89E3\u538B\u76EE\u5F55\u539F\u5730\u5347\u7EA7\uFF0C\u4E0D\u8981\u5378\u8F7D\u3002",
+  keep: "\u8DF3\u8FC7\u5DF2\u6709\u5173\u6CE8\uFF0C\u4FDD\u7559\u539F\u6709\u89C4\u5219\u3002\u5B8C\u6210\u63D0\u9192\u53EA\u53D1\u72B6\u6001\uFF0C\u4E0D\u8F6C\u53D1\u5BF9\u8BDD\u3002",
+  syntax: '\u4E00\u884C\u4E00\u6761\uFF1A<code>wake [after 10m] [every 30m] [max 3] [where \u6761\u4EF6] if|unless \u6761\u4EF6 : "\u8BDD"</code>\uFF0C<code>where</code> / <code>hide if</code> \u6761\u4EF6\uFF0C<code>columns</code> / <code>group</code> / <code>every</code>\u3002\u6761\u4EF6\u5199\u6CD5\u540C\u7FA4\u6587\u4EF6\u5939\u89C4\u5219\uFF08CEL \u5B50\u96C6\uFF09\u3002',
+  variables: "\u53D8\u91CF",
+  recent: "\u6700\u8FD1\u89E6\u53D1",
+  headings: {
+    id: "\u667A\u80FD\u4F53\u7F16\u53F7",
+    title: "\u667A\u80FD\u4F53",
+    state: "\u72B6\u6001\u4EE3\u7801",
+    state_label: "\u72B6\u6001",
+    status: "\u8FD0\u884C\u72B6\u6001",
+    detail: "\u72B6\u6001\u8BE6\u60C5",
+    failure: "\u6545\u969C\u7C7B\u578B",
+    machine: "\u8BBE\u5907",
+    model: "\u6A21\u578B",
+    provider: "\u8FD0\u884C\u5F15\u64CE",
+    transport: "\u4EA4\u4E92\u65B9\u5F0F",
+    parent: "\u4E0A\u7EA7\u667A\u80FD\u4F53",
+    parent_id: "\u4E0A\u7EA7\u7F16\u53F7",
+    idle_minutes: "\u8DDD\u4E0A\u6B21\u6D3B\u52A8",
+    pending: "\u5F85\u5BA1\u6279",
+    queued: "\u6392\u961F\u6D88\u606F",
+    is_generating: "\u6B63\u5728\u751F\u6210"
+  },
+  here: "\u672C\u673A",
+  now: "\u521A\u521A",
+  yes: "\u662F",
+  no: "\u5426",
+  agentsFailed: "\u8BFB\u4E0D\u5230\u667A\u80FD\u4F53",
+  summary: (c) => `${c.total} \u4E2A\u667A\u80FD\u4F53 \xB7 \u8FD0\u884C\u4E2D ${c.running} \xB7 \u540E\u53F0 ${c.parked} \xB7 \u7B49\u4F60 ${c.needs_user} \xB7 \u51FA\u9519 ${c.error}`,
+  machines: "\u8BBE\u5907",
+  unreachable: "\u8BFB\u4E0D\u5230\u7684\u8BBE\u5907",
+  remote: "\u8FDC\u7AEF\u5217\u8868",
+  offline: "\uFF08\u79BB\u7EBF\uFF09",
+  empty: "\u6CA1\u6709\u8981\u770B\u7684\u667A\u80FD\u4F53",
+  toggle: (shown, n) => `${shown ? "\u6536\u8D77" : "\u663E\u793A"}\u6309\u89C4\u5219\u9690\u85CF\u7684 ${n} \u4E2A\u667A\u80FD\u4F53`,
+  invalid: (n) => `\u89C4\u5219\u6709 ${n} \u5904\u8BFB\u4E0D\u61C2\uFF0C\u89C1\u300C\u89C4\u5219\u300D\u9875`,
+  file: (name) => `\u89C4\u5219\u6587\u4EF6\uFF1A${name}\uFF0C\u6539\u4E86\u5373\u523B\u751F\u6548`,
+  noFile: "\u8FD8\u6CA1\u6709\u89C4\u5219\u6587\u4EF6\uFF1A\u8BA9\u667A\u80FD\u4F53\u628A\u4E00\u4E2A\u7FA4\u91CC\u7684 .txt \u4EA4\u7ED9 khan__watch",
+  beat: (time, n) => `\u4E0A\u6B21\u5DE1\u67E5 ${time}\uFF0C${n} \u4E2A\u667A\u80FD\u4F53`,
+  noBeat: "\u8FD8\u6CA1\u5DE1\u67E5\u8FC7",
+  lastError: "\u4E0A\u6B21\u51FA\u9519",
+  failed: "\u672A\u9001\u8FBE",
+  sent: (n) => `\u5DF2\u53EB\u9192\uFF08\u7B2C ${n} \u6B21\uFF09`,
+  none: "\u8FD8\u6CA1\u6709\u89E6\u53D1\u8FC7",
+  unnamed: "\u672A\u547D\u540D\u667A\u80FD\u4F53",
+  levels: { trouble: "\u51FA\u95EE\u9898\u65F6\u63D0\u9192", needs_you: "\u51FA\u95EE\u9898\u6216\u7B49\u4EBA\u65F6\u63D0\u9192", everything: "\u51FA\u95EE\u9898\u3001\u7B49\u4EBA\u6216\u5B8C\u6210\u65F6\u63D0\u9192" },
+  events: { failed: "\u62A5\u9519\u4E86", gone: "\u5DF2\u79BB\u5F00", stuck: "\u957F\u65F6\u95F4\u6CA1\u6709\u65B0\u52A8\u4F5C", waiting: "\u6B63\u5728\u7B49\u4EBA\u5904\u7406", done: "\u505A\u5B8C\u4E86\u4E00\u8F6E" },
+  delivered: "\u5DF2\u63D0\u9192",
+  by: (name) => name + " \u53D1\u8D77",
+  timeout: (n) => `\u8FDE\u7EED ${n} \u5206\u949F\u65E0\u65B0\u52A8\u4F5C\u7B97\u5361\u4F4F`,
+  cancel: "\u53D6\u6D88\u5173\u6CE8",
+  cancelled: "\u5DF2\u53D6\u6D88\u5173\u6CE8",
+  noWatches: "\u8FD8\u6CA1\u6709\u5173\u6CE8",
+  downloadFailed: "\u65E0\u6CD5\u6253\u5F00\u4E0B\u8F7D\u94FE\u63A5",
+  imported: (added, skipped) => `\u65B0\u589E ${added} \u6761\uFF0C\u8DF3\u8FC7\u5DF2\u5B58\u5728\u7684 ${skipped} \u6761`,
+  actionFailed: "\u64CD\u4F5C\u5931\u8D25",
+  openFailed: "\u6253\u4E0D\u5F00\u8FD9\u4E2A\u4F1A\u8BDD",
+  rulesFailed: "\u6253\u4E0D\u5F00\u89C4\u5219\u6587\u4EF6",
+  settingsFailed: "\u8BFB\u4E0D\u5230\u76EF\u68A2\u8BBE\u7F6E\uFF0C\u770B\u677F\u5148\u7528\u9ED8\u8BA4\u89C4\u5219\u3002"
+};
+var en = {
+  name: "Khan",
+  title: "Khan \xB7 Fleet",
+  refresh: "Refresh",
+  board: "Board",
+  watches: "Watches",
+  rules: "Rules",
+  individual: "Individual watches",
+  followHelp: "Ask an agent to use <code>khan__follow</code> to watch another agent. Get alerts for trouble, and optionally for requests for help and completed turns.",
+  importTitle: "Import from Radar",
+  importButton: "Import watches",
+  snapshot: "Watches exported from Radar",
+  transfer: "In Radar on this computer, choose Export watches and copy the text. Switch Radar off and keep it installed to avoid duplicate reminders. Paste below and check the receivers. Only import your own watches.",
+  upgrade: "If Radar has no export button, ask your agent to extract the ",
+  zip: "official Radar 0.4.4 archive",
+  install: " and upgrade in place with <code>app_install</code> from that directory. Keep Radar installed.",
+  keep: "Existing watches and rules stay unchanged. Completion alerts include status only.",
+  syntax: 'One line per statement. <code>wake [after 10m] [every 30m] [max 3] [where condition] if|unless condition : "message"</code>. Use <code>where</code>, <code>hide if</code>, <code>columns</code>, <code>group</code> and <code>every</code>. Conditions use the same CEL subset as folder rules.',
+  variables: "Variables",
+  recent: "Recent alerts",
+  headings: {
+    id: "Agent ID",
+    title: "Agent",
+    state: "State code",
+    state_label: "Status",
+    status: "Runtime status",
+    detail: "Status details",
+    failure: "Failure",
+    machine: "Device",
+    model: "Model",
+    provider: "Provider",
+    transport: "Transport",
+    parent: "Parent",
+    parent_id: "Parent ID",
+    idle_minutes: "Since last activity",
+    pending: "Pending approvals",
+    queued: "Queued messages",
+    is_generating: "Generating"
+  },
+  here: "This computer",
+  now: "Just now",
+  yes: "Yes",
+  no: "No",
+  agentsFailed: "Could not read agents",
+  summary: (c) => `${c.total} agents \xB7 ${c.running} running \xB7 ${c.parked} in background \xB7 ${c.needs_user} need you \xB7 ${c.error} errors`,
+  machines: "Devices",
+  unreachable: "Unreachable devices",
+  remote: "Remote devices",
+  offline: " (offline)",
+  empty: "No agents to show",
+  toggle: (shown, n) => `${shown ? "Hide" : "Show"} ${n} filtered agents`,
+  invalid: (n) => `Found ${n} rule errors. See Rules.`,
+  file: (name) => `Rules file: ${name}. Changes apply automatically.`,
+  noFile: "Ask an agent to give khan__watch a text file from a chat.",
+  beat: (time, n) => `Last check at ${time} \xB7 ${n} agents`,
+  noBeat: "No checks yet",
+  lastError: "Last error",
+  failed: "Not delivered",
+  sent: (n) => `Alert sent (#${n})`,
+  none: "No alerts yet",
+  unnamed: "Unnamed agent",
+  levels: { trouble: "Trouble", needs_you: "Trouble and requests for help", everything: "All alerts including completion" },
+  events: { failed: "Error", gone: "Gone", stuck: "No recent activity", waiting: "Waiting for help", done: "Turn completed" },
+  delivered: "Delivered",
+  by: (name) => "By " + name,
+  timeout: (n) => `Stuck after ${n} min without activity`,
+  cancel: "Stop watching",
+  cancelled: "Watch stopped",
+  noWatches: "No watches yet",
+  downloadFailed: "Could not open the download",
+  imported: (added, skipped) => `Added ${added} \xB7 Skipped ${skipped} existing`,
+  actionFailed: "Action failed",
+  openFailed: "Could not open session",
+  rulesFailed: "Could not open rules file",
+  settingsFailed: "Could not read watch settings. Showing the default board."
+};
+var wordsFor = (locale) => isChinese(locale) ? zh : en;
+
 // node_modules/@marcbachmann/cel-js/lib/errors.js
 var CelError = class extends Error {
   #node;
@@ -4188,6 +4344,24 @@ function parse(expression) {
 }
 
 // src/rules.js
+function defaultConfig(locale) {
+  const zh2 = isChinese(locale);
+  return `# ${zh2 ? "\u770B\u677F" : "Board"}
+columns title machine state_label idle_minutes pending parent model
+group machine
+hide if state == "idle" && idle_minutes > 120
+every 2m
+
+# ${zh2 ? "\u5524\u9192\u89C4\u5219" : "Wake rules"}
+wake every 30m max 3 if state == "error" : "${zh2 ? "\u8F66\u9053\u62A5\u9519" : "An agent reported an error"}"
+wake after 2m every 15m max 3 if state == "needs_user" : "${zh2 ? "\u8F66\u9053\u5728\u7B49\u4EBA\u6279\u51C6\u6216\u56DE\u7B54" : "An agent needs your approval or answer"}"
+wake every 60m max 2 if state == "running" && idle_minutes > 45 : "${zh2 ? "\u8F66\u9053\u8D85\u8FC7 45 \u5206\u949F\u6CA1\u52A8\u9759" : "No activity for over 45 minutes"}"
+wake every 60m max 2 if state == "parked" && idle_minutes > 120 : "${zh2 ? "\u540E\u53F0\u4EFB\u52A1\u8D85\u8FC7 2 \u5C0F\u65F6\u6CA1\u53D8\u5316" : "Background task unchanged for over 2 hours"}"
+wake every 30m max 3 if failure != "" : "${zh2 ? "\u8F66\u9053\u7684 engine \u81EA\u5DF1\u6302\u4E86" : "An agent engine stopped unexpectedly"}"
+wake after 5m every 60m max 2 if count.unreached > 0 : "${zh2 ? "\u6709\u673A\u5668\u8BFB\u4E0D\u5230" : "A device could not be reached"}"
+`;
+}
+var DEFAULT_CONFIG = defaultConfig("zh-CN");
 var LABEL_ZH = {
   running: "\u8FD0\u884C\u4E2D",
   parked: "\u540E\u53F0\u8FD0\u884C\u4E2D",
@@ -4576,8 +4750,14 @@ function parseConfig(text) {
   });
   return cfg2;
 }
-function fmtMinutes(v) {
+function fmtMinutes(v, locale = "zh-CN") {
   if (v === void 0 || v === null) return "\u2014";
+  if (!isChinese(locale)) {
+    if (v <= 0) return "Less than a minute";
+    if (v < 60) return `${v} min`;
+    if (v >= 1440) return Math.floor(v / 1440) + (v < 2880 ? " day" : " days");
+    return `${Math.floor(v / 60)} hr${v % 60 ? ` ${v % 60} min` : ""}`;
+  }
   if (v <= 0) return "\u4E0D\u5230 1 \u5206\u949F";
   if (v < 60) return `${v} \u5206\u949F`;
   if (v >= 1440) return `${Math.floor(v / 1440)} \u5929`;
@@ -4643,11 +4823,10 @@ function describe(item, report, now) {
 
 // src/subscriptions.js
 var route = (sub) => sub.target + ">" + sub.to;
-var events = { failed: "\u62A5\u9519\u4E86", gone: "\u5DF2\u79BB\u5F00", stuck: "\u957F\u65F6\u95F4\u6CA1\u6709\u65B0\u52A8\u4F5C", waiting: "\u6B63\u5728\u7B49\u4EBA\u5904\u7406", done: "\u505A\u5B8C\u4E86\u4E00\u8F6E" };
-function subscriptions(raw) {
+function subscriptions(raw, locale = "zh-CN") {
   if (raw == null) return [];
   const rows = JSON.parse(raw);
-  if (!Array.isArray(rows)) throw new Error("\u65E0\u6CD5\u8BFB\u53D6\u5173\u6CE8\u5217\u8868");
+  if (!Array.isArray(rows)) throw new Error(isChinese(locale) ? "\u65E0\u6CD5\u8BFB\u53D6\u5173\u6CE8\u5217\u8868" : "Could not read watches");
   return rows;
 }
 function unreachable(report, device) {
@@ -4721,8 +4900,11 @@ async function inspectWatches(g2, all, previous, report, now, send2) {
       if (!active.length) continue;
       const who = row?.title ?? sub.titles.target ?? sub.target;
       const source = row?.deviceId ? " \xB7 " + (row.deviceLabel ?? row.deviceId) + " " + (row.statusAt ?? "") : "";
-      const stop = row ? "\u53D6\u6D88\u5173\u6CE8\u8BF7\u7528 khan__unwatch\uFF0C\u7F16\u53F7 " + active.map((s) => s.id).join("\u3001") : "\u8FD9\u6761\u5173\u6CE8\u5DF2\u7ED3\u675F";
-      const message = "\u5927\u6C57\u63D0\u9192 \xB7 " + who + " " + events[event] + source + "\n" + (row?.sessionId ? "session:" + row.sessionId + " \xB7 " : "") + stop + "\u3002\u65E0\u9700\u56DE\u590D\u3002";
+      const { locale } = await g2.getContext();
+      const zh2 = isChinese(locale);
+      const ids = active.map((s) => s.id).join(zh2 ? "\u3001" : ", ");
+      const stop = row ? (zh2 ? "\u53D6\u6D88\u5173\u6CE8\u8BF7\u7528 khan__unwatch\uFF0C\u7F16\u53F7 " : "Stop with khan__unwatch using ") + ids : zh2 ? "\u8FD9\u6761\u5173\u6CE8\u5DF2\u7ED3\u675F" : "This watch has ended";
+      const message = (zh2 ? "\u5927\u6C57\u63D0\u9192 \xB7 " : "Khan \xB7 ") + who + " " + wordsFor(locale).events[event] + source + "\n" + (row?.sessionId ? "session:" + row.sessionId + " \xB7 " : "") + stop + (zh2 ? "\u3002\u65E0\u9700\u56DE\u590D\u3002" : ". No reply needed.");
       const error = await send2(message, sub.to);
       state2.delivery = { at: now, event, error };
       if (error) continue;

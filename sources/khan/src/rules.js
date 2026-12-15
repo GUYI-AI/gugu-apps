@@ -1,3 +1,4 @@
+import { isChinese } from './words.js';
 import { parse } from '@marcbachmann/cel-js';
 
 // 大汗's rules, one a line, shaped as gugu's folder rules (gugu-supabase docs/folder-rules.md): `#` comments, `if` /
@@ -13,20 +14,24 @@ import { parse } from '@marcbachmann/cel-js';
 //   hide if|unless <condition>   lanes the board folds away
 //   columns <variable>...  ·  group <variable>  ·  every 2m
 
-export const DEFAULT_CONFIG = `# 看板
+export function defaultConfig(locale) {
+  const zh = isChinese(locale);
+  return `# ${zh ? '看板' : 'Board'}
 columns title machine state_label idle_minutes pending parent model
 group machine
 hide if state == "idle" && idle_minutes > 120
 every 2m
 
-# 唤醒规则
-wake every 30m max 3 if state == "error" : "车道报错"
-wake after 2m every 15m max 3 if state == "needs_user" : "车道在等人批准或回答"
-wake every 60m max 2 if state == "running" && idle_minutes > 45 : "车道超过 45 分钟没动静"
-wake every 60m max 2 if state == "parked" && idle_minutes > 120 : "后台任务超过 2 小时没变化"
-wake every 30m max 3 if failure != "" : "车道的 engine 自己挂了"
-wake after 5m every 60m max 2 if count.unreached > 0 : "有机器读不到"
+# ${zh ? '唤醒规则' : 'Wake rules'}
+wake every 30m max 3 if state == "error" : "${zh ? '车道报错' : 'An agent reported an error'}"
+wake after 2m every 15m max 3 if state == "needs_user" : "${zh ? '车道在等人批准或回答' : 'An agent needs your approval or answer'}"
+wake every 60m max 2 if state == "running" && idle_minutes > 45 : "${zh ? '车道超过 45 分钟没动静' : 'No activity for over 45 minutes'}"
+wake every 60m max 2 if state == "parked" && idle_minutes > 120 : "${zh ? '后台任务超过 2 小时没变化' : 'Background task unchanged for over 2 hours'}"
+wake every 30m max 3 if failure != "" : "${zh ? '车道的 engine 自己挂了' : 'An agent engine stopped unexpectedly'}"
+wake after 5m every 60m max 2 if count.unreached > 0 : "${zh ? '有机器读不到' : 'A device could not be reached'}"
 `;
+}
+export const DEFAULT_CONFIG = defaultConfig('zh-CN');
 
 // What the person sees: the host's `presentation` (API 75), drawn by the same presentAgentStatus as gugu's sidebar.
 // Only the words are here: gugu's zh-CN agentStatus catalog for its label keys.
@@ -34,6 +39,13 @@ const LABEL_ZH = {
   running: '运行中', parked: '后台运行中', needsApproval: '等你批准', needsAnswer: '等你回答', needsPlanReview: '等你看计划',
   needsAction: '需要你处理', error: '出错了', done: '做完了', idle: '空闲', online: '在线', none: '状态不可用',
 };
+
+const LABEL_EN = {
+  running: 'Running', parked: 'In background', needsApproval: 'Needs approval', needsAnswer: 'Needs an answer',
+  needsPlanReview: 'Needs plan review', needsAction: 'Needs attention', error: 'Error', done: 'Done', idle: 'Idle',
+  online: 'Online', none: 'Unavailable',
+};
+export const stateLabel = (label, locale) => (isChinese(locale) ? LABEL_ZH : LABEL_EN)[label] ?? label;
 
 const LANE = {
   id: 'string', title: 'string', state: 'string', state_label: 'string', status: 'string', detail: 'string',
@@ -358,8 +370,14 @@ export function parseConfig(text) {
 
 // ---- watching ----
 
-export function fmtMinutes(v) {
+export function fmtMinutes(v, locale = 'zh-CN') {
   if (v === undefined || v === null) return '—';
+  if (!isChinese(locale)) {
+    if (v <= 0) return 'Less than a minute';
+    if (v < 60) return `${v} min`;
+    if (v >= 1440) return Math.floor(v / 1440) + (v < 2880 ? ' day' : ' days');
+    return `${Math.floor(v / 60)} hr${v % 60 ? ` ${v % 60} min` : ''}`;
+  }
   if (v <= 0) return '不到 1 分钟';
   if (v < 60) return `${v} 分钟`;
   if (v >= 1440) return `${Math.floor(v / 1440)} 天`;

@@ -16,6 +16,7 @@ for (const [label, readWatch, broken] of [
     const errors = [];
     const globals = {
       window: { gugu: {
+        async getContext() { return { locale: 'zh-CN' }; }, onContextChanged() {},
         async readData(name) {
           assert.equal(name, 'watch.json');
           seen.push('read');
@@ -29,6 +30,7 @@ for (const [label, readWatch, broken] of [
         reportError(message) { errors.push(message); },
       } },
       document: {
+        documentElement: {}, querySelectorAll: () => [],
         addEventListener() {},
         querySelector(name) { assert.ok(name in selectors, name); return selectors[name]; },
       },

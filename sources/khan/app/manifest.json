@@ -2,7 +2,7 @@
   "id": "khan",
   "name": "大汗",
   "subtitle": "全舰队看板、唤醒规则与单人关注",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "apiVersion": 75,
   "platforms": [
     "desktop"
@@ -37,5 +37,16 @@
     ],
     "instructions": "khan__watch(rules file) for fleet rules, khan__check for matches. khan__follow(target, level, to) for one agent, khan__watching to list, khan__unwatch to stop."
   },
-  "defaultLocale": "zh-CN"
+  "defaultLocale": "zh-CN",
+  "localized": {
+    "en": {
+      "name": "Khan",
+      "subtitle": "Fleet board, rules and watches",
+      "tabs": {
+        "main": {
+          "title": "Khan"
+        }
+      }
+    }
+  }
 }

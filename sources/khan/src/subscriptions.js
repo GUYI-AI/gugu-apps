@@ -1,13 +1,14 @@
+import { isChinese, wordsFor } from './words.js';
+
 // One identity per requester, target and receiver. Multiple requesters on the same
 // route share a delivery, but keep their own settings and cancellation rights.
-export const LEVELS = { trouble: '出问题时提醒', needs_you: '出问题或等人时提醒', everything: '出问题、等人或完成时提醒' };
+export const LEVELS = ['trouble', 'needs_you', 'everything'];
 export const route = (sub) => sub.target + '>' + sub.to;
-export const events = { failed: '报错了', gone: '已离开', stuck: '长时间没有新动作', waiting: '正在等人处理', done: '做完了一轮' };
 
-export function subscriptions(raw) {
+export function subscriptions(raw, locale = 'zh-CN') {
   if (raw == null) return [];
   const rows = JSON.parse(raw);
-  if (!Array.isArray(rows)) throw new Error('无法读取关注列表');
+  if (!Array.isArray(rows)) throw new Error(isChinese(locale) ? '无法读取关注列表' : 'Could not read watches');
   return rows;
 }
 
@@ -87,8 +88,13 @@ export async function inspectWatches(g, all, previous, report, now, send) {
       if (!active.length) continue;
       const who = row?.title ?? sub.titles.target ?? sub.target;
       const source = row?.deviceId ? ' · ' + (row.deviceLabel ?? row.deviceId) + ' ' + (row.statusAt ?? '') : '';
-      const stop = row ? '取消关注请用 khan__unwatch，编号 ' + active.map((s) => s.id).join('、') : '这条关注已结束';
-      const message = '大汗提醒 · ' + who + ' ' + events[event] + source + '\n' + (row?.sessionId ? 'session:' + row.sessionId + ' · ' : '') + stop + '。无需回复。';
+      const { locale } = await g.getContext();
+      const zh = isChinese(locale);
+      const ids = active.map((s) => s.id).join(zh ? '、' : ', ');
+      const stop = row ? (zh ? '取消关注请用 khan__unwatch，编号 ' : 'Stop with khan__unwatch using ') + ids
+        : zh ? '这条关注已结束' : 'This watch has ended';
+      const message = (zh ? '大汗提醒 · ' : 'Khan · ') + who + ' ' + wordsFor(locale).events[event] + source + '\n'
+        + (row?.sessionId ? 'session:' + row.sessionId + ' · ' : '') + stop + (zh ? '。无需回复。' : '. No reply needed.');
       const error = await send(message, sub.to);
       state.delivery = { at: now, event, error };
       if (error) continue;

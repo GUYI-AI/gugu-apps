@@ -18,6 +18,7 @@ const legacy = { id, by, target, to, createdAt: '2026-10-01T00:00:00.000Z', leve
   titles: { by: 'a', target: 'b', to: 'c' }, devices: { target: 'remote', to: null } };
 const snapshot = (...subscriptions) => ({ snapshot: JSON.stringify({ format: 'radar/subscriptions/1', subscriptions }) });
 const g = globalThis.gugu = {
+  async getContext() { return { locale: 'zh-CN' }; },
   async listAgents() { return report; },
   async readData(file) { return read(file); },
   async callProgram(name, args) { return { content: [{ text: tools[name].run(args, {}) }] }; },

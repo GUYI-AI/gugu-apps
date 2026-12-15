@@ -36,3 +36,6 @@ Radar off to avoid double delivery and keep it installed. In Khan, open **关注
 Bring all three agents online before importing. Khan validates the entire snapshot before saving. Entries already
 present keep their current settings. The transfer does not include reminder logs or alter fleet rules. To roll back,
 cancel the imported watches in Khan before switching Radar on again. Uninstalling Radar deletes its own data.
+
+The board, watch list and rules page follow the language in Gugu settings. Saved rule text, column keys and conditions
+do not change with the display language. If Radar has no export button, extract the [official Radar 0.4.4 archive](https://download.gugu.nextmind.space/market/bundles/radar/0.4.4-bf3af505640c761d3737650dd0e98f0dad9b69ad90ae1cb287fa1bf72876914a.zip) and give the extracted directory to `app_install` on the original computer. Keep the existing installation and approve the change of source.

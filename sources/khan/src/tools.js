@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_CONFIG, parseConfig, evaluate, describe } from './rules.js';
+import { defaultConfig, parseConfig, evaluate, describe } from './rules.js';
 
 // The watching is the background page's (background.js), which gugu starts with itself. These tools only hand it the
 // rules file (watch.json) and read what it last did (state.json, its own file).
@@ -17,7 +17,7 @@ export const watch = {
     const f = await gugu.files.open({ id });
     try {
       if (f.type !== 'text') throw new Error(`${f.entry.name} is not a text file`);
-      if (!f.text.trim()) f.insert(0, DEFAULT_CONFIG);
+      if (!f.text.trim()) f.insert(0, defaultConfig((await gugu.getContext()).locale));
       const cfg = parseConfig(f.text);
       const report = await gugu.listAgents({ report: true });
       const { fire } = evaluate(cfg, report, {}, Date.now());
