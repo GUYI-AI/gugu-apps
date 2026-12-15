@@ -1,0 +1,23 @@
+{
+  "upstreamRepository": "https://github.com/trycua/cua.git",
+  "upstreamCommit": "a34f11c7368c5413f4c5277b77ed2cf59a5f646c",
+  "upstreamTag": "cua-driver-rs-v0.76.2",
+  "maintainedRepository": "https://github.com/GUYI-AI/cua.git",
+  "maintenanceCommit": "4dc64ab1518e806b11344eb5ae821d0372f4010b",
+  "revision": "0.76.2-gugu.1",
+  "patch": "patches/0.76.2-gugu.1.patch",
+  "patchSha256": "d9f2ba49db96b1c569887a4825014ea23d479444152ca64df5d0dc30a5ded89c",
+  "rustcRelease": "1.97.1",
+  "rustcCommitPrefix": "8bab26f4f",
+  "rustcCommitDate": "2026-07-14",
+  "rustToolchain": "1.97.1",
+  "sourceHashes": {
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/browser_address_bar.rs": "cc8784c1369c1d527dbf3103f636eef68d5903faff1a0cc4ace5d082a8c960a6",
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/hotkey.rs": "8608b2f1a0169f2ffd059b1d5fc7b504a37f8a5ab2eb331f0c93f650ca5161eb",
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs": "f16cfa875ebba8a458cbfacff15420f4933c3144a46dfcc5d26e066bc83646a4",
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/press_key.rs": "db133a2cb24663ad193a7c8ecd2ddae7691b9fa624fe5c1ed15cbc06b30d94eb",
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/type_text.rs": "6c4ec834a1f120c082627d250abf171bb30c65dee4cb954b71013e0b5bc21166"
+  },
+  "acceptedUniversalBinarySha256": "48ffda62bf259c71e5fa1c7ae721c32ea365c706d6958119a04c2945069b4b65",
+  "acceptedArchiveSha256": "9fe348e8bee8094aa9287c7cb19d4004244a4a8591c4bfdafe23ae58dbc35a9c"
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2
+
+- Computer Use on macOS now uses Cua Driver 0.76.2. An agent can navigate in a background Chrome window while you keep composing Chinese text in another window.
+- macOS 版升级到 Cua Driver 0.76.2。智能体在后台 Chrome 窗口打开网址时，你可以在另一个窗口继续用拼音输入中文。
+
 ## 0.6.1
 
 - New store pictures: whole-window captures of an agent reading a Chinese web page and of an agent using the Calculator in the Computer tab, and a new cover.

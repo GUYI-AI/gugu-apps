@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {createComputerProgram} from '../app/program/program-core.mjs';
 import {DRIVER_RELEASES} from '../runtime/driver-resources.mjs';
@@ -33,14 +34,19 @@ test('location foreground delivery retains the explicit consent boundary',async(
 });
 test('both macOS architectures use the verified universal package and matching tool schema', async () => {
  const metadata=JSON.parse(await readFile(new URL('../native/tool-specs-darwin.json',import.meta.url)));
- assert.equal(metadata.revision,'0.73.7-gugu.1');
- assert.equal(metadata.executableSha256,'e928a898678819e904c91a14cf82211acd6e6c3fc11f54ee0f85fc8282091631');
+ const manifest=JSON.parse(await readFile(new URL('../native/driver/patched-macos-0.76.2-gugu.1.json',import.meta.url)));
+ const patch=await readFile(new URL('../native/driver/'+manifest.patch,import.meta.url));
+ assert.equal(createHash('sha256').update(patch).digest('hex'),manifest.patchSha256);
+ assert.equal(manifest.revision,'0.76.2-gugu.1');
+ assert.equal(metadata.revision,manifest.revision);
+ assert.equal(metadata.executableSha256,manifest.acceptedUniversalBinarySha256);
+ assert.equal('cua-driver-rs-v'+metadata.version,manifest.upstreamTag);
  for(const arch of ['arm64','x64']){
   const release=DRIVER_RELEASES['darwin-'+arch];
   assert.equal(release.version,metadata.version);
   assert.equal(release.revision,metadata.revision);
-  assert.equal(release.sha256,'92a62a393bf6d6206317dec4b336c88370bd2a3c00aec9533e1f3ba42f05f659');
-  assert.match(release.url,/^https:\/\/github\.com\/GUYI-AI\/cua\/releases\/download\/gugu\/0\.73\.7-gugu\.1\//);
+  assert.equal(release.sha256,manifest.acceptedArchiveSha256);
+  assert.equal(release.url,'https://github.com/GUYI-AI/cua/releases/download/gugu/'+manifest.revision+'/cua-driver-rs-'+manifest.revision+'-darwin-universal-binary.tar.gz');
  }
  assert.equal(DRIVER_RELEASES['darwin-arm64'].url,DRIVER_RELEASES['darwin-x64'].url);
  for(const platform of ['win32','linux']) for(const arch of ['arm64','x64']) assert.equal(DRIVER_RELEASES[platform+'-'+arch].version,'0.36.0');
