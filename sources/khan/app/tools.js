@@ -1,6 +1,6 @@
 // src/tools.js
-import fs from "node:fs";
-import path from "node:path";
+import fs2 from "node:fs";
+import path2 from "node:path";
 
 // node_modules/@marcbachmann/cel-js/lib/errors.js
 var CelError = class extends Error {
@@ -954,13 +954,13 @@ var TypeDeclaration = class {
       ast
     );
   }
-  #getListElementAtIndex(list, pos) {
-    switch (list?.constructor) {
+  #getListElementAtIndex(list2, pos) {
+    switch (list2?.constructor) {
       case Array:
-        return list[pos];
+        return list2[pos];
       case Set: {
         let i = 0;
-        for (const item of list) {
+        for (const item of list2) {
           if (i++ !== pos) continue;
           return item;
         }
@@ -1136,9 +1136,9 @@ var celTypes = {
   "map<dyn, dyn>": mapType
 };
 for (const t of [celTypes.string, celTypes.double, celTypes.int]) {
-  const list = _createListType(t);
+  const list2 = _createListType(t);
   const map = _createMapType(celTypes.string, t);
-  celTypes[list.name] = list;
+  celTypes[list2.name] = list2;
   celTypes[map.name] = map;
 }
 Object.freeze(celTypes);
@@ -2965,17 +2965,17 @@ function registerOverloads(registry) {
   binaryOverload(GPT, "-", GPD, (a, b) => b.subtractTimestamp(a));
   binaryOverload(GPT, "+", GPD, (a, b) => b.extendTimestamp(a));
   binaryOverload(GPD, "+", GPT, (a, b) => a.extendTimestamp(b));
-  function listIncludes(value, list, ast, ev) {
-    if (list instanceof Set && list.has(value)) return true;
-    for (const v of list) if (isEqual(value, v, ast, ev)) return true;
+  function listIncludes(value, list2, ast, ev) {
+    if (list2 instanceof Set && list2.has(value)) return true;
+    for (const v of list2) if (isEqual(value, v, ast, ev)) return true;
     return false;
   }
   function mapIncludes(a, b) {
     if (b instanceof Map) return b.get(a) !== void 0;
     return hasOwn(b, a) ? b[a] !== void 0 : false;
   }
-  function listMembership(value, list, ast, ev) {
-    return listIncludes(value, list, ast, ev);
+  function listMembership(value, list2, ast, ev) {
+    return listIncludes(value, list2, ast, ev);
   }
   binaryOverload("V", "in", "list<V>", listMembership);
   binaryOverload("K", "in", "map<K, V>", mapIncludes);
@@ -4649,12 +4649,155 @@ function describe(item, report, now) {
   return out.join("\n");
 }
 
+// src/follows.js
+import fs from "node:fs";
+import path from "node:path";
+import { createHash, randomUUID } from "node:crypto";
+
+// src/subscriptions.js
+var LEVELS = { trouble: "\u51FA\u95EE\u9898", needs_you: "\u51FA\u95EE\u9898\u6216\u7B49\u4EBA", everything: "\u8FD8\u5305\u62EC\u5B8C\u6210" };
+function subscriptions(raw) {
+  if (raw == null) return [];
+  const rows = JSON.parse(raw);
+  if (!Array.isArray(rows)) throw new Error("\u65E0\u6CD5\u8BFB\u53D6\u5173\u6CE8\u5217\u8868");
+  return rows;
+}
+
+// src/follows.js
+var file = path.join(process.env.GUGU_EXTENSION_DATA_DIR, "subscriptions.json");
+var idOf = ({ by, target, to }) => "w" + createHash("sha256").update([by, target, to].join("|")).digest("hex").slice(0, 16);
+function list() {
+  try {
+    return subscriptions(fs.readFileSync(file, "utf8"));
+  } catch (e) {
+    if (e.code === "ENOENT") return [];
+    throw e;
+  }
+}
+function save(rows) {
+  const text = JSON.stringify(rows);
+  if (Buffer.byteLength(text) > 8 * 1024 * 1024) throw new Error("\u5173\u6CE8\u5217\u8868\u8D85\u8FC7 8 MB");
+  fs.writeFileSync(file + ".tmp", text);
+  fs.renameSync(file + ".tmp", file);
+}
+function resolve(agents, address) {
+  const row = agents.find((a) => a.agentId === address || "aid:" + a.agentId.slice(5) === address || a.sessionId && "session:" + a.sessionId === address);
+  if (!row) throw new Error("No current agent for " + address + ". Check the address and whether its computer is online.");
+  return row;
+}
+function validate(sub) {
+  if (sub.target === sub.to) throw new Error("The target cannot receive its own reminders");
+  if (!Object.hasOwn(LEVELS, sub.level) || typeof sub.level !== "string") throw new Error("Invalid level");
+  if (!Number.isFinite(sub.stuckMinutes) || sub.stuckMinutes < 1) throw new Error("stuck_minutes must be at least 1");
+}
+function begin(sub, row) {
+  return { ...sub, revision: randomUUID(), initial: { status: row.status, started: Date.now(), sent: {} } };
+}
+var follow = {
+  description: "Watch one agent across restarts. trouble = error, gone or stuck. needs_you adds waiting for a person. everything adds completion (status only). Calling again changes that watch. Use watching to list and unwatch to cancel.",
+  inputSchema: { type: "object", required: ["target"], properties: {
+    target: { type: "string", description: "session:<id>, aid:<id> or user:<uuid>" },
+    to: { type: "string", description: "Receiver, same address forms. Defaults to you." },
+    level: { type: "string", enum: Object.keys(LEVELS), default: "trouble" },
+    stuck_minutes: { type: "number", minimum: 1, default: 30 }
+  } },
+  async run({ target, to, level = "trouble", stuck_minutes: stuckMinutes = 30 }, { agent }) {
+    if (!agent) throw new Error("An agent must call follow");
+    const { agents } = await gugu.listAgents({ report: true });
+    const watched = resolve(agents, target);
+    const receiver = resolve(agents, to ?? agent);
+    const sub = { by: agent, target: watched.agentId, to: receiver.agentId, level, stuckMinutes };
+    validate(sub);
+    const id = idOf(sub);
+    const all = list();
+    const same = all.find((s) => s.id === id);
+    if (same) Object.assign(same, { level, stuckMinutes });
+    else all.push(begin({
+      ...sub,
+      id,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+      titles: { by: agents.find((a) => a.agentId === agent)?.title ?? null, target: watched.title, to: receiver.title },
+      devices: { target: watched.deviceId ?? null, to: receiver.deviceId ?? null }
+    }, watched));
+    save(all);
+    return { id, ...sub, changed: Boolean(same) };
+  }
+};
+var unwatch = {
+  description: "Cancel a single watch you created or receive. Use its id from follow or watching. Fleet rules stay active.",
+  inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" } } },
+  run({ id, revision }, { agent }) {
+    const all = list();
+    const sub = all.find((s) => s.id === id);
+    if (!sub || agent && sub.by !== agent && sub.to !== agent) throw new Error("No such watch for you");
+    if (revision && sub.revision !== revision) throw new Error("This watch has changed");
+    save(all.filter((s) => s !== sub));
+    return "stopped " + id;
+  }
+};
+var watching = {
+  description: "List individual watches you created, receive, or are the subject of.",
+  annotations: { readOnlyHint: true },
+  inputSchema: { type: "object", properties: {} },
+  run(_, { agent }) {
+    if (!agent) throw new Error("An agent must call watching");
+    const all = list();
+    const publicRow = ({ revision, initial, ...sub }) => sub;
+    return {
+      mine: all.filter((s) => s.by === agent).map(publicRow),
+      sent_to_me: all.filter((s) => s.to === agent && s.by !== agent).map(publicRow),
+      watching_me: all.filter((s) => s.target === agent).map(({ id, by, level }) => ({ id, by, level }))
+    };
+  }
+};
+function fromRadar(row, agents) {
+  const { id, by, target, to, level, stuckMinutes, createdAt, titles, devices } = row;
+  const sub = { id, by, target, to, level, stuckMinutes, createdAt };
+  validate(sub);
+  if (![by, target, to].every((s) => typeof s === "string" && /^user:[a-z0-9-]+$/i.test(s)) || id !== idOf(sub) || typeof createdAt !== "string" || !Number.isFinite(Date.parse(createdAt))) {
+    throw new Error("\u96F7\u8FBE\u8BA2\u9605\u7684\u7F16\u53F7\u3001\u5730\u5740\u6216\u65F6\u95F4\u4E0D\u6B63\u786E");
+  }
+  const optional = (s) => {
+    if (s == null || typeof s === "string") return s ?? null;
+    throw new Error("\u96F7\u8FBE\u8BA2\u9605\u4E2D\u7684\u540D\u79F0\u6216\u8BBE\u5907\u683C\u5F0F\u4E0D\u6B63\u786E");
+  };
+  const watched = resolve(agents, target);
+  resolve(agents, by);
+  resolve(agents, to);
+  sub.titles = { by: optional(titles?.by), target: optional(titles?.target), to: optional(titles?.to) };
+  sub.devices = { target: optional(devices?.target), to: optional(devices?.to) };
+  return begin(sub, watched);
+}
+var import_radar = {
+  description: "Import a Radar snapshot from the Khan tab.",
+  _meta: { ui: { visibility: ["app"] } },
+  inputSchema: { type: "object", required: ["snapshot"], properties: { snapshot: { type: "string" } } },
+  async run({ snapshot }, { agent }) {
+    if (agent) throw new Error("Only the person using the Khan tab can import watches");
+    const data = JSON.parse(snapshot);
+    if (data?.format !== "radar/subscriptions/1" || !Array.isArray(data.subscriptions)) throw new Error("\u8BF7\u7C98\u8D34\u96F7\u8FBE\u5BFC\u51FA\u7684\u8BA2\u9605");
+    const { agents } = await gugu.listAgents({ report: true });
+    const incoming = data.subscriptions.map((row) => fromRadar(row, agents));
+    const all = list();
+    const ids = new Set(all.map((s) => s.id));
+    const before = all.length;
+    for (const sub of incoming) {
+      if (ids.has(sub.id)) continue;
+      ids.add(sub.id);
+      all.push(sub);
+    }
+    const added = all.length - before;
+    if (added) save(all);
+    return "\u65B0\u589E " + added + " \u6761\uFF0C\u8DF3\u8FC7\u5DF2\u5B58\u5728\u7684 " + (incoming.length - added) + " \u6761";
+  }
+};
+
 // src/tools.js
 var dir = process.env.GUGU_EXTENSION_DATA_DIR;
-var file = (name) => path.join(dir, name);
+var file2 = (name) => path2.join(dir, name);
 var readJson = (name) => {
   try {
-    return JSON.parse(fs.readFileSync(file(name), "utf8"));
+    return JSON.parse(fs2.readFileSync(file2(name), "utf8"));
   } catch (e) {
     if (e.code === "ENOENT") return {};
     throw e;
@@ -4674,8 +4817,8 @@ var watch = {
       const report = await gugu.listAgents({ report: true });
       const { fire } = evaluate2(cfg, report, {}, Date.now());
       const next = { notify: agent, rulesFile: { chat: f.entry.chat, id: f.entry.id }, since: Date.now() };
-      fs.writeFileSync(file(".watch.json.tmp"), JSON.stringify(next, null, 2));
-      fs.renameSync(file(".watch.json.tmp"), file("watch.json"));
+      fs2.writeFileSync(file2(".watch.json.tmp"), JSON.stringify(next, null, 2));
+      fs2.renameSync(file2(".watch.json.tmp"), file2("watch.json"));
       return [
         `watching ${report.agents.length} agents (${report.unreached.length} machines unreached) every ${cfg.every / 6e4} min by ${f.entry.name}; rules: ${cfg.rules.map((r) => r.name).join(" \xB7 ")}`,
         ...cfg.errors.map((e) => `rules error: ${e}`),
@@ -4710,5 +4853,9 @@ var check2 = {
 };
 export {
   check2 as check,
-  watch
+  follow,
+  import_radar,
+  unwatch,
+  watch,
+  watching
 };

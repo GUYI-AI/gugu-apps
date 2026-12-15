@@ -4603,6 +4603,23 @@ function scoped(lanes, where, unreached) {
   return { picked, fleet: { count: counts(picked.map((l) => l.v), unreached) } };
 }
 
+// src/subscriptions.js
+var LEVELS = { trouble: "\u51FA\u95EE\u9898", needs_you: "\u51FA\u95EE\u9898\u6216\u7B49\u4EBA", everything: "\u8FD8\u5305\u62EC\u5B8C\u6210" };
+var route = (sub) => sub.target + ">" + sub.to;
+var events = { failed: "\u62A5\u9519\u4E86", gone: "\u5DF2\u79BB\u5F00", stuck: "\u957F\u65F6\u95F4\u6CA1\u6709\u65B0\u52A8\u4F5C", waiting: "\u6B63\u5728\u7B49\u4EBA\u5904\u7406", done: "\u505A\u5B8C\u4E86\u4E00\u8F6E" };
+function subscriptions(raw) {
+  if (raw == null) return [];
+  const rows = JSON.parse(raw);
+  if (!Array.isArray(rows)) throw new Error("\u65E0\u6CD5\u8BFB\u53D6\u5173\u6CE8\u5217\u8868");
+  return rows;
+}
+async function program(g2, name, args) {
+  const reply = await g2.callProgram(name, args);
+  const text = reply.content?.[0]?.text;
+  if (reply.isError) throw new Error(text ?? name + " failed");
+  return text;
+}
+
 // src/main.js
 var g = window.gugu;
 var $ = (s) => document.querySelector(s);
@@ -4667,16 +4684,56 @@ async function drawRules() {
   ].filter(Boolean).join(" \xB7 ");
   $("#sent").innerHTML = (state.sent ?? []).map((s) => `<li><div><strong>${esc(s.rule)}</strong><span>${s.error ? `\u6CA1\u9001\u5230\uFF1A${esc(s.error)}` : `\u5DF2\u53EB\u9192\uFF08\u7B2C ${s.nth} \u6B21\uFF09`}</span></div><gugu-time datetime="${new Date(s.at).toISOString()}"></gugu-time></li>`).join("") || '<li><div><span class="muted">\u8FD8\u6CA1\u6709\u89E6\u53D1\u8FC7</span></div></li>';
 }
+async function drawWatches() {
+  const list = $("#watch-list");
+  try {
+    const all = subscriptions(await g.readData("subscriptions.json"));
+    const state = JSON.parse(await g.readData("state.json") ?? "{}");
+    list.innerHTML = all.map((s) => {
+      const name = (key) => esc(s.titles[key] || s[key]);
+      const path = state.paths?.[route(s)];
+      const last = path?.revisions.includes(s.revision) && path.delivery;
+      const delivery = last ? `<span>${esc(new Date(last.at).toLocaleString())} \xB7 ${esc(events[last.event])} \xB7 ${last.error ? "\u672A\u9001\u8FBE " + esc(last.error) : "\u5DF2\u63D0\u9192"}</span>` : "";
+      return `<li><div><strong>${name("target")} \u2192 ${name("to")}</strong>
+        <span>${name("by")} \u53D1\u8D77 \xB7 ${esc(LEVELS[s.level])} \xB7 \u5361\u4F4F ${esc(s.stuckMinutes)} \u5206\u949F \xB7 ${esc(s.id)}</span>${delivery}</div>
+        <button data-stop="${esc(s.id)}" data-revision="${esc(s.revision)}">\u53D6\u6D88\u5173\u6CE8</button></li>`;
+    }).join("") || '<li class="muted">\u8FD8\u6CA1\u6709\u5173\u6CE8</li>';
+  } catch (e) {
+    list.innerHTML = `<li role="alert">${esc(e.message)}</li>`;
+  }
+}
 document.addEventListener("click", async (e) => {
   const tab = e.target.closest("[role=tab]");
   if (tab) {
     document.querySelectorAll("[role=tab]").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
     $("#board").hidden = tab.dataset.view !== "board";
     $("#rules").hidden = tab.dataset.view !== "rules";
+    $("#watches").hidden = tab.dataset.view !== "watches";
+    if (tab.dataset.view === "watches") await drawWatches();
     if (tab.dataset.view === "rules") await drawRules();
     return;
   }
-  if (e.target.closest("#refresh")) return draw();
+  if (e.target.closest("#refresh")) return $("#watches").hidden ? draw() : drawWatches();
+  const action = e.target.closest("#import, [data-stop]");
+  if (action) {
+    action.disabled = true;
+    const result = $("#result");
+    try {
+      if (action.dataset.stop) {
+        await program(g, "unwatch", { id: action.dataset.stop, revision: action.dataset.revision });
+        result.textContent = "\u5DF2\u53D6\u6D88\u5173\u6CE8";
+      } else {
+        result.textContent = await program(g, "import_radar", { snapshot: $("#snapshot").value });
+        $("#snapshot").value = "";
+      }
+      await drawWatches();
+    } catch (err) {
+      result.textContent = "\u64CD\u4F5C\u5931\u8D25 \xB7 " + err.message;
+    } finally {
+      action.disabled = false;
+    }
+    return;
+  }
   if (e.target.closest("#toggle-hidden")) {
     showHidden = !showHidden;
     return draw();
@@ -4712,5 +4769,7 @@ if (!rulesFile) {
 }
 await draw();
 setInterval(() => {
-  if (!document.hidden && !$("#board").hidden) draw();
+  if (document.hidden) return;
+  if (!$("#board").hidden) draw();
+  if (!$("#watches").hidden) drawWatches();
 }, 6e4);

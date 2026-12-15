@@ -1,3 +1,1 @@
-读不到盯梢设置时，大汗仍会打开看板，并提示暂用默认规则。
-
-The Khan board still opens and tells you it is using the default rules when watch settings cannot be read.
+现在可以单独关注一个智能体，指定提醒接收人，查看或取消关注。支持从雷达导入订阅，原有舰队规则继续生效。读不到盯梢设置时，看板仍能用默认规则打开。

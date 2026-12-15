@@ -1,5 +1,7 @@
 import { DEFAULT_CONFIG, VARIABLES, COUNT_KEYS, parseConfig, lanesOf, scoped, fmtMinutes } from './rules.js';
 
+import { LEVELS, events, program, subscriptions, route } from './subscriptions.js';
+
 const g = window.gugu;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -71,16 +73,52 @@ async function drawRules() {
     || '<li><div><span class="muted">还没有触发过</span></div></li>';
 }
 
+async function drawWatches() {
+  const list = $('#watch-list');
+  try {
+    const all = subscriptions(await g.readData('subscriptions.json'));
+    const state = JSON.parse((await g.readData('state.json')) ?? '{}');
+    list.innerHTML = all.map((s) => {
+      const name = (key) => esc(s.titles[key] || s[key]);
+      const path = state.paths?.[route(s)];
+      const last = path?.revisions.includes(s.revision) && path.delivery;
+      const delivery = last ? `<span>${esc(new Date(last.at).toLocaleString())} · ${esc(events[last.event])} · ${last.error ? '未送达 ' + esc(last.error) : '已提醒'}</span>` : '';
+      return `<li><div><strong>${name('target')} → ${name('to')}</strong>
+        <span>${name('by')} 发起 · ${esc(LEVELS[s.level])} · 卡住 ${esc(s.stuckMinutes)} 分钟 · ${esc(s.id)}</span>${delivery}</div>
+        <button data-stop="${esc(s.id)}" data-revision="${esc(s.revision)}">取消关注</button></li>`;
+    }).join('') || '<li class="muted">还没有关注</li>';
+  } catch (e) { list.innerHTML = `<li role="alert">${esc(e.message)}</li>`; }
+}
+
 document.addEventListener('click', async (e) => {
   const tab = e.target.closest('[role=tab]');
   if (tab) {
     document.querySelectorAll('[role=tab]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
     $('#board').hidden = tab.dataset.view !== 'board';
     $('#rules').hidden = tab.dataset.view !== 'rules';
+    $('#watches').hidden = tab.dataset.view !== 'watches';
+    if (tab.dataset.view === 'watches') await drawWatches();
     if (tab.dataset.view === 'rules') await drawRules();
     return;
   }
-  if (e.target.closest('#refresh')) return draw();
+  if (e.target.closest('#refresh')) return $('#watches').hidden ? draw() : drawWatches();
+  const action = e.target.closest('#import, [data-stop]');
+  if (action) {
+    action.disabled = true;
+    const result = $('#result');
+    try {
+      if (action.dataset.stop) {
+        await program(g, 'unwatch', { id: action.dataset.stop, revision: action.dataset.revision });
+        result.textContent = '已取消关注';
+      } else {
+        result.textContent = await program(g, 'import_radar', { snapshot: $('#snapshot').value });
+        $('#snapshot').value = '';
+      }
+      await drawWatches();
+    } catch (err) { result.textContent = '操作失败 · ' + err.message; }
+    finally { action.disabled = false; }
+    return;
+  }
   if (e.target.closest('#toggle-hidden')) { showHidden = !showHidden; return draw(); }
   const row = e.target.closest('tr[data-session]');
   if (row?.dataset.session) g.showSession(row.dataset.session).catch((err) => g.reportError(`打不开这个会话：${err.message}`));
@@ -102,4 +140,8 @@ if (watched) {
 }
 if (!rulesFile) { $('#config').value = DEFAULT_CONFIG; $('#config').readOnly = true; }
 await draw();
-setInterval(() => { if (!document.hidden && !$('#board').hidden) draw(); }, 60e3);
+setInterval(() => {
+  if (document.hidden) return;
+  if (!$('#board').hidden) draw();
+  if (!$('#watches').hidden) drawWatches();
+}, 60e3);

@@ -4638,6 +4638,98 @@ function describe(item, report, now) {
   return out.join("\n");
 }
 
+// src/subscriptions.js
+var route = (sub) => sub.target + ">" + sub.to;
+var events = { failed: "\u62A5\u9519\u4E86", gone: "\u5DF2\u79BB\u5F00", stuck: "\u957F\u65F6\u95F4\u6CA1\u6709\u65B0\u52A8\u4F5C", waiting: "\u6B63\u5728\u7B49\u4EBA\u5904\u7406", done: "\u505A\u5B8C\u4E86\u4E00\u8F6E" };
+function subscriptions(raw) {
+  if (raw == null) return [];
+  const rows = JSON.parse(raw);
+  if (!Array.isArray(rows)) throw new Error("\u65E0\u6CD5\u8BFB\u53D6\u5173\u6CE8\u5217\u8868");
+  return rows;
+}
+function unreachable(report, device) {
+  return device != null && (report.unreached.some((u) => u.deviceId == null || u.deviceId === device) || report.devices?.some((d) => d.deviceId === device && !d.online));
+}
+function observe(sub, before, row, now) {
+  const status = row?.status ?? (row ? null : "gone");
+  if (status === null) return before;
+  const fresh = status === "working" && before.status !== "working";
+  const state2 = { ...before, ...fresh ? { started: now, sent: {} } : {} };
+  state2.status = status;
+  if (row) state2.device = row.deviceId ?? null;
+  let event;
+  if (status === "gone" || status === "error" && row.failure) event = "gone";
+  else if (status === "error") event = "failed";
+  else if (status === "needs_user") event = "waiting";
+  else if (status === "idle" && before.status === "working" && row.detail !== "plain") event = "done";
+  if (status !== before.status) state2.pending = event;
+  if (status === "working" && row.transport !== "pty" && row.lastActionAt) {
+    const minutes = Math.floor((now - Math.max(state2.started, Date.parse(row.lastActionAt))) / 6e4);
+    if (minutes >= sub.stuckMinutes) state2.pending = "stuck";
+  }
+  if (state2.sent[state2.pending]) delete state2.pending;
+  return state2;
+}
+function wants(sub, event) {
+  if (event === "done") return sub.level === "everything";
+  if (event === "waiting") return sub.level !== "trouble";
+  return Boolean(event);
+}
+async function program(g2, name, args) {
+  const reply = await g2.callProgram(name, args);
+  const text = reply.content?.[0]?.text;
+  if (reply.isError) throw new Error(text ?? name + " failed");
+  return text;
+}
+async function inspectWatches(g2, all, previous, report, now, send2) {
+  const agents = new Map(report.agents.map((a) => [a.agentId, a]));
+  const paths = /* @__PURE__ */ new Map();
+  for (const sub of all) {
+    const key = route(sub);
+    if (!paths.has(key)) paths.set(key, []);
+    paths.get(key).push(sub);
+  }
+  const next = {};
+  for (const [key, group] of paths) {
+    const sub = group[0];
+    const row = agents.get(sub.target);
+    const receiver = agents.get(sub.to);
+    const last = previous[key];
+    const before = group.some((s) => last?.revisions.includes(s.revision)) ? last : sub.initial;
+    const end = async () => {
+      for (const { id, revision } of group) await program(g2, "unwatch", { id, revision });
+    };
+    next[key] = { ...before, revisions: group.map((s) => s.revision) };
+    if (!receiver && unreachable(report, before.receiver ?? sub.devices.to)) continue;
+    if (!receiver) {
+      await end();
+      continue;
+    }
+    next[key].receiver = receiver.deviceId ?? null;
+    if (!row && unreachable(report, before.device ?? sub.devices.target)) continue;
+    const shortest = group.reduce((a, b) => a.stuckMinutes <= b.stuckMinutes ? a : b);
+    const state2 = next[key] = observe(shortest, next[key], row, now);
+    const event = state2.pending;
+    const interested = group.filter((s) => wants(s, event));
+    if (interested.length) {
+      const current = subscriptions(await g2.readData("subscriptions.json"));
+      const active = interested.filter((s) => current.some((c) => c.revision === s.revision && wants(c, event)));
+      if (!active.length) continue;
+      const who = row?.title ?? sub.titles.target ?? sub.target;
+      const source = row?.deviceId ? " \xB7 " + (row.deviceLabel ?? row.deviceId) + " " + (row.statusAt ?? "") : "";
+      const stop = row ? "\u53D6\u6D88\u5173\u6CE8\u8BF7\u7528 khan__unwatch\uFF0C\u7F16\u53F7 " + active.map((s) => s.id).join("\u3001") : "\u8FD9\u6761\u5173\u6CE8\u5DF2\u7ED3\u675F";
+      const message = "\u5927\u6C57\u63D0\u9192 \xB7 " + who + " " + events[event] + source + "\n" + (row?.sessionId ? "session:" + row.sessionId + " \xB7 " : "") + stop + "\u3002\u65E0\u9700\u56DE\u590D\u3002";
+      const error = await send2(message, sub.to);
+      state2.delivery = { at: now, event, error };
+      if (error) continue;
+      state2.sent[event] = true;
+      delete state2.pending;
+    }
+    if (!row) await end();
+  }
+  return next;
+}
+
 // src/background.js
 var g = window.gugu;
 var BEAT = 1e4;
@@ -4676,19 +4768,21 @@ async function follow(watch) {
     read().catch((e) => g.reportError(e.message));
   });
 }
-async function tick(watch) {
-  const now = Date.now();
-  const report = await g.listAgents({ report: true });
+async function send(message, agent) {
+  try {
+    await g.dispatch(message, { to: { agent } });
+    return null;
+  } catch (e) {
+    return [e.code, e.message].filter(Boolean).join(" ") || "dispatch failed";
+  }
+}
+async function tick(watch, report, now) {
   const { fire, state: ruleState } = evaluate2(cfg, report, state.rules ?? {}, now);
   const sent = [];
   for (const item of fire) {
-    try {
-      await g.dispatch(describe(item, report, now), { to: { agent: watch.notify } });
-      markSent(ruleState, item, now);
-      sent.push({ rule: item.rule.name, at: now, nth: item.nth });
-    } catch (e) {
-      sent.push({ rule: item.rule.name, at: now, error: `${e.code ?? ""} ${e.message}`.trim() });
-    }
+    const error = await send(describe(item, report, now), watch.notify);
+    if (!error) markSent(ruleState, item, now);
+    sent.push({ rule: item.rule.name, at: now, ...error ? { error } : { nth: item.nth } });
   }
   await save({
     rules: ruleState,
@@ -4703,21 +4797,43 @@ if (state.notify && await g.readData("watch.json") === null) {
   state = rest;
   await save({ watchSince: watchingSince });
 }
-setInterval(async () => {
-  if (busy) return;
+var again = false;
+async function beat() {
+  if (busy) {
+    again = true;
+    return;
+  }
   busy = true;
   try {
+    let reading;
+    const report = () => reading ??= g.listAgents({ report: true });
+    try {
+      const all = subscriptions(await g.readData("subscriptions.json"));
+      if (all.length) {
+        const paths = await inspectWatches(g, all, state.paths ?? {}, await report(), Date.now(), send);
+        if (JSON.stringify(paths) !== JSON.stringify(state.paths)) await save({ paths });
+      } else if (state.paths && Object.keys(state.paths).length) await save({ paths: {} });
+    } catch (err) {
+      g.reportError("\u5355\u4EBA\u5173\u6CE8\u5DE1\u67E5\u5931\u8D25 \xB7 " + err.message);
+    }
     const watch = await readJson("watch.json");
     if (!watch.notify) return;
     await follow(watch);
     if (Date.now() >= nextTickAt) {
       nextTickAt = Date.now() + cfg.every;
-      await tick(watch);
+      await tick(watch, await report(), Date.now());
     }
   } catch (e) {
     g.reportError(e.message);
-    await save({ lastError: { at: Date.now(), message: e.message } }).catch((err) => g.reportError(`Could not save state.json: ${err.message}`));
+    await save({ lastError: { at: Date.now(), message: e.message } }).catch((err) => g.reportError("Could not save state.json: " + err.message));
   } finally {
     busy = false;
+    if (again) {
+      again = false;
+      void beat();
+    }
   }
-}, BEAT);
+}
+g.onAgentsChanged(beat);
+setInterval(beat, BEAT);
+await beat();
