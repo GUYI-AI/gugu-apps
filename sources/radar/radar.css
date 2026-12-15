@@ -44,6 +44,7 @@ body {
 #side section { padding: var(--em-spacing-md) var(--em-spacing-md) var(--em-spacing-sm); }
 #side section + section { border-top: 1px solid var(--em-border); }
 .sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--em-spacing-sm); padding: 0 4px; margin-bottom: 6px; }
+#subscriptions { display: block; width: 100%; box-sizing: border-box; margin: var(--em-spacing-sm) 0; }
 #side h5 { margin: 0; font-size: var(--em-font-caption); color: var(--em-foreground-muted); font-weight: 600; }
 .chips { display: flex; gap: 2px; margin: 0; padding: 0; border: 0; background: none; }
 .chips > [role=tab] { height: 24px; padding: 0 8px; font-size: var(--em-font-caption); border-radius: var(--em-radius-capsule); color: var(--em-foreground-muted); background: none; }

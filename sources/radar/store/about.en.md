@@ -28,3 +28,5 @@ In a task, tell the agent "keep an eye on that task and tell me if it breaks" or
 ## The tab
 
 A dot is an agent, coloured by its state now; a line is the path an alert takes, from the watched agent to the one that is told, with the number delivered so far. Click a dot to see who watches whom or to open that task. Alerts are listed by day, with the reason when one was not delivered, and any watch can be stopped from the Watching list.
+
+Use Export watches under Watching to copy all subscriptions on this computer. The export leaves your watches intact and excludes conversations and reminder logs.

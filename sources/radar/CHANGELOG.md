@@ -1,3 +1,7 @@
+## 0.4.4
+
+Export a read-only snapshot of all subscriptions on this computer for import into Khan.
+
 ## 0.4.3
 
 Radar now shows an error instead of a blank page if it cannot tell where it was opened.

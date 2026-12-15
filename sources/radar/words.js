@@ -4,6 +4,8 @@
  */
 export const WORDS = {
   zh: {
+    exportAll: '导出订阅', closeExport: '关闭导出',
+    exportHelp: '请复制本机全部关注。内容含智能体名称和编号，请勿分享。为避免重复提醒，请先停用雷达，再粘贴到大汗的「关注」页。不要卸载雷达。',
     inbox: '提醒', watching: '正在关注', filterAll: '全部', filterTrouble: '出问题', filterWaiting: '等人', filterDone: '做完',
     today: '今天', yesterday: '昨天', dayLabel: (d) => `${d.getMonth() + 1}月${d.getDate()}日`, toldWho: (to) => `提醒了 ${to}`,
     countWaiting: '等你', levelShort: { trouble: '出问题时', needs_you: '出问题 / 等人', everything: '任何动静' }, times: (n) => `${n} 次`,
@@ -54,6 +56,8 @@ export const WORDS = {
     ago: (s) => (s < 60 ? '刚刚' : s < 3600 ? `${Math.floor(s / 60)} 分钟前` : s < 86400 ? `${Math.floor(s / 3600)} 小时前` : `${Math.floor(s / 86400)} 天前`),
   },
   en: {
+    exportAll: 'Export watches', closeExport: 'Close export',
+    exportHelp: 'Copy all watches on this computer. Keep agent names and IDs private. Switch Radar off before pasting into Khan to avoid duplicate reminders. Keep Radar installed.',
     inbox: 'Reminders', watching: 'Watching', filterAll: 'All', filterTrouble: 'Trouble', filterWaiting: 'Waiting', filterDone: 'Done',
     today: 'Today', yesterday: 'Yesterday', dayLabel: (d) => `${d.getMonth() + 1}/${d.getDate()}`, toldWho: (to) => `Told ${to}`,
     countWaiting: 'Needs you', levelShort: { trouble: 'On trouble', needs_you: 'Trouble or needs you', everything: 'Anything' }, times: (n) => `${n}×`,
