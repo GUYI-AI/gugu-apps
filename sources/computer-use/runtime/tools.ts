@@ -23,7 +23,7 @@ function staleRevision(result: CuaToolResult, name: string, args: Args): boolean
   const failed = typeof data.failed_step === 'number' && Array.isArray(data.steps) ? data.steps[data.failed_step] : undefined
   if (name !== 'run_steps' || !object(failed)) return false
   if (failed.code === 'stale_revision') return true
-  // 0.73.7's batch report may retain only the native refusal message.
+  // A batch step may retain only the native refusal message.
   const step = stepsOf(args)[data.failed_step as number]
   return !!step?.tool && typeof step.args.ui_tree_revision === 'number' && failed.phase === 'action'
     && typeof failed.message === 'string' && failed.message.startsWith(`${step.tool} refused: `)

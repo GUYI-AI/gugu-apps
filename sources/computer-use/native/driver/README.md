@@ -1,21 +1,20 @@
 # Maintained native driver
 
-Computer Use App 0.5.1 pins macOS maintenance revision **0.36.0-gugu.2** from [GUYI-AI/cua](https://github.com/GUYI-AI/cua), based on trycua/cua 0.36.0 plus the previous gugu.1 fixes. Windows and Linux retain upstream 0.36.0. Licensing is unchanged (MIT); see LICENSE.md and THIRD_PARTY_NOTICES.md.
+The macOS package uses [0.76.2-gugu.1](https://github.com/GUYI-AI/cua/releases/tag/gugu/0.76.2-gugu.1). Windows and Linux keep upstream 0.36.0. See LICENSE.md and THIRD_PARTY_NOTICES.md for licensing.
 
-Background Chromium Cmd+L, subsequent type_text and Return use native accessibility selection, value insertion and the associated suggestion action. Neither synthetic keyboard input nor a key-window switch is used for that chain. The real process bundle identity chooses this route. Other applications, explicit foreground delivery and bring_to_front keep their existing behavior. Native identity/window checks remain in place.
+## Background navigation
 
-## Distribution boundary
+A background Cmd+L in a Chromium window selects its native address bar through accessibility. The same session can type into that field and press Return to choose its associated suggestion. The driver rechecks the window and control before each action. Read the original window again to verify the destination. Explicit element and pixel targets, foreground input and ordinary document editing keep upstream behavior.
 
-The App JavaScript bundle contains `runtime/driver-resources.mjs` pins and licenses, **not** the driver executable. On the first native call, `prepareDriver` downloads the immutable universal archive, checks its SHA-256, executable architecture, macOS signature and `cua-driver 0.36.0` version, then prepares `<App data>/native/<archive SHA>/cua-driver`. The maintenance revision and source commit identify the patch independently of the upstream executable version. A new SHA uses a new cache directory; existing binaries/processes are not overwritten.
+## Distribution
 
-The proposed native asset is `cua-driver-rs-0.36.0-gugu.2-darwin-universal-binary.tar.gz` at tag `cua-driver-rs-v0.36.0-gugu.2` in GUYI-AI/cua. That upload must precede publishing App 0.5.1. This draft does neither operation and adds no market version row. No client rebuild is required for the API 36 App path. The client's separate native runtime is outside this change.
+Both macOS pins in `runtime/driver-resources.mjs` share one ad-hoc signed universal archive. On first use, `prepareDriver` checks the archive SHA-256, architecture, signature and `cua-driver 0.76.2` version. Each archive has its own cache directory under the App data directory. The App ships the schema and notices and downloads the executable separately.
 
 ## Reproduction
 
-`patched-macos.json` records the exact upstream and maintenance commits, combined patch, every changed source checksum, compiler identity and accepted local candidate hashes. `patches/0.36.0-gugu.2.patch` includes gugu.1 plus this fix. Existing gugu.1 bytes remain immutable.
+`patched-macos-0.76.2-gugu.1.json` records the upstream commit, maintenance commit, patch and source hashes, compiler and accepted package hashes. Older metadata and patches describe their own releases.
 
-1. Check out the recorded upstream commit in an isolated checkout and prepare Rust nightly-2026-06-25 (rustc 1.98.0-nightly/f28ac764c), macOS SDK and Apple arm64/x86_64 targets.
-2. Run `node native/build-patched-driver.mjs --source <checkout> --out <output>/cua-driver-arm64 --arch arm64`, and repeat with `--arch x64`. It verifies the complete diff and source checksums before a locked release build.
-3. Combine the slices with lipo, ad-hoc sign the candidate, verify both architectures and version, then archive the root `cua-driver` member. A future release uses a new immutable asset name; never overwrite an existing revision.
-
-Real-window acceptance covers official Chrome stable 157.0.8103.79 on Apple Silicon with two windows in one process and a real Chinese Pinyin composition in the user window. Cross-compilation does not prove Intel GUI behavior. Edge/Arc were not installed and remain untested. Accessibility tree differences in other Chromium versions need their own acceptance.
+1. Prepare a clean checkout of the recorded upstream commit, Rust 1.97.1, the macOS SDK and both Apple targets.
+2. From the Computer Use source directory, run `node native/build-patched-driver.mjs --revision 0.76.2-gugu.1 --source <checkout> --out <output>/cua-driver-arm64 --arch arm64`. Repeat with `--arch x64` and the output name `cua-driver-x64`. The build checks the full patch and each modified file before invoking Cargo.
+3. Combine the two slices with `lipo -create`. Sign the result with `codesign --force --sign - --timestamp=none cua-driver` and verify with `codesign --verify --strict --all-architectures cua-driver`. Package the executable as the sole root member of a gzip-compressed tar archive.
+4. Use `native/update-tool-specs.mjs` with an isolated `GUGU_EXTENSION_DATA_DIR` on Apple Silicon to capture the pinned executable's schema. Rebuild the runtime and program and run the App tests.

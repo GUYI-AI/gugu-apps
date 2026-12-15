@@ -26,7 +26,11 @@ const rustc = execFileSync('rustc', [`+${toolchain}`, '-Vv'], { encoding: 'utf8'
 if (!rustc.includes(`release: ${metadata.rustcRelease}\n`) || !rustc.includes(`commit-hash: ${metadata.rustcCommitPrefix}`)) throw new Error(`Use the recorded Rust compiler (${metadata.rustcRelease}, ${metadata.rustcCommitPrefix}); got ${rustc.split('\n')[0]}`)
 const workspace = path.join(source, 'libs/cua-driver/rust')
 execFileSync('cargo', [`+${toolchain}`, 'build', '--locked', '--release', '-p', 'cua-driver', '--target', target, '--target-dir', path.join(workspace, 'target')], {
-  cwd: workspace, stdio: 'inherit', env: { ...process.env, CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? '2' },
+  cwd: workspace, stdio: 'inherit',
+  env: {
+    ...process.env, CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? '2',
+    ...(metadata.maintenanceCommit ? { CUA_DRIVER_GIT_SHA: metadata.maintenanceCommit } : {}),
+  },
 })
 const built = path.join(workspace, 'target', target, 'release/cua-driver')
 fs.mkdirSync(path.dirname(out), { recursive: true })

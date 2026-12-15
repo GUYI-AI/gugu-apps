@@ -1,1 +1,1 @@
-Browser Use is now part of Computer Use: one App for web pages and the computer’s own software. It also downloads Gugu’s standalone browser engine.
+On macOS, Computer Use now runs Cua Driver 0.76.2. You can keep typing in Pinyin in one Chrome window while an agent opens a URL in another.
