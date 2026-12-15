@@ -2,6 +2,9 @@
 import fs2 from "node:fs";
 import path2 from "node:path";
 
+// src/words.js
+var isChinese = (locale) => locale.toLowerCase().startsWith("zh");
+
 // node_modules/@marcbachmann/cel-js/lib/errors.js
 var CelError = class extends Error {
   #node;
@@ -4192,20 +4195,24 @@ function parse(expression) {
 }
 
 // src/rules.js
-var DEFAULT_CONFIG = `# \u770B\u677F
+function defaultConfig(locale) {
+  const zh = isChinese(locale);
+  return `# ${zh ? "\u770B\u677F" : "Board"}
 columns title machine state_label idle_minutes pending parent model
 group machine
 hide if state == "idle" && idle_minutes > 120
 every 2m
 
-# \u5524\u9192\u89C4\u5219
-wake every 30m max 3 if state == "error" : "\u8F66\u9053\u62A5\u9519"
-wake after 2m every 15m max 3 if state == "needs_user" : "\u8F66\u9053\u5728\u7B49\u4EBA\u6279\u51C6\u6216\u56DE\u7B54"
-wake every 60m max 2 if state == "running" && idle_minutes > 45 : "\u8F66\u9053\u8D85\u8FC7 45 \u5206\u949F\u6CA1\u52A8\u9759"
-wake every 60m max 2 if state == "parked" && idle_minutes > 120 : "\u540E\u53F0\u4EFB\u52A1\u8D85\u8FC7 2 \u5C0F\u65F6\u6CA1\u53D8\u5316"
-wake every 30m max 3 if failure != "" : "\u8F66\u9053\u7684 engine \u81EA\u5DF1\u6302\u4E86"
-wake after 5m every 60m max 2 if count.unreached > 0 : "\u6709\u673A\u5668\u8BFB\u4E0D\u5230"
+# ${zh ? "\u5524\u9192\u89C4\u5219" : "Wake rules"}
+wake every 30m max 3 if state == "error" : "${zh ? "\u8F66\u9053\u62A5\u9519" : "An agent reported an error"}"
+wake after 2m every 15m max 3 if state == "needs_user" : "${zh ? "\u8F66\u9053\u5728\u7B49\u4EBA\u6279\u51C6\u6216\u56DE\u7B54" : "An agent needs your approval or answer"}"
+wake every 60m max 2 if state == "running" && idle_minutes > 45 : "${zh ? "\u8F66\u9053\u8D85\u8FC7 45 \u5206\u949F\u6CA1\u52A8\u9759" : "No activity for over 45 minutes"}"
+wake every 60m max 2 if state == "parked" && idle_minutes > 120 : "${zh ? "\u540E\u53F0\u4EFB\u52A1\u8D85\u8FC7 2 \u5C0F\u65F6\u6CA1\u53D8\u5316" : "Background task unchanged for over 2 hours"}"
+wake every 30m max 3 if failure != "" : "${zh ? "\u8F66\u9053\u7684 engine \u81EA\u5DF1\u6302\u4E86" : "An agent engine stopped unexpectedly"}"
+wake after 5m every 60m max 2 if count.unreached > 0 : "${zh ? "\u6709\u673A\u5668\u8BFB\u4E0D\u5230" : "A device could not be reached"}"
 `;
+}
+var DEFAULT_CONFIG = defaultConfig("zh-CN");
 var LABEL_ZH = {
   running: "\u8FD0\u884C\u4E2D",
   parked: "\u540E\u53F0\u8FD0\u884C\u4E2D",
@@ -4594,9 +4601,18 @@ function parseConfig(text) {
   });
   return cfg;
 }
-function fmtMinutes(v) {
+function fmtMinutes(v, locale = "zh-CN") {
   if (v === void 0 || v === null) return "\u2014";
-  return v < 60 ? `${v}m` : v < 1440 ? `${Math.floor(v / 60)}h${v % 60 ? `${v % 60}m` : ""}` : `${Math.floor(v / 1440)}d`;
+  if (!isChinese(locale)) {
+    if (v <= 0) return "Less than a minute";
+    if (v < 60) return `${v} min`;
+    if (v >= 1440) return Math.floor(v / 1440) + (v < 2880 ? " day" : " days");
+    return `${Math.floor(v / 60)} hr${v % 60 ? ` ${v % 60} min` : ""}`;
+  }
+  if (v <= 0) return "\u4E0D\u5230 1 \u5206\u949F";
+  if (v < 60) return `${v} \u5206\u949F`;
+  if (v >= 1440) return `${Math.floor(v / 1440)} \u5929`;
+  return `${Math.floor(v / 60)} \u5C0F\u65F6${v % 60 ? ` ${v % 60} \u5206\u949F` : ""}`;
 }
 function lanesOf(report, now) {
   return report.agents.map((row) => ({ row, v: laneVars(row, report.agents, now) }));
@@ -4655,11 +4671,11 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 
 // src/subscriptions.js
-var LEVELS = { trouble: "\u51FA\u95EE\u9898", needs_you: "\u51FA\u95EE\u9898\u6216\u7B49\u4EBA", everything: "\u8FD8\u5305\u62EC\u5B8C\u6210" };
-function subscriptions(raw) {
+var LEVELS = ["trouble", "needs_you", "everything"];
+function subscriptions(raw, locale = "zh-CN") {
   if (raw == null) return [];
   const rows = JSON.parse(raw);
-  if (!Array.isArray(rows)) throw new Error("\u65E0\u6CD5\u8BFB\u53D6\u5173\u6CE8\u5217\u8868");
+  if (!Array.isArray(rows)) throw new Error(isChinese(locale) ? "\u65E0\u6CD5\u8BFB\u53D6\u5173\u6CE8\u5217\u8868" : "Could not read watches");
   return rows;
 }
 
@@ -4687,7 +4703,7 @@ function resolve(agents, address) {
 }
 function validate(sub) {
   if (sub.target === sub.to) throw new Error("The target cannot receive its own reminders");
-  if (!Object.hasOwn(LEVELS, sub.level) || typeof sub.level !== "string") throw new Error("Invalid level");
+  if (!LEVELS.includes(sub.level)) throw new Error("Invalid level");
   if (!Number.isFinite(sub.stuckMinutes) || sub.stuckMinutes < 1) throw new Error("stuck_minutes must be at least 1");
 }
 function begin(sub, row) {
@@ -4698,7 +4714,7 @@ var follow = {
   inputSchema: { type: "object", required: ["target"], properties: {
     target: { type: "string", description: "session:<id>, aid:<id> or user:<uuid>" },
     to: { type: "string", description: "Receiver, same address forms. Defaults to you." },
-    level: { type: "string", enum: Object.keys(LEVELS), default: "trouble" },
+    level: { type: "string", enum: LEVELS, default: "trouble" },
     stuck_minutes: { type: "number", minimum: 1, default: 30 }
   } },
   async run({ target, to, level = "trouble", stuck_minutes: stuckMinutes = 30 }, { agent }) {
@@ -4750,16 +4766,16 @@ var watching = {
     };
   }
 };
-function fromRadar(row, agents) {
+function fromRadar(row, agents, zh) {
   const { id, by, target, to, level, stuckMinutes, createdAt, titles, devices } = row;
   const sub = { id, by, target, to, level, stuckMinutes, createdAt };
   validate(sub);
   if (![by, target, to].every((s) => typeof s === "string" && /^user:[a-z0-9-]+$/i.test(s)) || id !== idOf(sub) || typeof createdAt !== "string" || !Number.isFinite(Date.parse(createdAt))) {
-    throw new Error("\u96F7\u8FBE\u8BA2\u9605\u7684\u7F16\u53F7\u3001\u5730\u5740\u6216\u65F6\u95F4\u4E0D\u6B63\u786E");
+    throw new Error(zh ? "\u96F7\u8FBE\u8BA2\u9605\u7684\u7F16\u53F7\u3001\u5730\u5740\u6216\u65F6\u95F4\u4E0D\u6B63\u786E" : "Invalid Radar watch ID, address or date");
   }
   const optional = (s) => {
     if (s == null || typeof s === "string") return s ?? null;
-    throw new Error("\u96F7\u8FBE\u8BA2\u9605\u4E2D\u7684\u540D\u79F0\u6216\u8BBE\u5907\u683C\u5F0F\u4E0D\u6B63\u786E");
+    throw new Error(zh ? "\u96F7\u8FBE\u8BA2\u9605\u4E2D\u7684\u540D\u79F0\u6216\u8BBE\u5907\u683C\u5F0F\u4E0D\u6B63\u786E" : "Invalid name or device in Radar watch");
   };
   const watched = resolve(agents, target);
   resolve(agents, by);
@@ -4774,10 +4790,16 @@ var import_radar = {
   inputSchema: { type: "object", required: ["snapshot"], properties: { snapshot: { type: "string" } } },
   async run({ snapshot }, { agent }) {
     if (agent) throw new Error("Only the person using the Khan tab can import watches");
-    const data = JSON.parse(snapshot);
-    if (data?.format !== "radar/subscriptions/1" || !Array.isArray(data.subscriptions)) throw new Error("\u8BF7\u7C98\u8D34\u96F7\u8FBE\u5BFC\u51FA\u7684\u8BA2\u9605");
+    const zh = isChinese((await gugu.getContext()).locale);
+    let data;
+    try {
+      data = JSON.parse(snapshot);
+    } catch {
+      throw new Error(zh ? "\u8BF7\u7C98\u8D34\u96F7\u8FBE\u5BFC\u51FA\u7684\u5B8C\u6574\u8BA2\u9605" : "Paste the full export from Radar");
+    }
+    if (data?.format !== "radar/subscriptions/1" || !Array.isArray(data.subscriptions)) throw new Error(zh ? "\u8BF7\u7C98\u8D34\u96F7\u8FBE\u5BFC\u51FA\u7684\u8BA2\u9605" : "Paste the watches exported from Radar");
     const { agents } = await gugu.listAgents({ report: true });
-    const incoming = data.subscriptions.map((row) => fromRadar(row, agents));
+    const incoming = data.subscriptions.map((row) => fromRadar(row, agents, zh));
     const all = list();
     const ids = new Set(all.map((s) => s.id));
     const before = all.length;
@@ -4788,7 +4810,7 @@ var import_radar = {
     }
     const added = all.length - before;
     if (added) save(all);
-    return "\u65B0\u589E " + added + " \u6761\uFF0C\u8DF3\u8FC7\u5DF2\u5B58\u5728\u7684 " + (incoming.length - added) + " \u6761";
+    return JSON.stringify({ added, skipped: incoming.length - added });
   }
 };
 
@@ -4812,7 +4834,7 @@ var watch = {
     const f = await gugu.files.open({ id });
     try {
       if (f.type !== "text") throw new Error(`${f.entry.name} is not a text file`);
-      if (!f.text.trim()) f.insert(0, DEFAULT_CONFIG);
+      if (!f.text.trim()) f.insert(0, defaultConfig((await gugu.getContext()).locale));
       const cfg = parseConfig(f.text);
       const report = await gugu.listAgents({ report: true });
       const { fire } = evaluate2(cfg, report, {}, Date.now());

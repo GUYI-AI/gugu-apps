@@ -1,3 +1,4 @@
+import { isChinese } from './words.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -28,7 +29,7 @@ function resolve(agents, address) {
 
 function validate(sub) {
   if (sub.target === sub.to) throw new Error('The target cannot receive its own reminders');
-  if (!Object.hasOwn(LEVELS, sub.level) || typeof sub.level !== 'string') throw new Error('Invalid level');
+  if (!LEVELS.includes(sub.level)) throw new Error('Invalid level');
   if (!Number.isFinite(sub.stuckMinutes) || sub.stuckMinutes < 1) throw new Error('stuck_minutes must be at least 1');
 }
 
@@ -41,7 +42,7 @@ export const follow = {
   inputSchema: { type: 'object', required: ['target'], properties: {
     target: { type: 'string', description: 'session:<id>, aid:<id> or user:<uuid>' },
     to: { type: 'string', description: 'Receiver, same address forms. Defaults to you.' },
-    level: { type: 'string', enum: Object.keys(LEVELS), default: 'trouble' },
+    level: { type: 'string', enum: LEVELS, default: 'trouble' },
     stuck_minutes: { type: 'number', minimum: 1, default: 30 },
   } },
   async run({ target, to, level = 'trouble', stuck_minutes: stuckMinutes = 30 }, { agent }) {
@@ -93,17 +94,17 @@ export const watching = {
   },
 };
 
-function fromRadar(row, agents) {
+function fromRadar(row, agents, zh) {
   const { id, by, target, to, level, stuckMinutes, createdAt, titles, devices } = row;
   const sub = { id, by, target, to, level, stuckMinutes, createdAt };
   validate(sub);
   if (![by, target, to].every((s) => typeof s === 'string' && /^user:[a-z0-9-]+$/i.test(s))
     || id !== idOf(sub) || typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) {
-    throw new Error('雷达订阅的编号、地址或时间不正确');
+    throw new Error(zh ? '雷达订阅的编号、地址或时间不正确' : 'Invalid Radar watch ID, address or date');
   }
   const optional = (s) => {
     if (s == null || typeof s === 'string') return s ?? null;
-    throw new Error('雷达订阅中的名称或设备格式不正确');
+    throw new Error(zh ? '雷达订阅中的名称或设备格式不正确' : 'Invalid name or device in Radar watch');
   };
   const watched = resolve(agents, target);
   resolve(agents, by);
@@ -121,10 +122,13 @@ export const import_radar = {
   inputSchema: { type: 'object', required: ['snapshot'], properties: { snapshot: { type: 'string' } } },
   async run({ snapshot }, { agent }) {
     if (agent) throw new Error('Only the person using the Khan tab can import watches');
-    const data = JSON.parse(snapshot);
-    if (data?.format !== 'radar/subscriptions/1' || !Array.isArray(data.subscriptions)) throw new Error('请粘贴雷达导出的订阅');
+    const zh = isChinese((await gugu.getContext()).locale);
+    let data;
+    try { data = JSON.parse(snapshot); }
+    catch { throw new Error(zh ? '请粘贴雷达导出的完整订阅' : 'Paste the full export from Radar'); }
+    if (data?.format !== 'radar/subscriptions/1' || !Array.isArray(data.subscriptions)) throw new Error(zh ? '请粘贴雷达导出的订阅' : 'Paste the watches exported from Radar');
     const { agents } = await gugu.listAgents({ report: true });
-    const incoming = data.subscriptions.map((row) => fromRadar(row, agents));
+    const incoming = data.subscriptions.map((row) => fromRadar(row, agents, zh));
     const all = list();
     const ids = new Set(all.map((s) => s.id));
     const before = all.length;
@@ -135,6 +139,6 @@ export const import_radar = {
     }
     const added = all.length - before;
     if (added) save(all);
-    return '新增 ' + added + ' 条，跳过已存在的 ' + (incoming.length - added) + ' 条';
+    return JSON.stringify({ added, skipped: incoming.length - added });
   },
 };

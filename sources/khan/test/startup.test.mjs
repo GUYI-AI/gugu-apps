@@ -16,6 +16,7 @@ for (const [label, readWatch, broken] of [
     const errors = [];
     const globals = {
       window: { gugu: {
+        async getContext() { return { locale: 'zh-CN' }; }, onContextChanged() {},
         async readData(name) {
           assert.equal(name, 'watch.json');
           seen.push('read');
@@ -29,6 +30,7 @@ for (const [label, readWatch, broken] of [
         reportError(message) { errors.push(message); },
       } },
       document: {
+        documentElement: {}, querySelectorAll: () => [],
         addEventListener() {},
         querySelector(name) { assert.ok(name in selectors, name); return selectors[name]; },
       },
@@ -47,7 +49,7 @@ for (const [label, readWatch, broken] of [
     assert.deepEqual(seen, ['read', 'list', 'refresh']);
     assert.equal(config.readOnly, true);
     assert.match(board.innerHTML, /<gugu-empty[^>]*>/);
-    assert.match(summary.textContent, /0 个 agent/);
+    assert.match(summary.textContent, /0 个智能体/);
     assert.equal(errors.length, broken ? 1 : 0);
     if (broken) {
       assert.match(errors[0], /默认规则/);

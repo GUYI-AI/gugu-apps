@@ -1,0 +1,1 @@
+Khan follows Gugu’s language. The board shows readable column names and elapsed times. Watch rows show who receives each alert without exposing subscription IDs. Radar users can find the archive for upgrading older copies in the import panel.
