@@ -815,7 +815,7 @@ function createCuaClient(options) {
     if (result.isError !== true) return false;
     const refusal2 = result.structuredContent?.refusal;
     const code = refusal2 && typeof refusal2 === "object" && "code" in refusal2 ? refusal2.code : result.structuredContent?.code;
-    if (typeof code === "string") return code === "session_ended";
+    if (typeof code === "string" && code !== "tool_invocation_failed") return code === "session_ended";
     return (result.content ?? []).some((block) => block.type === "text" && block.text?.startsWith("session has ended"));
   };
   return {

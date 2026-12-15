@@ -1,1 +1,1 @@
-On macOS, Computer Use now runs Cua Driver 0.76.2. You can keep typing in Pinyin in one Chrome window while an agent opens a URL in another.
+On Windows and Linux, an agent's next step after more than five idle minutes now works the first time instead of failing until ten minutes pass with no calls.

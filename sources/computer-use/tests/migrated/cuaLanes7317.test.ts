@@ -172,7 +172,8 @@ describe('#7317 one lane per cua session', () => {
         return { content: [{ type: 'text', text: 'started' }], structuredContent: { session: call.args.session } }
       }
       return ended
-        ? { isError: true, content: [{ type: 'text', text: `session has ended; tool call '${call.name}' was rejected. Call start_session with session '${String(call.args.session)}' to start it again, or use a new session label.` }] }
+        // The 0.36 driver's real refusal shape: a generic code, and only the text says the session ended.
+        ? { isError: true, structuredContent: { code: 'tool_invocation_failed', exit_code: 1 }, content: [{ type: 'text', text: `session has ended; tool call '${call.name}' was rejected. Call start_session with session '${String(call.args.session)}' to start it again, or use a new session label.` }] }
         : text('fresh window')
     })
     const cua = client(driver.spawn)
