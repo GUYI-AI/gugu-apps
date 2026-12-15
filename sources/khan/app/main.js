@@ -4680,7 +4680,7 @@ async function drawRules() {
   $("#saved").textContent = [
     rulesFile ? `\u89C4\u5219\u6587\u4EF6\uFF1A${rulesFile.entry.name}\uFF0C\u6539\u4E86\u5373\u523B\u751F\u6548` : "\u8FD8\u6CA1\u6709\u89C4\u5219\u6587\u4EF6\uFF1A\u8BA9 agent \u628A\u4E00\u4E2A\u7FA4\u91CC\u7684 .txt \u4EA4\u7ED9 khan__watch",
     state.lastTick ? `\u4E0A\u6B21\u5DE1\u67E5 ${new Date(state.lastTick.at).toLocaleTimeString()}\uFF0C${state.lastTick.agents} \u4E2A agent` : "\u8FD8\u6CA1\u5DE1\u67E5\u8FC7",
-    state.lastError ? `\u4E0A\u6B21\u51FA\u9519\uFF1A${state.lastError.message}` : ""
+    state.lastError?.at > (state.lastTick?.at ?? 0) ? `\u4E0A\u6B21\u51FA\u9519\uFF1A${state.lastError.message}` : ""
   ].filter(Boolean).join(" \xB7 ");
   $("#sent").innerHTML = (state.sent ?? []).map((s) => `<li><div><strong>${esc(s.rule)}</strong><span>${s.error ? `\u6CA1\u9001\u5230\uFF1A${esc(s.error)}` : `\u5DF2\u53EB\u9192\uFF08\u7B2C ${s.nth} \u6B21\uFF09`}</span></div><gugu-time datetime="${new Date(s.at).toISOString()}"></gugu-time></li>`).join("") || '<li><div><span class="muted">\u8FD8\u6CA1\u6709\u89E6\u53D1\u8FC7</span></div></li>';
 }

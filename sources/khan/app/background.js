@@ -4711,7 +4711,8 @@ async function inspectWatches(g2, all, previous, report, now, send2) {
     const state2 = next[key] = observe(shortest, next[key], row, now);
     const event = state2.pending;
     const interested = group.filter((s) => wants(s, event));
-    if (interested.length) {
+    if (!interested.length) delete state2.pending;
+    else {
       const current = subscriptions(await g2.readData("subscriptions.json"));
       const active = interested.filter((s) => current.some((c) => c.revision === s.revision && wants(c, event)));
       if (!active.length) continue;
@@ -4798,6 +4799,7 @@ if (state.notify && await g.readData("watch.json") === null) {
   await save({ watchSince: watchingSince });
 }
 var again = false;
+var rulesDue = false;
 async function beat() {
   if (busy) {
     again = true;
@@ -4816,6 +4818,8 @@ async function beat() {
     } catch (err) {
       g.reportError("\u5355\u4EBA\u5173\u6CE8\u5DE1\u67E5\u5931\u8D25 \xB7 " + err.message);
     }
+    if (!rulesDue) return;
+    rulesDue = false;
     const watch = await readJson("watch.json");
     if (!watch.notify) return;
     await follow(watch);
@@ -4835,5 +4839,7 @@ async function beat() {
   }
 }
 g.onAgentsChanged(beat);
-setInterval(beat, BEAT);
-await beat();
+setInterval(() => {
+  rulesDue = true;
+  return beat();
+}, BEAT);

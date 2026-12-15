@@ -79,7 +79,8 @@ export async function inspectWatches(g, all, previous, report, now, send) {
     const state = next[key] = observe(shortest, next[key], row, now);
     const event = state.pending;
     const interested = group.filter((s) => wants(s, event));
-    if (interested.length) {
+    if (!interested.length) delete state.pending;
+    else {
       // A cancellation may have arrived while listAgents or another delivery was in flight.
       const current = subscriptions(await g.readData('subscriptions.json'));
       const active = interested.filter((s) => current.some((c) => c.revision === s.revision && wants(c, event)));

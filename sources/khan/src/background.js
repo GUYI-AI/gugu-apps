@@ -69,6 +69,7 @@ if (state.notify && (await g.readData('watch.json')) === null) {
 // Local agent changes can come between two beats. Coalesce concurrent signals and
 // share one fleet read, without changing the rules file's own cadence.
 let again = false;
+let rulesDue = false;
 async function beat() {
   if (busy) { again = true; return; }
   busy = true;
@@ -84,6 +85,10 @@ async function beat() {
     } catch (err) {
       g.reportError('单人关注巡查失败 · ' + err.message);
     }
+    // A local status signal can arrive before sign-in. Open the chat file only
+    // on the original timer, never on startup or because an agent changed.
+    if (!rulesDue) return;
+    rulesDue = false;
     const watch = await readJson('watch.json');
     if (!watch.notify) return;
     await follow(watch);
@@ -100,5 +105,4 @@ async function beat() {
   }
 }
 g.onAgentsChanged(beat);
-setInterval(beat, BEAT);
-await beat();
+setInterval(() => { rulesDue = true; return beat(); }, BEAT);

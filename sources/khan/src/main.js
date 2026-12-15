@@ -67,7 +67,7 @@ async function drawRules() {
   $('#saved').textContent = [
     rulesFile ? `规则文件：${rulesFile.entry.name}，改了即刻生效` : '还没有规则文件：让 agent 把一个群里的 .txt 交给 khan__watch',
     state.lastTick ? `上次巡查 ${new Date(state.lastTick.at).toLocaleTimeString()}，${state.lastTick.agents} 个 agent` : '还没巡查过',
-    state.lastError ? `上次出错：${state.lastError.message}` : '',
+    state.lastError?.at > (state.lastTick?.at ?? 0) ? `上次出错：${state.lastError.message}` : '',
   ].filter(Boolean).join(' · ');
   $('#sent').innerHTML = (state.sent ?? []).map((s) => `<li><div><strong>${esc(s.rule)}</strong><span>${s.error ? `没送到：${esc(s.error)}` : `已叫醒（第 ${s.nth} 次）`}</span></div><gugu-time datetime="${new Date(s.at).toISOString()}"></gugu-time></li>`).join('')
     || '<li><div><span class="muted">还没有触发过</span></div></li>';
