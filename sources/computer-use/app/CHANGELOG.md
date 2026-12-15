@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3
+
+- On Windows and Linux, an agent's next step after more than five idle minutes now works the first time instead of failing until ten minutes pass with no calls.
+- Windows 和 Linux 上，智能体闲置超过 5 分钟后的下一步现在一次就成功，不会再一直报错，直到连续 10 分钟没有调用才恢复。
+
 ## 0.6.2
 
 - Computer Use on macOS now uses Cua Driver 0.76.2. An agent can navigate in a background Chrome window while you keep composing Chinese text in another window.

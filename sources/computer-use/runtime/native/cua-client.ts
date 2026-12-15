@@ -517,8 +517,8 @@ export function createCuaClient(options: {
     if (result.isError !== true) return false
     const refusal = result.structuredContent?.refusal
     const code = refusal && typeof refusal === 'object' && 'code' in refusal ? refusal.code : result.structuredContent?.code
-    if (typeof code === 'string') return code === 'session_ended'
-    // Keep the 0.36 daemon's legacy, unstructured end-of-session response.
+    // 0.36 (Windows, Linux) tags every daemon refusal `tool_invocation_failed`; only its text says the session ended.
+    if (typeof code === 'string' && code !== 'tool_invocation_failed') return code === 'session_ended'
     return (result.content ?? []).some(block => block.type === 'text' && block.text?.startsWith('session has ended'))
   }
 
