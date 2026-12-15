@@ -55,3 +55,38 @@ for (const [label, readWatch, broken] of [
     }
   });
 }
+
+test('the packaged background waits for the first timer to open a saved rules file', async () => {
+  let beat, changed, opens = 0;
+  const data = {
+    'watch.json': JSON.stringify({ since: 1, notify: 'user:a', rulesFile: { id: 'fleet' } }),
+    'state.json': JSON.stringify({ watchSince: 1, sent: [{ rule: 'previous' }] }),
+  };
+  const originalInterval = globalThis.setInterval;
+  const originalWindow = globalThis.window;
+  try {
+    globalThis.window = { gugu: {
+      readData: async (key) => data[key] ?? null,
+      writeData: async (key, raw) => { data[key] = raw; },
+      onAgentsChanged: (callback) => { changed = callback; },
+      files: { async open() {
+        opens++;
+        return { type: 'text', text: 'every 30s', onChange() {} };
+      } },
+      listAgents: async () => ({ agents: [], unreached: [] }),
+      reportError: assert.fail,
+    } };
+    globalThis.setInterval = (cb, ms) => { assert.equal(ms, 10000); beat = cb; };
+    await import('../app/background.js?boot');
+    await changed([]);
+    assert.equal(opens, 0);
+    await beat();
+    assert.equal(opens, 1);
+    assert.equal(JSON.parse(data['state.json']).sent[0].rule, 'previous');
+    assert.ok(JSON.parse(data['state.json']).lastTick.at);
+  } finally {
+    globalThis.setInterval = originalInterval;
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+});

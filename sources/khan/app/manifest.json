@@ -1,8 +1,8 @@
 {
   "id": "khan",
   "name": "大汗",
-  "subtitle": "全舰队车道看板和唤醒规则",
-  "version": "0.3.1",
+  "subtitle": "全舰队看板、唤醒规则与单人关注",
+  "version": "0.4.0",
   "apiVersion": 75,
   "platforms": [
     "desktop"
@@ -35,7 +35,7 @@
         "tools": "tools.js"
       }
     ],
-    "instructions": "khan__watch(rules file): wake me by fleet rules (CEL like folder rules); khan__check: what fires now"
+    "instructions": "khan__watch(rules file) for fleet rules, khan__check for matches. khan__follow(target, level, to) for one agent, khan__watching to list, khan__unwatch to stop."
   },
   "defaultLocale": "zh-CN"
 }

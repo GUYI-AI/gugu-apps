@@ -9,3 +9,8 @@ td.bad { color: var(--em-foreground-destructive); }
 td.warn { color: var(--em-foreground-warning); }
 .groups h5 { margin-top: var(--em-spacing-lg); }
 .scroll { overflow-x: auto; }
+#watches { max-width: 52rem; }
+#watch-list button { flex-shrink: 0; }
+#watch-list li > div { overflow-wrap: anywhere; }
+#watches details { margin-block: var(--em-spacing-lg); }
+#watches summary { cursor: pointer; }

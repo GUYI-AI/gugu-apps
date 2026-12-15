@@ -3,6 +3,8 @@ import { parseConfig, evaluate, describe, markSent } from './rules.js';
 // 大汗 watches from its background page: gugu starts it when gugu starts (a server needs Chrome or Chromium for it),
 // so a restart needs nobody to call a tool. `khan__watch` only writes watch.json (who is told, which rules file);
 // this page is the only writer of state.json (what was sent, the last beat, the rules as last read).
+import { subscriptions, inspectWatches } from './subscriptions.js';
+
 const g = window.gugu;
 const BEAT = 10e3;
 
@@ -36,19 +38,18 @@ async function follow(watch) {
   f.onChange(() => { nextTickAt = 0; read().catch((e) => g.reportError(e.message)); }); // an edit applies at the next beat
 }
 
-async function tick(watch) {
-  const now = Date.now();
-  const report = await g.listAgents({ report: true });
+async function send(message, agent) {
+  try { await g.dispatch(message, { to: { agent } }); return null; }
+  catch (e) { return [e.code, e.message].filter(Boolean).join(' ') || 'dispatch failed'; }
+}
+
+async function tick(watch, report, now) {
   const { fire, state: ruleState } = evaluate(cfg, report, state.rules ?? {}, now);
   const sent = [];
   for (const item of fire) {
-    try {
-      await g.dispatch(describe(item, report, now), { to: { agent: watch.notify } });
-      markSent(ruleState, item, now);
-      sent.push({ rule: item.rule.name, at: now, nth: item.nth });
-    } catch (e) {
-      sent.push({ rule: item.rule.name, at: now, error: `${e.code ?? ''} ${e.message}`.trim() }); // not counted: next beat tries again
-    }
+    const error = await send(describe(item, report, now), watch.notify);
+    if (!error) markSent(ruleState, item, now);
+    sent.push({ rule: item.rule.name, at: now, ...(error ? { error } : { nth: item.nth }) });
   }
   await save({
     rules: ruleState,
@@ -65,19 +66,43 @@ if (state.notify && (await g.readData('watch.json')) === null) {
   state = rest;
   await save({ watchSince: watchingSince });
 }
-setInterval(async () => {
-  if (busy) return;
+// Local agent changes can come between two beats. Coalesce concurrent signals and
+// share one fleet read, without changing the rules file's own cadence.
+let again = false;
+let rulesDue = false;
+async function beat() {
+  if (busy) { again = true; return; }
   busy = true;
   try {
+    let reading;
+    const report = () => reading ??= g.listAgents({ report: true });
+    try {
+      const all = subscriptions(await g.readData('subscriptions.json'));
+      if (all.length) {
+        const paths = await inspectWatches(g, all, state.paths ?? {}, await report(), Date.now(), send);
+        if (JSON.stringify(paths) !== JSON.stringify(state.paths)) await save({ paths });
+      } else if (state.paths && Object.keys(state.paths).length) await save({ paths: {} });
+    } catch (err) {
+      g.reportError('单人关注巡查失败 · ' + err.message);
+    }
+    // A local status signal can arrive before sign-in. Open the chat file only
+    // on the original timer, never on startup or because an agent changed.
+    if (!rulesDue) return;
+    rulesDue = false;
     const watch = await readJson('watch.json');
     if (!watch.notify) return;
     await follow(watch);
     if (Date.now() >= nextTickAt) {
       nextTickAt = Date.now() + cfg.every;
-      await tick(watch);
+      await tick(watch, await report(), Date.now());
     }
   } catch (e) {
     g.reportError(e.message);
-    await save({ lastError: { at: Date.now(), message: e.message } }).catch((err) => g.reportError(`Could not save state.json: ${err.message}`));
-  } finally { busy = false; }
-}, BEAT);
+    await save({ lastError: { at: Date.now(), message: e.message } }).catch((err) => g.reportError('Could not save state.json: ' + err.message));
+  } finally {
+    busy = false;
+    if (again) { again = false; void beat(); }
+  }
+}
+g.onAgentsChanged(beat);
+setInterval(() => { rulesDue = true; return beat(); }, BEAT);
