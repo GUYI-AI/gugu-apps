@@ -1,5 +1,5 @@
 // 每个自带测试的 App 跑它自己的测试:sources/<id>/package.json 里写了 scripts.test 的,在那个目录里 npm ci、npm test。
-// 没写的(radar、day-calendar 这种一个目录就是整个 App 的)跳过。App 的 devDependencies 里有 playwright,说明它有真浏览器
+// 没写的(如 day-calendar)跳过。App 的 devDependencies 里有 playwright,说明它有真浏览器
 // 的用例,先装 Chromium(CI 上连系统依赖一起装)。一个 App 红了照样跑完其余的,最后按红的个数退出。
 //   node scripts/app-tests.mjs [<id>…]      不写 id = 全部
 import { execFileSync } from 'node:child_process';

@@ -4714,6 +4714,16 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (e.target.closest("#refresh")) return $("#watches").hidden ? draw() : drawWatches();
+  const download = e.target.closest("#radar-zip");
+  if (download) {
+    e.preventDefault();
+    try {
+      await g.openBrowserTab(download.href, { external: true });
+    } catch (err) {
+      $("#result").textContent = "\u65E0\u6CD5\u6253\u5F00\u4E0B\u8F7D\u94FE\u63A5 \xB7 " + err.message;
+    }
+    return;
+  }
   const action = e.target.closest("#import, [data-stop]");
   if (action) {
     action.disabled = true;
