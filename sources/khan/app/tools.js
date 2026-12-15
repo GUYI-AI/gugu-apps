@@ -4596,7 +4596,10 @@ function parseConfig(text) {
 }
 function fmtMinutes(v) {
   if (v === void 0 || v === null) return "\u2014";
-  return v < 60 ? `${v}m` : v < 1440 ? `${Math.floor(v / 60)}h${v % 60 ? `${v % 60}m` : ""}` : `${Math.floor(v / 1440)}d`;
+  if (v <= 0) return "\u4E0D\u5230 1 \u5206\u949F";
+  if (v < 60) return `${v} \u5206\u949F`;
+  if (v >= 1440) return `${Math.floor(v / 1440)} \u5929`;
+  return `${Math.floor(v / 60)} \u5C0F\u65F6${v % 60 ? ` ${v % 60} \u5206\u949F` : ""}`;
 }
 function lanesOf(report, now) {
   return report.agents.map((row) => ({ row, v: laneVars(row, report.agents, now) }));
@@ -4655,7 +4658,7 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 
 // src/subscriptions.js
-var LEVELS = { trouble: "\u51FA\u95EE\u9898", needs_you: "\u51FA\u95EE\u9898\u6216\u7B49\u4EBA", everything: "\u8FD8\u5305\u62EC\u5B8C\u6210" };
+var LEVELS = { trouble: "\u51FA\u95EE\u9898\u65F6\u63D0\u9192", needs_you: "\u51FA\u95EE\u9898\u6216\u7B49\u4EBA\u65F6\u63D0\u9192", everything: "\u51FA\u95EE\u9898\u3001\u7B49\u4EBA\u6216\u5B8C\u6210\u65F6\u63D0\u9192" };
 function subscriptions(raw) {
   if (raw == null) return [];
   const rows = JSON.parse(raw);

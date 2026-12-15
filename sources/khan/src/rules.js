@@ -360,7 +360,10 @@ export function parseConfig(text) {
 
 export function fmtMinutes(v) {
   if (v === undefined || v === null) return '—';
-  return v < 60 ? `${v}m` : v < 1440 ? `${Math.floor(v / 60)}h${v % 60 ? `${v % 60}m` : ''}` : `${Math.floor(v / 1440)}d`;
+  if (v <= 0) return '不到 1 分钟';
+  if (v < 60) return `${v} 分钟`;
+  if (v >= 1440) return `${Math.floor(v / 1440)} 天`;
+  return `${Math.floor(v / 60)} 小时${v % 60 ? ` ${v % 60} 分钟` : ''}`;
 }
 
 /** Every lane, as `{ row, v }`. */

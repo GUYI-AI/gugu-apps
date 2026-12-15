@@ -4592,7 +4592,10 @@ function parseConfig(text) {
 }
 function fmtMinutes(v) {
   if (v === void 0 || v === null) return "\u2014";
-  return v < 60 ? `${v}m` : v < 1440 ? `${Math.floor(v / 60)}h${v % 60 ? `${v % 60}m` : ""}` : `${Math.floor(v / 1440)}d`;
+  if (v <= 0) return "\u4E0D\u5230 1 \u5206\u949F";
+  if (v < 60) return `${v} \u5206\u949F`;
+  if (v >= 1440) return `${Math.floor(v / 1440)} \u5929`;
+  return `${Math.floor(v / 60)} \u5C0F\u65F6${v % 60 ? ` ${v % 60} \u5206\u949F` : ""}`;
 }
 function lanesOf(report, now) {
   return report.agents.map((row) => ({ row, v: laneVars(row, report.agents, now) }));
@@ -4604,7 +4607,7 @@ function scoped(lanes, where, unreached) {
 }
 
 // src/subscriptions.js
-var LEVELS = { trouble: "\u51FA\u95EE\u9898", needs_you: "\u51FA\u95EE\u9898\u6216\u7B49\u4EBA", everything: "\u8FD8\u5305\u62EC\u5B8C\u6210" };
+var LEVELS = { trouble: "\u51FA\u95EE\u9898\u65F6\u63D0\u9192", needs_you: "\u51FA\u95EE\u9898\u6216\u7B49\u4EBA\u65F6\u63D0\u9192", everything: "\u51FA\u95EE\u9898\u3001\u7B49\u4EBA\u6216\u5B8C\u6210\u65F6\u63D0\u9192" };
 var route = (sub) => sub.target + ">" + sub.to;
 var events = { failed: "\u62A5\u9519\u4E86", gone: "\u5DF2\u79BB\u5F00", stuck: "\u957F\u65F6\u95F4\u6CA1\u6709\u65B0\u52A8\u4F5C", waiting: "\u6B63\u5728\u7B49\u4EBA\u5904\u7406", done: "\u505A\u5B8C\u4E86\u4E00\u8F6E" };
 function subscriptions(raw) {
@@ -4627,23 +4630,48 @@ var esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<":
 var rulesFile = null;
 var showHidden = false;
 var configText = () => rulesFile?.text ?? DEFAULT_CONFIG;
+var HEADINGS = {
+  id: "\u667A\u80FD\u4F53\u7F16\u53F7",
+  title: "\u667A\u80FD\u4F53",
+  state: "\u72B6\u6001\u4EE3\u7801",
+  state_label: "\u72B6\u6001",
+  status: "\u8FD0\u884C\u72B6\u6001",
+  detail: "\u72B6\u6001\u8BE6\u60C5",
+  failure: "\u6545\u969C\u7C7B\u578B",
+  machine: "\u8BBE\u5907",
+  model: "\u6A21\u578B",
+  provider: "\u8FD0\u884C\u5F15\u64CE",
+  transport: "\u4EA4\u4E92\u65B9\u5F0F",
+  parent: "\u4E0A\u7EA7\u667A\u80FD\u4F53",
+  parent_id: "\u4E0A\u7EA7\u7F16\u53F7",
+  idle_minutes: "\u8DDD\u4E0A\u6B21\u6D3B\u52A8",
+  pending: "\u5F85\u5BA1\u6279",
+  queued: "\u6392\u961F\u6D88\u606F",
+  is_generating: "\u6B63\u5728\u751F\u6210"
+};
+function display(col, value) {
+  if (value == null || value === "") return "\u2014";
+  if (col === "idle_minutes") return value <= 0 ? "\u521A\u521A" : fmtMinutes(value);
+  if (col === "machine" && value === "here") return "\u672C\u673A";
+  if (typeof value === "boolean") return value ? "\u662F" : "\u5426";
+  return value;
+}
 function cell(col, v) {
   const x = v[col];
-  if (col === "idle_minutes") return `<td class="${x === void 0 ? "dim" : x > 45 ? "warn" : ""}">${fmtMinutes(x)}</td>`;
   if (x === void 0) return '<td class="dim">\u2014</td>';
-  const cls = (col === "state" || col === "state_label") && v.state === "error" || col === "failure" && x ? "bad" : (col === "state" || col === "state_label") && v.state === "needs_user" || col === "pending" && x > 0 ? "warn" : "";
-  return `<td class="${cls}">${esc(String(x))}</td>`;
+  const cls = (col === "state" || col === "state_label") && v.state === "error" || col === "failure" && x ? "bad" : (col === "state" || col === "state_label") && v.state === "needs_user" || col === "pending" && x > 0 || col === "idle_minutes" && x > 45 ? "warn" : "";
+  return `<td class="${cls}">${esc(display(col, x))}</td>`;
 }
 async function draw() {
-  const now = Date.now();
   const cfg = parseConfig(configText());
   let report;
   try {
     report = await g.listAgents({ report: true });
   } catch (e) {
-    $("#board").innerHTML = `<p role="alert">\u8BFB\u4E0D\u5230 agent\uFF1A${esc(e.message)}</p>`;
+    $("#board").innerHTML = `<p role="alert">\u8BFB\u4E0D\u5230\u667A\u80FD\u4F53\uFF1A${esc(e.message)}</p>`;
     return g.reportError(`listAgents: ${e.message}`);
   }
+  const now = Date.now();
   let lanes, fleet;
   try {
     ({ picked: lanes, fleet } = scoped(lanesOf(report, now), cfg.where, report.unreached.length));
@@ -4660,16 +4688,16 @@ async function draw() {
   }
   const groups = /* @__PURE__ */ new Map();
   for (const l of shown) {
-    const k = cfg.group ? String(l.v[cfg.group] ?? "\u2014") : "";
+    const k = cfg.group ? l.v[cfg.group] : "";
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(l);
   }
-  $("#summary").textContent = `${fleet.count.total} \u4E2A agent \xB7 \u8FD0\u884C\u4E2D ${fleet.count.running} \xB7 \u540E\u53F0 ${fleet.count.parked} \xB7 \u7B49\u4F60 ${fleet.count.needs_user} \xB7 \u51FA\u9519 ${fleet.count.error} \xB7 ${new Date(report.checkedAt ?? now).toLocaleTimeString()}`;
-  const head = `<tr>${cfg.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>`;
+  $("#summary").textContent = `${fleet.count.total} \u4E2A\u667A\u80FD\u4F53 \xB7 \u8FD0\u884C\u4E2D ${fleet.count.running} \xB7 \u540E\u53F0 ${fleet.count.parked} \xB7 \u7B49\u4F60 ${fleet.count.needs_user} \xB7 \u51FA\u9519 ${fleet.count.error} \xB7 ${new Date(report.checkedAt ?? now).toLocaleTimeString()}`;
+  const head = `<tr>${cfg.columns.map((c) => `<th scope="col">${esc(HEADINGS[c])}</th>`).join("")}</tr>`;
   const table = (rows) => `<div class="scroll"><table><thead>${head}</thead><tbody>${rows.map((l) => `<tr tabindex="0" data-session="${esc(l.row.sessionId ?? "")}">${cfg.columns.map((c) => cell(c, l.v)).join("")}</tr>`).join("")}</tbody></table></div>`;
-  const unreached = report.unreached.length ? `<div role="alert"><strong>\u8BFB\u4E0D\u5230\u7684\u673A\u5668</strong><ul>${report.unreached.map((u) => `<li>${esc(u.label ?? u.deviceId ?? "\u8FDC\u7AEF\u5217\u8868")} \xB7 ${esc(u.detail ?? "")}</li>`).join("")}</ul></div>` : "";
-  const devices = report.devices?.length ? `<p class="muted">\u673A\u5668\uFF1A${report.devices.map((d) => `${esc(d.label)}${d.online ? "" : "\uFF08\u79BB\u7EBF\uFF09"}`).join(" \xB7 ")}</p>` : "";
-  $("#board").innerHTML = unreached + devices + (shown.length ? `<div class="groups">${[...groups].map(([k, rows]) => (cfg.group ? `<h5>${esc(k)} \xB7 ${rows.length}</h5>` : "") + table(rows)).join("")}</div>` : '<gugu-empty icon="users"><strong>\u6CA1\u6709\u8981\u770B\u7684\u8F66\u9053</strong></gugu-empty>') + (hidden ? `<p><button id="toggle-hidden">${showHidden ? "\u6536\u8D77" : "\u663E\u793A"}\u6309 hide \u85CF\u8D77\u7684 ${hidden} \u6761</button></p>` : "");
+  const unreached = report.unreached.length ? `<div role="alert"><strong>\u8BFB\u4E0D\u5230\u7684\u8BBE\u5907</strong><ul>${report.unreached.map((u) => `<li>${esc(u.label ?? u.deviceId ?? "\u8FDC\u7AEF\u5217\u8868")} \xB7 ${esc(u.detail ?? "")}</li>`).join("")}</ul></div>` : "";
+  const devices = report.devices?.length ? `<p class="muted">\u8BBE\u5907\uFF1A${report.devices.map((d) => `${esc(d.label)}${d.online ? "" : "\uFF08\u79BB\u7EBF\uFF09"}`).join(" \xB7 ")}</p>` : "";
+  $("#board").innerHTML = unreached + devices + (shown.length ? `<div class="groups">${[...groups].map(([k, rows]) => (cfg.group ? `<h5>${esc(display(cfg.group, k))} \xB7 ${rows.length}</h5>` : "") + table(rows)).join("")}</div>` : '<gugu-empty icon="users"><strong>\u6CA1\u6709\u8981\u770B\u7684\u8F66\u9053</strong></gugu-empty>') + (hidden ? `<p><button id="toggle-hidden">${showHidden ? "\u6536\u8D77" : "\u663E\u793A"}\u6309 hide \u85CF\u8D77\u7684 ${hidden} \u6761</button></p>` : "");
   if (cfg.errors.length) $("#board").insertAdjacentHTML("afterbegin", `<p role="alert">\u89C4\u5219\u6709 ${cfg.errors.length} \u5904\u8BFB\u4E0D\u61C2\uFF0C\u89C1\u300C\u89C4\u5219\u300D\u9875</p>`);
 }
 async function drawRules() {
@@ -4678,8 +4706,8 @@ async function drawRules() {
   $("#vars").textContent = `${Object.keys(VARIABLES).filter((k) => !k.startsWith("count.")).join(" \xB7 ")} \xB7 count.{${COUNT_KEYS.join(", ")}}`;
   const state = JSON.parse(await g.readData("state.json") ?? "{}");
   $("#saved").textContent = [
-    rulesFile ? `\u89C4\u5219\u6587\u4EF6\uFF1A${rulesFile.entry.name}\uFF0C\u6539\u4E86\u5373\u523B\u751F\u6548` : "\u8FD8\u6CA1\u6709\u89C4\u5219\u6587\u4EF6\uFF1A\u8BA9 agent \u628A\u4E00\u4E2A\u7FA4\u91CC\u7684 .txt \u4EA4\u7ED9 khan__watch",
-    state.lastTick ? `\u4E0A\u6B21\u5DE1\u67E5 ${new Date(state.lastTick.at).toLocaleTimeString()}\uFF0C${state.lastTick.agents} \u4E2A agent` : "\u8FD8\u6CA1\u5DE1\u67E5\u8FC7",
+    rulesFile ? `\u89C4\u5219\u6587\u4EF6\uFF1A${rulesFile.entry.name}\uFF0C\u6539\u4E86\u5373\u523B\u751F\u6548` : "\u8FD8\u6CA1\u6709\u89C4\u5219\u6587\u4EF6\uFF1A\u8BA9\u667A\u80FD\u4F53\u628A\u4E00\u4E2A\u7FA4\u91CC\u7684 .txt \u4EA4\u7ED9 khan__watch",
+    state.lastTick ? `\u4E0A\u6B21\u5DE1\u67E5 ${new Date(state.lastTick.at).toLocaleTimeString()}\uFF0C${state.lastTick.agents} \u4E2A\u667A\u80FD\u4F53` : "\u8FD8\u6CA1\u5DE1\u67E5\u8FC7",
     state.lastError?.at > (state.lastTick?.at ?? 0) ? `\u4E0A\u6B21\u51FA\u9519\uFF1A${state.lastError.message}` : ""
   ].filter(Boolean).join(" \xB7 ");
   $("#sent").innerHTML = (state.sent ?? []).map((s) => `<li><div><strong>${esc(s.rule)}</strong><span>${s.error ? `\u6CA1\u9001\u5230\uFF1A${esc(s.error)}` : `\u5DF2\u53EB\u9192\uFF08\u7B2C ${s.nth} \u6B21\uFF09`}</span></div><gugu-time datetime="${new Date(s.at).toISOString()}"></gugu-time></li>`).join("") || '<li><div><span class="muted">\u8FD8\u6CA1\u6709\u89E6\u53D1\u8FC7</span></div></li>';
@@ -4690,12 +4718,12 @@ async function drawWatches() {
     const all = subscriptions(await g.readData("subscriptions.json"));
     const state = JSON.parse(await g.readData("state.json") ?? "{}");
     list.innerHTML = all.map((s) => {
-      const name = (key) => esc(s.titles[key] || s[key]);
+      const name = (key) => esc(s.titles[key] || "\u672A\u547D\u540D\u667A\u80FD\u4F53");
       const path = state.paths?.[route(s)];
       const last = path?.revisions.includes(s.revision) && path.delivery;
       const delivery = last ? `<span>${esc(new Date(last.at).toLocaleString())} \xB7 ${esc(events[last.event])} \xB7 ${last.error ? "\u672A\u9001\u8FBE " + esc(last.error) : "\u5DF2\u63D0\u9192"}</span>` : "";
       return `<li><div><strong>${name("target")} \u2192 ${name("to")}</strong>
-        <span>${name("by")} \u53D1\u8D77 \xB7 ${esc(LEVELS[s.level])} \xB7 \u5361\u4F4F ${esc(s.stuckMinutes)} \u5206\u949F \xB7 ${esc(s.id)}</span>${delivery}</div>
+        <span>${name("by")} \u53D1\u8D77 \xB7 ${esc(LEVELS[s.level])} \xB7 \u8FDE\u7EED ${esc(s.stuckMinutes)} \u5206\u949F\u65E0\u65B0\u52A8\u4F5C\u7B97\u5361\u4F4F</span>${delivery}</div>
         <button data-stop="${esc(s.id)}" data-revision="${esc(s.revision)}">\u53D6\u6D88\u5173\u6CE8</button></li>`;
     }).join("") || '<li class="muted">\u8FD8\u6CA1\u6709\u5173\u6CE8</li>';
   } catch (e) {

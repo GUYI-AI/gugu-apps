@@ -1,6 +1,6 @@
 // One identity per requester, target and receiver. Multiple requesters on the same
 // route share a delivery, but keep their own settings and cancellation rights.
-export const LEVELS = { trouble: '出问题', needs_you: '出问题或等人', everything: '还包括完成' };
+export const LEVELS = { trouble: '出问题时提醒', needs_you: '出问题或等人时提醒', everything: '出问题、等人或完成时提醒' };
 export const route = (sub) => sub.target + '>' + sub.to;
 export const events = { failed: '报错了', gone: '已离开', stuck: '长时间没有新动作', waiting: '正在等人处理', done: '做完了一轮' };
 

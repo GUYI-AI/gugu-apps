@@ -47,7 +47,7 @@ for (const [label, readWatch, broken] of [
     assert.deepEqual(seen, ['read', 'list', 'refresh']);
     assert.equal(config.readOnly, true);
     assert.match(board.innerHTML, /<gugu-empty[^>]*>/);
-    assert.match(summary.textContent, /0 个 agent/);
+    assert.match(summary.textContent, /0 个智能体/);
     assert.equal(errors.length, broken ? 1 : 0);
     if (broken) {
       assert.match(errors[0], /默认规则/);

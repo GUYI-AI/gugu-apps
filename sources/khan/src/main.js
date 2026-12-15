@@ -9,23 +9,38 @@ let rulesFile = null; // the watched rules file, bound to the textarea
 let showHidden = false;
 const configText = () => rulesFile?.text ?? DEFAULT_CONFIG;
 
+// The rules file keeps its column keys. Only the board translates them.
+const HEADINGS = {
+  id: '智能体编号', title: '智能体', state: '状态代码', state_label: '状态', status: '运行状态',
+  detail: '状态详情', failure: '故障类型', machine: '设备', model: '模型', provider: '运行引擎',
+  transport: '交互方式', parent: '上级智能体', parent_id: '上级编号', idle_minutes: '距上次活动',
+  pending: '待审批', queued: '排队消息', is_generating: '正在生成',
+};
+
+function display(col, value) {
+  if (value == null || value === '') return '—';
+  if (col === 'idle_minutes') return value <= 0 ? '刚刚' : fmtMinutes(value);
+  if (col === 'machine' && value === 'here') return '本机';
+  if (typeof value === 'boolean') return value ? '是' : '否';
+  return value;
+}
+
 function cell(col, v) {
   const x = v[col];
-  if (col === 'idle_minutes') return `<td class="${x === undefined ? 'dim' : x > 45 ? 'warn' : ''}">${fmtMinutes(x)}</td>`;
   if (x === undefined) return '<td class="dim">—</td>';
   const cls = (col === 'state' || col === 'state_label') && v.state === 'error' || (col === 'failure' && x) ? 'bad'
-    : (col === 'state' || col === 'state_label') && v.state === 'needs_user' || (col === 'pending' && x > 0) ? 'warn' : '';
-  return `<td class="${cls}">${esc(String(x))}</td>`;
+    : (col === 'state' || col === 'state_label') && v.state === 'needs_user' || (col === 'pending' && x > 0) || (col === 'idle_minutes' && x > 45) ? 'warn' : '';
+  return `<td class="${cls}">${esc(display(col, x))}</td>`;
 }
 
 async function draw() {
-  const now = Date.now();
   const cfg = parseConfig(configText());
   let report;
   try { report = await g.listAgents({ report: true }); } catch (e) {
-    $('#board').innerHTML = `<p role="alert">读不到 agent：${esc(e.message)}</p>`;
+    $('#board').innerHTML = `<p role="alert">读不到智能体：${esc(e.message)}</p>`;
     return g.reportError(`listAgents: ${e.message}`);
   }
+  const now = Date.now();
   let lanes, fleet;
   try { ({ picked: lanes, fleet } = scoped(lanesOf(report, now), cfg.where, report.unreached.length)); } catch (e) {
     $('#board').innerHTML = `<p role="alert">${esc(e.message)}</p>`;
@@ -40,20 +55,20 @@ async function draw() {
   }
   const groups = new Map();
   for (const l of shown) {
-    const k = cfg.group ? String(l.v[cfg.group] ?? '—') : '';
+    const k = cfg.group ? l.v[cfg.group] : '';
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(l);
   }
-  $('#summary').textContent = `${fleet.count.total} 个 agent · 运行中 ${fleet.count.running} · 后台 ${fleet.count.parked} · 等你 ${fleet.count.needs_user} · 出错 ${fleet.count.error} · ${new Date(report.checkedAt ?? now).toLocaleTimeString()}`;
-  const head = `<tr>${cfg.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>`;
+  $('#summary').textContent = `${fleet.count.total} 个智能体 · 运行中 ${fleet.count.running} · 后台 ${fleet.count.parked} · 等你 ${fleet.count.needs_user} · 出错 ${fleet.count.error} · ${new Date(report.checkedAt ?? now).toLocaleTimeString()}`;
+  const head = `<tr>${cfg.columns.map((c) => `<th scope="col">${esc(HEADINGS[c])}</th>`).join('')}</tr>`;
   const table = (rows) => `<div class="scroll"><table><thead>${head}</thead><tbody>${rows.map((l) =>
     `<tr tabindex="0" data-session="${esc(l.row.sessionId ?? '')}">${cfg.columns.map((c) => cell(c, l.v)).join('')}</tr>`).join('')}</tbody></table></div>`;
   const unreached = report.unreached.length
-    ? `<div role="alert"><strong>读不到的机器</strong><ul>${report.unreached.map((u) => `<li>${esc(u.label ?? u.deviceId ?? '远端列表')} · ${esc(u.detail ?? '')}</li>`).join('')}</ul></div>` : '';
+    ? `<div role="alert"><strong>读不到的设备</strong><ul>${report.unreached.map((u) => `<li>${esc(u.label ?? u.deviceId ?? '远端列表')} · ${esc(u.detail ?? '')}</li>`).join('')}</ul></div>` : '';
   const devices = report.devices?.length
-    ? `<p class="muted">机器：${report.devices.map((d) => `${esc(d.label)}${d.online ? '' : '（离线）'}`).join(' · ')}</p>` : '';
+    ? `<p class="muted">设备：${report.devices.map((d) => `${esc(d.label)}${d.online ? '' : '（离线）'}`).join(' · ')}</p>` : '';
   $('#board').innerHTML = unreached + devices +
-    (shown.length ? `<div class="groups">${[...groups].map(([k, rows]) => (cfg.group ? `<h5>${esc(k)} · ${rows.length}</h5>` : '') + table(rows)).join('')}</div>`
+    (shown.length ? `<div class="groups">${[...groups].map(([k, rows]) => (cfg.group ? `<h5>${esc(display(cfg.group, k))} · ${rows.length}</h5>` : '') + table(rows)).join('')}</div>`
       : '<gugu-empty icon="users"><strong>没有要看的车道</strong></gugu-empty>') +
     (hidden ? `<p><button id="toggle-hidden">${showHidden ? '收起' : '显示'}按 hide 藏起的 ${hidden} 条</button></p>` : '');
   if (cfg.errors.length) $('#board').insertAdjacentHTML('afterbegin', `<p role="alert">规则有 ${cfg.errors.length} 处读不懂，见「规则」页</p>`);
@@ -65,8 +80,8 @@ async function drawRules() {
   $('#vars').textContent = `${Object.keys(VARIABLES).filter((k) => !k.startsWith('count.')).join(' · ')} · count.{${COUNT_KEYS.join(', ')}}`;
   const state = JSON.parse((await g.readData('state.json')) ?? '{}');
   $('#saved').textContent = [
-    rulesFile ? `规则文件：${rulesFile.entry.name}，改了即刻生效` : '还没有规则文件：让 agent 把一个群里的 .txt 交给 khan__watch',
-    state.lastTick ? `上次巡查 ${new Date(state.lastTick.at).toLocaleTimeString()}，${state.lastTick.agents} 个 agent` : '还没巡查过',
+    rulesFile ? `规则文件：${rulesFile.entry.name}，改了即刻生效` : '还没有规则文件：让智能体把一个群里的 .txt 交给 khan__watch',
+    state.lastTick ? `上次巡查 ${new Date(state.lastTick.at).toLocaleTimeString()}，${state.lastTick.agents} 个智能体` : '还没巡查过',
     state.lastError?.at > (state.lastTick?.at ?? 0) ? `上次出错：${state.lastError.message}` : '',
   ].filter(Boolean).join(' · ');
   $('#sent').innerHTML = (state.sent ?? []).map((s) => `<li><div><strong>${esc(s.rule)}</strong><span>${s.error ? `没送到：${esc(s.error)}` : `已叫醒（第 ${s.nth} 次）`}</span></div><gugu-time datetime="${new Date(s.at).toISOString()}"></gugu-time></li>`).join('')
@@ -79,12 +94,12 @@ async function drawWatches() {
     const all = subscriptions(await g.readData('subscriptions.json'));
     const state = JSON.parse((await g.readData('state.json')) ?? '{}');
     list.innerHTML = all.map((s) => {
-      const name = (key) => esc(s.titles[key] || s[key]);
+      const name = (key) => esc(s.titles[key] || '未命名智能体');
       const path = state.paths?.[route(s)];
       const last = path?.revisions.includes(s.revision) && path.delivery;
       const delivery = last ? `<span>${esc(new Date(last.at).toLocaleString())} · ${esc(events[last.event])} · ${last.error ? '未送达 ' + esc(last.error) : '已提醒'}</span>` : '';
       return `<li><div><strong>${name('target')} → ${name('to')}</strong>
-        <span>${name('by')} 发起 · ${esc(LEVELS[s.level])} · 卡住 ${esc(s.stuckMinutes)} 分钟 · ${esc(s.id)}</span>${delivery}</div>
+        <span>${name('by')} 发起 · ${esc(LEVELS[s.level])} · 连续 ${esc(s.stuckMinutes)} 分钟无新动作算卡住</span>${delivery}</div>
         <button data-stop="${esc(s.id)}" data-revision="${esc(s.revision)}">取消关注</button></li>`;
     }).join('') || '<li class="muted">还没有关注</li>';
   } catch (e) { list.innerHTML = `<li role="alert">${esc(e.message)}</li>`; }

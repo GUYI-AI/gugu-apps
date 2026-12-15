@@ -4578,7 +4578,10 @@ function parseConfig(text) {
 }
 function fmtMinutes(v) {
   if (v === void 0 || v === null) return "\u2014";
-  return v < 60 ? `${v}m` : v < 1440 ? `${Math.floor(v / 60)}h${v % 60 ? `${v % 60}m` : ""}` : `${Math.floor(v / 1440)}d`;
+  if (v <= 0) return "\u4E0D\u5230 1 \u5206\u949F";
+  if (v < 60) return `${v} \u5206\u949F`;
+  if (v >= 1440) return `${Math.floor(v / 1440)} \u5929`;
+  return `${Math.floor(v / 60)} \u5C0F\u65F6${v % 60 ? ` ${v % 60} \u5206\u949F` : ""}`;
 }
 function lanesOf(report, now) {
   return report.agents.map((row) => ({ row, v: laneVars(row, report.agents, now) }));
