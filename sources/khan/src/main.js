@@ -102,6 +102,13 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (e.target.closest('#refresh')) return $('#watches').hidden ? draw() : drawWatches();
+  const download = e.target.closest('#radar-zip');
+  if (download) {
+    e.preventDefault();
+    try { await g.openBrowserTab(download.href, { external: true }); }
+    catch (err) { $('#result').textContent = '无法打开下载链接 · ' + err.message; }
+    return;
+  }
   const action = e.target.closest('#import, [data-stop]');
   if (action) {
     action.disabled = true;

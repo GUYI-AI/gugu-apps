@@ -1,7 +1,6 @@
 {
   "id": "radar",
-  "unlisted": false,
-  "featured": true,
+  "unlisted": true,
   "deprecated": null,
   "versions": [
     {
