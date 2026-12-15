@@ -53,20 +53,24 @@ let saved = new Map() // agentId -> its title when it was watched (an archived o
 const titleOf = (agentId) => agents.get(agentId)?.title ?? saved.get(agentId) ?? agentId
 const centerId = () => (mode === 'local' ? ctx?.workspace?.agentId ?? null : null)
 
-async function load() {
-  const [rawState, files, reading] = await Promise.all([g.readData('state.json'), g.listData('subs'), g.listAgents({ report: true })])
-  if (!Array.isArray(reading?.agents)) throw new Error('Radar needs a gugu host with listAgents({ report: true }) support')
-  const rows = reading.agents
-  if (rawState !== null) state = JSON.parse(rawState)
+async function readSubscriptions() {
   const next = {}
-  for (const { path, kind } of files) {
+  for (const { path, kind } of await g.listData('subs')) {
     if (kind !== 'file' || !path.endsWith('.json')) continue
     const raw = await g.readData(path)
     if (raw === null) continue
     const sub = JSON.parse(raw)
     // A file without a level 雷达 knows is not a relation: the background page says so and ends it. Never draw it.
-    if (LEVELS[sub.level]) next[sub.id] = sub
+    if (Object.hasOwn(LEVELS, sub.level)) next[sub.id] = sub
   }
+  return next
+}
+
+async function load() {
+  const [rawState, next, reading] = await Promise.all([g.readData('state.json'), readSubscriptions(), g.listAgents({ report: true })])
+  if (!Array.isArray(reading?.agents)) throw new Error('Radar needs a gugu host with listAgents({ report: true }) support')
+  const rows = reading.agents
+  if (rawState !== null) state = JSON.parse(rawState)
   subs = next
   agents = new Map(rows.map((row) => [row.agentId, row]))
   for (const [id, old] of Object.entries(state.last ?? {})) {
@@ -313,6 +317,8 @@ function renderWords() {
   $('l-path').textContent = W.pathHint
   $('recent').textContent = W.inbox
   $('watch-title').textContent = W.watching
+  $('export').textContent = $('transfer').hidden ? W.exportAll : W.closeExport
+  $('transfer-help').textContent = W.exportHelp
   $('refresh').setAttribute('aria-label', W.checkNow)
   $('counts').setAttribute('aria-label', W.propStatus)
   $('empty-example').textContent = W.emptyExample
@@ -346,6 +352,34 @@ async function refresh() {
     showError(W.couldNot(W.title, error?.message ?? error))
   }
 }
+
+// An explicit snapshot of all watches on this computer, independent of the graph filter.
+// Leave the clipboard, subscription files and delivery history alone.
+$('export').addEventListener('click', async () => {
+  const button = $('export')
+  const field = $('subscriptions')
+  button.disabled = true
+  try {
+    if ($('transfer').hidden) {
+      const subscriptions = Object.values(await readSubscriptions()).map(
+        ({ id, by, target, to, level, stuckMinutes, createdAt, titles, devices }) =>
+          ({ id, by, target, to, level, stuckMinutes, createdAt, titles, devices }),
+      )
+      field.value = JSON.stringify({ format: 'radar/subscriptions/1', subscriptions })
+      $('transfer').hidden = false
+      field.select()
+    } else {
+      field.value = ''
+      $('transfer').hidden = true
+    }
+    button.setAttribute('aria-expanded', String(!$('transfer').hidden))
+    button.textContent = $('transfer').hidden ? W.exportAll : W.closeExport
+  } catch (error) {
+    showError(W.couldNot(W.exportAll, error.message))
+  } finally {
+    button.disabled = false
+  }
+})
 
 $('refresh').addEventListener('click', () => {
   if (desktop) g.sendToBackground({ type: 'check' }).catch((error) => g.reportError(W.couldNot(W.title, error?.message ?? error)))
