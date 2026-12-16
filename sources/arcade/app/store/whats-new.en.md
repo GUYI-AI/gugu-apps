@@ -1,1 +1,1 @@
-Arcade now tells you whether it could not read where it was opened or could not open the group’s game.
+The new screenshots show Gomoku, Snake and Bomber on desktop and phone in the same match. Gameplay is unchanged.
