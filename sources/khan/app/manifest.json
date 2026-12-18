@@ -1,8 +1,8 @@
 {
   "id": "khan",
   "name": "大汗",
-  "subtitle": "全舰队看板、唤醒规则与单人关注",
-  "version": "0.5.0",
+  "subtitle": "关注关系图与唤醒规则",
+  "version": "0.6.0",
   "apiVersion": 75,
   "platforms": [
     "desktop"
@@ -20,7 +20,8 @@
       "agents:read:all-machines",
       "agents:control:all-machines",
       "agents:tools",
-      "files:read"
+      "files:read",
+      "chat:read"
     ]
   },
   "contributes": {
@@ -41,7 +42,7 @@
   "localized": {
     "en": {
       "name": "Khan",
-      "subtitle": "Fleet board, rules and watches",
+      "subtitle": "Watch graph and wake rules",
       "tabs": {
         "main": {
           "title": "Khan"

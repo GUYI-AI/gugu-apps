@@ -2,48 +2,16 @@
 var isChinese = (locale2) => locale2.toLowerCase().startsWith("zh");
 var zh = {
   name: "\u5927\u6C57",
-  title: "\u5927\u6C57 \xB7 \u5168\u8230\u961F",
+  title: "\u5927\u6C57 \xB7 \u5173\u6CE8",
   refresh: "\u5237\u65B0",
-  board: "\u770B\u677F",
   watches: "\u5173\u6CE8",
   rules: "\u89C4\u5219",
-  individual: "\u5355\u4EBA\u5173\u6CE8",
-  followHelp: "\u8BA9\u667A\u80FD\u4F53\u7528 <code>khan__follow</code> \u5173\u6CE8\u53E6\u4E00\u4E2A\u667A\u80FD\u4F53\u3002\u9ED8\u8BA4\u53EA\u5728\u51FA\u95EE\u9898\u65F6\u63D0\u9192\uFF0C\u4E5F\u53EF\u4EE5\u52A0\u4E0A\u7B49\u4EBA\u5904\u7406\u548C\u5B8C\u6210\u63D0\u9192\u3002",
-  syntax: '\u4E00\u884C\u4E00\u6761\uFF1A<code>wake [after 10m] [every 30m] [max 3] [where \u6761\u4EF6] if|unless \u6761\u4EF6 : "\u8BDD"</code>\uFF0C<code>where</code> / <code>hide if</code> \u6761\u4EF6\uFF0C<code>columns</code> / <code>group</code> / <code>every</code>\u3002\u6761\u4EF6\u5199\u6CD5\u540C\u7FA4\u6587\u4EF6\u5939\u89C4\u5219\uFF08CEL \u5B50\u96C6\uFF09\u3002',
+  followHelp: "\u8BA9\u667A\u80FD\u4F53\u7528 <code>khan__follow</code> \u5173\u6CE8\u53E6\u4E00\u4E2A\u667A\u80FD\u4F53\u3002\u6BCF\u4E2A\u667A\u80FD\u4F53\u5728\u5708\u4E0A\u53EA\u51FA\u73B0\u4E00\u6B21\uFF1B\u4EAE\u70B9\u987A\u7740\u7EBF\u8DD1\u5411\u6536\u63D0\u9192\u7684\u90A3\u4E2A\uFF0C\u7EBF\u8D8A\u7C97\u3001\u4EAE\u70B9\u8D8A\u591A\uFF0C\u63D0\u9192\u5F97\u8D8A\u591A\uFF1B\u5E26\u5916\u5708\u7684\u662F\u6536\u63D0\u9192\u7684\u667A\u80FD\u4F53\u3002\u70B9\u4E00\u4E2A\u667A\u80FD\u4F53\u6253\u5F00\u5B83\u7684\u4F1A\u8BDD\u3002",
+  syntax: '\u4E00\u884C\u4E00\u6761\uFF1A<code>wake [after 10m] [every 30m] [max 3] [where \u6761\u4EF6] if|unless \u6761\u4EF6 : "\u8BDD"</code>\uFF1B<code>every 2m</code> \u8BBE\u5DE1\u67E5\u95F4\u9694\u3002\u6761\u4EF6\u5199\u6CD5\u540C\u7FA4\u6587\u4EF6\u5939\u89C4\u5219\uFF08CEL \u5B50\u96C6\uFF09\u3002',
   variables: "\u53D8\u91CF",
   recent: "\u6700\u8FD1\u89E6\u53D1",
-  headings: {
-    id: "\u667A\u80FD\u4F53\u7F16\u53F7",
-    title: "\u667A\u80FD\u4F53",
-    state: "\u72B6\u6001\u4EE3\u7801",
-    state_label: "\u72B6\u6001",
-    status: "\u8FD0\u884C\u72B6\u6001",
-    detail: "\u72B6\u6001\u8BE6\u60C5",
-    failure: "\u6545\u969C\u7C7B\u578B",
-    machine: "\u8BBE\u5907",
-    model: "\u6A21\u578B",
-    provider: "\u8FD0\u884C\u5F15\u64CE",
-    transport: "\u4EA4\u4E92\u65B9\u5F0F",
-    parent: "\u4E0A\u7EA7\u667A\u80FD\u4F53",
-    parent_id: "\u4E0A\u7EA7\u7F16\u53F7",
-    idle_minutes: "\u8DDD\u4E0A\u6B21\u6D3B\u52A8",
-    pending: "\u5F85\u5BA1\u6279",
-    queued: "\u6392\u961F\u6D88\u606F",
-    is_generating: "\u6B63\u5728\u751F\u6210"
-  },
-  here: "\u672C\u673A",
-  now: "\u521A\u521A",
-  yes: "\u662F",
-  no: "\u5426",
   agentsFailed: "\u8BFB\u4E0D\u5230\u667A\u80FD\u4F53",
-  summary: (c) => `${c.total} \u4E2A\u667A\u80FD\u4F53 \xB7 \u8FD0\u884C\u4E2D ${c.running} \xB7 \u540E\u53F0 ${c.parked} \xB7 \u7B49\u4F60 ${c.needs_user} \xB7 \u51FA\u9519 ${c.error}`,
-  machines: "\u8BBE\u5907",
-  unreachable: "\u8BFB\u4E0D\u5230\u7684\u8BBE\u5907",
-  remote: "\u8FDC\u7AEF\u5217\u8868",
-  offline: "\uFF08\u79BB\u7EBF\uFF09",
-  empty: "\u6CA1\u6709\u8981\u770B\u7684\u667A\u80FD\u4F53",
-  toggle: (shown, n) => `${shown ? "\u6536\u8D77" : "\u663E\u793A"}\u6309\u89C4\u5219\u9690\u85CF\u7684 ${n} \u4E2A\u667A\u80FD\u4F53`,
-  invalid: (n) => `\u89C4\u5219\u6709 ${n} \u5904\u8BFB\u4E0D\u61C2\uFF0C\u89C1\u300C\u89C4\u5219\u300D\u9875`,
+  graphLabel: (watches, agents) => `${watches} \u6761\u5173\u6CE8 \xB7 ${agents} \u4E2A\u667A\u80FD\u4F53`,
   file: (name) => `\u89C4\u5219\u6587\u4EF6\uFF1A${name}\uFF0C\u6539\u4E86\u5373\u523B\u751F\u6548`,
   noFile: "\u8FD8\u6CA1\u6709\u89C4\u5219\u6587\u4EF6\uFF1A\u8BA9\u667A\u80FD\u4F53\u628A\u4E00\u4E2A\u7FA4\u91CC\u7684 .txt \u4EA4\u7ED9 khan__watch",
   beat: (time, n) => `\u4E0A\u6B21\u5DE1\u67E5 ${time}\uFF0C${n} \u4E2A\u667A\u80FD\u4F53`,
@@ -53,6 +21,8 @@ var zh = {
   sent: (n) => `\u5DF2\u53EB\u9192\uFF08\u7B2C ${n} \u6B21\uFF09`,
   none: "\u8FD8\u6CA1\u6709\u89E6\u53D1\u8FC7",
   unnamed: "\u672A\u547D\u540D\u667A\u80FD\u4F53",
+  gone: "\u5DF2\u79BB\u5F00",
+  facesFailed: "\u8BFB\u4E0D\u5230\u667A\u80FD\u4F53\u5934\u50CF\uFF0C\u5148\u7528\u540D\u5B57\u9996\u5B57",
   levels: { trouble: "\u51FA\u95EE\u9898\u65F6\u63D0\u9192", needs_you: "\u51FA\u95EE\u9898\u6216\u7B49\u4EBA\u65F6\u63D0\u9192", everything: "\u51FA\u95EE\u9898\u3001\u7B49\u4EBA\u6216\u5B8C\u6210\u65F6\u63D0\u9192" },
   events: { failed: "\u62A5\u9519\u4E86", gone: "\u5DF2\u79BB\u5F00", stuck: "\u957F\u65F6\u95F4\u6CA1\u6709\u65B0\u52A8\u4F5C", waiting: "\u6B63\u5728\u7B49\u4EBA\u5904\u7406", done: "\u505A\u5B8C\u4E86\u4E00\u8F6E" },
   delivered: "\u5DF2\u63D0\u9192",
@@ -64,52 +34,20 @@ var zh = {
   actionFailed: "\u64CD\u4F5C\u5931\u8D25",
   openFailed: "\u6253\u4E0D\u5F00\u8FD9\u4E2A\u4F1A\u8BDD",
   rulesFailed: "\u6253\u4E0D\u5F00\u89C4\u5219\u6587\u4EF6",
-  settingsFailed: "\u8BFB\u4E0D\u5230\u76EF\u68A2\u8BBE\u7F6E\uFF0C\u770B\u677F\u5148\u7528\u9ED8\u8BA4\u89C4\u5219\u3002"
+  settingsFailed: "\u8BFB\u4E0D\u5230\u76EF\u68A2\u8BBE\u7F6E\uFF0C\u5148\u7528\u9ED8\u8BA4\u89C4\u5219\u3002"
 };
 var en = {
   name: "Khan",
-  title: "Khan \xB7 Fleet",
+  title: "Khan \xB7 Watches",
   refresh: "Refresh",
-  board: "Board",
   watches: "Watches",
   rules: "Rules",
-  individual: "Individual watches",
-  followHelp: "Ask an agent to use <code>khan__follow</code> to watch another agent. Get alerts for trouble, and optionally for requests for help and completed turns.",
-  syntax: 'One line per statement. <code>wake [after 10m] [every 30m] [max 3] [where condition] if|unless condition : "message"</code>. Use <code>where</code>, <code>hide if</code>, <code>columns</code>, <code>group</code> and <code>every</code>. Conditions use the same CEL subset as folder rules.',
+  followHelp: "Ask an agent to use <code>khan__follow</code> to watch another agent. Each agent appears once on the ring; sparks run along each line toward the agent alerted, and a thicker line with more sparks alerts on more; agents with an outer ring receive alerts. Select an agent to open its session.",
+  syntax: 'One line per statement. <code>wake [after 10m] [every 30m] [max 3] [where condition] if|unless condition : "message"</code>; <code>every 2m</code> sets how often Khan checks. Conditions use the same CEL subset as folder rules.',
   variables: "Variables",
   recent: "Recent alerts",
-  headings: {
-    id: "Agent ID",
-    title: "Agent",
-    state: "State code",
-    state_label: "Status",
-    status: "Runtime status",
-    detail: "Status details",
-    failure: "Failure",
-    machine: "Device",
-    model: "Model",
-    provider: "Provider",
-    transport: "Transport",
-    parent: "Parent",
-    parent_id: "Parent ID",
-    idle_minutes: "Since last activity",
-    pending: "Pending approvals",
-    queued: "Queued messages",
-    is_generating: "Generating"
-  },
-  here: "This computer",
-  now: "Just now",
-  yes: "Yes",
-  no: "No",
   agentsFailed: "Could not read agents",
-  summary: (c) => `${c.total} agents \xB7 ${c.running} running \xB7 ${c.parked} in background \xB7 ${c.needs_user} need you \xB7 ${c.error} errors`,
-  machines: "Devices",
-  unreachable: "Unreachable devices",
-  remote: "Remote devices",
-  offline: " (offline)",
-  empty: "No agents to show",
-  toggle: (shown, n) => `${shown ? "Hide" : "Show"} ${n} filtered agents`,
-  invalid: (n) => `Found ${n} rule errors. See Rules.`,
+  graphLabel: (watches, agents) => `${watches} ${watches === 1 ? "watch" : "watches"} \xB7 ${agents} ${agents === 1 ? "agent" : "agents"}`,
   file: (name) => `Rules file: ${name}. Changes apply automatically.`,
   noFile: "Ask an agent to give khan__watch a text file from a chat.",
   beat: (time, n) => `Last check at ${time} \xB7 ${n} agents`,
@@ -119,6 +57,8 @@ var en = {
   sent: (n) => `Alert sent (#${n})`,
   none: "No alerts yet",
   unnamed: "Unnamed agent",
+  gone: "Gone",
+  facesFailed: "Could not read agent faces; showing initials",
   levels: { trouble: "Trouble", needs_you: "Trouble and requests for help", everything: "All alerts including completion" },
   events: { failed: "Error", gone: "Gone", stuck: "No recent activity", waiting: "Waiting for help", done: "Turn completed" },
   delivered: "Delivered",
@@ -130,7 +70,7 @@ var en = {
   actionFailed: "Action failed",
   openFailed: "Could not open session",
   rulesFailed: "Could not open rules file",
-  settingsFailed: "Could not read watch settings. Showing the default board."
+  settingsFailed: "Could not read watch settings. Using the default rules."
 };
 var wordsFor = (locale2) => isChinese(locale2) ? zh : en;
 
@@ -4326,11 +4266,7 @@ function parse(expression) {
 // src/rules.js
 function defaultConfig(locale2) {
   const zh2 = isChinese(locale2);
-  return `# ${zh2 ? "\u770B\u677F" : "Board"}
-columns title machine state_label idle_minutes pending parent model
-group machine
-hide if state == "idle" && idle_minutes > 120
-every 2m
+  return `every 2m
 
 # ${zh2 ? "\u5524\u9192\u89C4\u5219" : "Wake rules"}
 wake every 30m max 3 if state == "error" : "${zh2 ? "\u8F66\u9053\u62A5\u9519" : "An agent reported an error"}"
@@ -4391,43 +4327,6 @@ var LANE = {
 var COUNT_KEYS = ["running", "parked", "needs_user", "error", "done", "idle", "online", "none", "working", "needs_you", "total", "unreached"];
 var VARIABLES = { ...LANE, ...Object.fromEntries(COUNT_KEYS.map((k) => [`count.${k}`, "int"])) };
 var VAR_LIST = Object.keys(LANE).concat("count.<state>").join(", ");
-function laneVars(a, rows, now) {
-  const times = [a.lastActionAt, a.updatedAt].map((t) => t ? Date.parse(t) : NaN).filter(Number.isFinite);
-  if (!a.presentation) throw new Error("this gugu is older than App API 75: its agent rows carry no presentation");
-  const { tone: state, label } = a.presentation;
-  const parent = a.parentAgentId ? rows.find((r) => r.agentId === a.parentAgentId) : null;
-  const v = {
-    id: a.agentId,
-    title: a.title ?? "",
-    state,
-    state_label: LABEL_ZH[label] ?? label,
-    status: a.status ?? "",
-    detail: a.detail ?? "",
-    failure: a.failure?.kind ?? "",
-    machine: a.deviceLabel ?? "here",
-    model: a.modelLabel ?? a.model ?? "",
-    provider: a.providerId ?? "",
-    transport: a.transport ?? "",
-    parent: parent?.title ?? "",
-    parent_id: a.parentAgentId ?? ""
-  };
-  if (times.length) v.idle_minutes = Math.floor((now - Math.max(...times)) / 6e4);
-  if (a.pendingPermissionCount != null) v.pending = a.pendingPermissionCount;
-  if (a.queuedPromptCount != null) v.queued = a.queuedPromptCount;
-  if (a.isGenerating != null) v.is_generating = a.isGenerating;
-  return v;
-}
-function counts(lanes, unreached) {
-  const count = Object.fromEntries(COUNT_KEYS.map((k) => [k, 0]));
-  for (const v of lanes) {
-    count[v.state] = (count[v.state] ?? 0) + 1;
-    if (v.state === "running" || v.state === "parked") count.working += 1;
-    if (v.state === "needs_user" || v.state === "error") count.needs_you += 1;
-  }
-  count.total = lanes.length;
-  count.unreached = unreached;
-  return count;
-}
 var RuleError = class extends Error {
   constructor(at, message) {
     super(message);
@@ -4652,7 +4551,6 @@ function condition(src, negate, at) {
   const test = (vars) => ids.some((id) => vars[id] === void 0) ? UNKNOWN : run(parsed.ast, vars, info) !== negate;
   return { test, lane: ids.some((id) => id in LANE) };
 }
-var holds = (c, vars) => c.test(vars) === true;
 var UNIT = { s: 1e3, m: 6e4, h: 36e5, d: 864e5 };
 function duration(text, at) {
   const m = /^(\d+)([smhd])$/.exec(text ?? "");
@@ -4685,8 +4583,9 @@ function messageOf(text, at) {
   if ([...message].length > 200) throw new RuleError(at + m.index, "after : comes the message people see, a string of at most 200 characters");
   return { cond: text.slice(0, m.index), message };
 }
+var BOARD_WORDS = ["columns", "group", "where", "hide"];
 function parseConfig(text) {
-  const cfg = { columns: ["title", "machine", "state_label", "idle_minutes", "pending"], group: null, where: null, hide: null, every: 12e4, rules: [], errors: [] };
+  const cfg = { every: 12e4, rules: [], errors: [] };
   const names = /* @__PURE__ */ new Map();
   text.split("\n").forEach((raw, n) => {
     const body = raw.replace(/\s+$/, "");
@@ -4696,21 +4595,10 @@ function parseConfig(text) {
     const after = start + word.length;
     const rest = body.slice(after).trim();
     try {
-      if (word === "columns") {
-        const bad = rest.split(/\s+/).find((c) => !(c in LANE));
-        if (bad) throw new RuleError(body.indexOf(bad, after), `${bad} is not a variable; there are ${Object.keys(LANE).join(", ")}`);
-        cfg.columns = rest.split(/\s+/).filter(Boolean);
-      } else if (word === "group") {
-        if (rest && !(rest in LANE)) throw new RuleError(body.indexOf(rest, after), `${rest} is not a variable; there are ${Object.keys(LANE).join(", ")}`);
-        cfg.group = rest || null;
+      if (BOARD_WORDS.includes(word)) {
+        throw new RuleError(start, `${word} set up the board, which Khan no longer has; delete this line`);
       } else if (word === "every") {
         cfg.every = Math.max(duration(rest, body.indexOf(rest, after)), 3e4);
-      } else if (word === "where") {
-        cfg.where = condition(rest, false, body.indexOf(rest, after));
-      } else if (word === "hide") {
-        const m = /^\s+(if|unless)\s+/.exec(body.slice(after));
-        if (!m) throw new RuleError(after, "expected a statement: hide if <condition> | hide unless <condition>");
-        cfg.hide = condition(body.slice(after + m[0].length), m[1] === "unless", after + m[0].length);
       } else if (word === "wake") {
         const found = wordAt(body, ["if", "unless"], after);
         if (!found) throw new RuleError(after, 'expected a statement: wake [after 10m] [every 30m] [max 3] [where <condition>] if|unless <condition> [: "message"]');
@@ -4735,7 +4623,7 @@ function parseConfig(text) {
         names.set(name, n + 1);
         cfg.rules.push({ name, line: body.trim(), ...opts, cond: c, lane: c.lane });
       } else {
-        throw new RuleError(start, `a line starts with wake, where, hide, columns, group or every, not ${word}`);
+        throw new RuleError(start, `a line starts with wake or every, not ${word}`);
       }
     } catch (e) {
       if (!(e instanceof RuleError)) throw e;
@@ -4743,27 +4631,6 @@ function parseConfig(text) {
     }
   });
   return cfg;
-}
-function fmtMinutes(v, locale2 = "zh-CN") {
-  if (v === void 0 || v === null) return "\u2014";
-  if (!isChinese(locale2)) {
-    if (v <= 0) return "Less than a minute";
-    if (v < 60) return `${v} min`;
-    if (v >= 1440) return Math.floor(v / 1440) + (v < 2880 ? " day" : " days");
-    return `${Math.floor(v / 60)} hr${v % 60 ? ` ${v % 60} min` : ""}`;
-  }
-  if (v <= 0) return "\u4E0D\u5230 1 \u5206\u949F";
-  if (v < 60) return `${v} \u5206\u949F`;
-  if (v >= 1440) return `${Math.floor(v / 1440)} \u5929`;
-  return `${Math.floor(v / 60)} \u5C0F\u65F6${v % 60 ? ` ${v % 60} \u5206\u949F` : ""}`;
-}
-function lanesOf(report, now) {
-  return report.agents.map((row) => ({ row, v: laneVars(row, report.agents, now) }));
-}
-function scoped(lanes, where, unreached) {
-  const fleetAll = { count: counts(lanes.map((l) => l.v), unreached) };
-  const picked = where ? lanes.filter((l) => holds(where, { ...fleetAll, ...l.v })) : lanes;
-  return { picked, fleet: { count: counts(picked.map((l) => l.v), unreached) } };
 }
 
 // src/subscriptions.js
@@ -4781,15 +4648,57 @@ async function program(g2, name, args) {
   return text;
 }
 
+// src/graph.js
+var WIDTH = 520;
+var BUNDLE = 0.2;
+var BEND = 0.12;
+function layout(ids, edges) {
+  const n = ids.length;
+  const R = Math.min(180, Math.max(130, n * 14));
+  const height = Math.round(2 * R + 120);
+  const cx = WIDTH / 2, cy = height / 2;
+  const degree = new Map(ids.map((id) => [id, 0]));
+  for (const e of edges) {
+    degree.set(e.from, degree.get(e.from) + 1);
+    degree.set(e.to, degree.get(e.to) + 1);
+  }
+  const nodes = ids.map((id, i) => {
+    const a = -Math.PI / 2 + 2 * Math.PI * i / n;
+    const cos = Math.cos(a), sin = Math.sin(a);
+    const r = Math.round(Math.min(14 + 2.5 * Math.sqrt(degree.get(id)), 22) * 10) / 10;
+    const x = cx + R * cos, y = cy + R * sin;
+    if (Math.abs(cos) < 0.35) {
+      const top = sin < 0;
+      return { id, r, x, y, label: { x, y: top ? y - r - 24 : y + r + 18, anchor: "middle", room: 130 } };
+    }
+    const left = cos < 0;
+    const lx = left ? x - r - 10 : x + r + 10;
+    return { id, r, x, y, label: { x: lx, y: y - 2, anchor: left ? "end" : "start", room: left ? lx - 10 : WIDTH - lx - 10 } };
+  });
+  const at = new Map(nodes.map((p) => [p.id, p]));
+  const paths = edges.map((e) => {
+    const s = at.get(e.from), t = at.get(e.to);
+    const len = Math.hypot(t.x - s.x, t.y - s.y) || 1;
+    const qx = cx + ((s.x + t.x) / 2 - cx) * BUNDLE + (t.y - s.y) / len * len * BEND;
+    const qy = cy + ((s.y + t.y) / 2 - cy) * BUNDLE - (t.x - s.x) / len * len * BEND;
+    const trim = (p, toward) => {
+      const dx = toward.x - p.x, dy = toward.y - p.y, d = Math.hypot(dx, dy) || 1;
+      return { x: p.x + dx / d * (p.r + 3), y: p.y + dy / d * (p.r + 3) };
+    };
+    const a = trim(s, { x: qx, y: qy }), b = trim(t, { x: qx, y: qy });
+    const f = (v) => v.toFixed(1);
+    return { ...e, x1: a.x, y1: a.y, x2: b.x, y2: b.y, d: `M${f(a.x)},${f(a.y)} Q${f(qx)},${f(qy)} ${f(b.x)},${f(b.y)}` };
+  });
+  return { nodes, paths, width: WIDTH, height, cx, cy, R };
+}
+
 // src/main.js
 var g = window.gugu;
 var $ = (s) => document.querySelector(s);
 var esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 var rulesFile = null;
-var showHidden = false;
 var locale;
 var w;
-var configText = () => rulesFile?.text ?? defaultConfig(locale);
 function setLanguage(next) {
   locale = next;
   w = wordsFor(locale);
@@ -4798,59 +4707,6 @@ function setLanguage(next) {
   for (const el of document.querySelectorAll("[data-word]")) el.innerHTML = w[el.dataset.word];
   for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", w[el.dataset.label]);
   if (!rulesFile) $("#config").value = defaultConfig(locale);
-}
-function display(col, value) {
-  if (value == null || value === "") return "\u2014";
-  if (col === "idle_minutes") return value <= 0 ? w.now : fmtMinutes(value, locale);
-  if (col === "machine" && value === "here") return w.here;
-  if (typeof value === "boolean") return value ? w.yes : w.no;
-  return value;
-}
-function cell(col, v) {
-  const x = v[col];
-  if (x === void 0) return '<td class="dim">\u2014</td>';
-  const cls = (col === "state" || col === "state_label") && v.state === "error" || col === "failure" && x ? "bad" : (col === "state" || col === "state_label") && v.state === "needs_user" || col === "pending" && x > 0 || col === "idle_minutes" && x > 45 ? "warn" : "";
-  return `<td class="${cls}">${esc(display(col, x))}</td>`;
-}
-async function draw() {
-  const cfg = parseConfig(configText());
-  let report;
-  try {
-    report = await g.listAgents({ report: true });
-  } catch (e) {
-    $("#board").innerHTML = `<p role="alert">${w.agentsFailed} \xB7 ${esc(e.message)}</p>`;
-    return g.reportError(`listAgents: ${e.message}`);
-  }
-  const now = Date.now();
-  let lanes, fleet;
-  try {
-    ({ picked: lanes, fleet } = scoped(lanesOf(report, now), cfg.where, report.unreached.length));
-  } catch (e) {
-    $("#board").innerHTML = `<p role="alert">${esc(e.message)}</p>`;
-    return g.reportError(e.message);
-  }
-  const shown = [];
-  let hidden = 0;
-  for (const l of lanes) {
-    const hide = cfg.hide && cfg.hide.test({ ...fleet, ...l.v }) === true;
-    if (hide) hidden++;
-    if (!hide || showHidden) {
-      shown.push({ row: l.row, v: { ...l.v, state_label: stateLabel(l.row.presentation.label, locale) } });
-    }
-  }
-  const groups = /* @__PURE__ */ new Map();
-  for (const l of shown) {
-    const k = cfg.group ? l.v[cfg.group] : "";
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(l);
-  }
-  $("#summary").textContent = `${w.summary(fleet.count)} \xB7 ${new Date(report.checkedAt ?? now).toLocaleTimeString(locale)}`;
-  const head = `<tr>${cfg.columns.map((c) => `<th scope="col">${esc(w.headings[c])}</th>`).join("")}</tr>`;
-  const table = (rows) => `<div class="scroll"><table><thead>${head}</thead><tbody>${rows.map((l) => `<tr tabindex="0" data-session="${esc(l.row.sessionId ?? "")}">${cfg.columns.map((c) => cell(c, l.v)).join("")}</tr>`).join("")}</tbody></table></div>`;
-  const unreached = report.unreached.length ? `<div role="alert"><strong>${w.unreachable}</strong><ul>${report.unreached.map((u) => `<li>${esc(u.label ?? u.deviceId ?? w.remote)} \xB7 ${esc(u.detail ?? "")}</li>`).join("")}</ul></div>` : "";
-  const devices = report.devices?.length ? `<p class="muted">${w.machines} \xB7 ${report.devices.map((d) => `${esc(d.label)}${d.online ? "" : w.offline}`).join(" \xB7 ")}</p>` : "";
-  $("#board").innerHTML = unreached + devices + (shown.length ? `<div class="groups">${[...groups].map(([k, rows]) => (cfg.group ? `<h5>${esc(display(cfg.group, k))} \xB7 ${rows.length}</h5>` : "") + table(rows)).join("")}</div>` : `<gugu-empty icon="users"><strong>${w.empty}</strong></gugu-empty>`) + (hidden ? `<p><button id="toggle-hidden">${w.toggle(showHidden, hidden)}</button></p>` : "");
-  if (cfg.errors.length) $("#board").insertAdjacentHTML("afterbegin", `<p role="alert">${w.invalid(cfg.errors.length)}</p>`);
 }
 async function drawRules() {
   const cfg = parseConfig($("#config").value);
@@ -4862,38 +4718,151 @@ async function drawRules() {
     state.lastTick ? w.beat(new Date(state.lastTick.at).toLocaleTimeString(locale), state.lastTick.agents) : w.noBeat,
     state.lastError?.at > (state.lastTick?.at ?? 0) ? `${w.lastError} \xB7 ${state.lastError.message}` : ""
   ].filter(Boolean).join(" \xB7 ");
-  $("#sent").innerHTML = (state.sent ?? []).map((s) => `<li><div><strong>${esc(s.rule)}</strong><span>${s.error ? `${w.failed} \xB7 ${esc(s.error)}` : esc(w.sent(s.nth))}</span></div><gugu-time datetime="${new Date(s.at).toISOString()}"></gugu-time></li>`).join("") || `<li><div><span class="muted">${w.none}</span></div></li>`;
+  $("#sent").innerHTML = (state.sent ?? []).map((s) => `<li${s.error ? " data-failed" : ""}><div><strong>${esc(s.rule)}</strong><span>${s.error ? `${w.failed} \xB7 ${esc(s.error)}` : esc(w.sent(s.nth))}</span></div><gugu-time datetime="${new Date(s.at).toISOString()}"></gugu-time></li>`).join("") || `<li><div><span class="muted">${w.none}</span></div></li>`;
 }
+var REACH = { trouble: 1, needs_you: 2, everything: 3 };
+var LEVEL_OF = ["", "trouble", "needs_you", "everything"];
+var clip = (text, room) => {
+  let used = 0;
+  const chars = [...text];
+  for (let i = 0; i < chars.length; i++) {
+    used += /[ᄀ-￿]/.test(chars[i]) ? 13 : 7.5;
+    if (used > room) return chars.slice(0, i).join("").trimEnd() + "\u2026";
+  }
+  return text;
+};
+var faces = /* @__PURE__ */ new Map();
+var sought = /* @__PURE__ */ new Set();
+async function readFaces(ids) {
+  const wanted = ids.filter((id) => !sought.has(id));
+  if (!wanted.length) return;
+  wanted.forEach((id) => sought.add(id));
+  try {
+    const { chats } = await g.chats.list();
+    const rank = { dm: 0, group: 1, topic: 2 };
+    for (const chat of chats.sort((a, b) => rank[a.kind] - rank[b.kind])) {
+      if (wanted.every((id) => faces.has(id))) break;
+      for (const m of (await g.chats.members({ chat: chat.id })).members) if (m.avatar && !faces.has(m.id)) faces.set(m.id, m.avatar);
+    }
+  } catch (e) {
+    wanted.forEach((id) => sought.delete(id));
+    g.reportError(`${w.facesFailed} \xB7 ${e.message}`);
+  }
+}
+function ringOrder(pairs, names, busy) {
+  const into = /* @__PURE__ */ new Map();
+  for (const p of pairs) (into.get(p.to) ?? into.set(p.to, []).get(p.to)).push(p.from);
+  const byName = (a, b) => busy(a) - busy(b) || names.get(a).localeCompare(names.get(b), locale);
+  const order = [];
+  const put = (id) => {
+    if (!order.includes(id)) order.push(id);
+  };
+  for (const [to, from] of [...into].sort(([a, x], [b, y]) => y.length - x.length || byName(a, b))) {
+    put(to);
+    from.sort(byName).forEach(put);
+  }
+  return order;
+}
+function graphSvg(subs, live, state) {
+  const title = (id, fallback) => live.get(id)?.title || fallback || w.unnamed;
+  const names = /* @__PURE__ */ new Map();
+  const pairs = /* @__PURE__ */ new Map();
+  for (const s of subs) {
+    names.set(s.target, title(s.target, s.titles.target));
+    names.set(s.to, title(s.to, s.titles.to));
+    const key = s.target + ">" + s.to;
+    const pair = pairs.get(key) ?? { from: s.target, to: s.to, reach: 0, subs: [] };
+    pair.reach = Math.max(pair.reach, REACH[s.level]);
+    pair.subs.push(s);
+    pairs.set(key, pair);
+  }
+  const busy = (id) => ["error", "needs_user", "running", "parked"].includes(live.get(id)?.tone) ? 0 : 1;
+  const receivers = new Set([...pairs.values()].map((p) => p.to));
+  const { nodes, paths, width, height, cx, cy, R } = layout(ringOrder([...pairs.values()], names, busy), [...pairs.values()]);
+  const f = (v) => v.toFixed(1);
+  const grads = paths.map((p, i) => `<linearGradient id="wire-${i}" data-level="${LEVEL_OF[p.reach]}" gradientUnits="userSpaceOnUse" x1="${f(p.x1)}" y1="${f(p.y1)}" x2="${f(p.x2)}" y2="${f(p.y2)}"><stop offset="0" class="fade"></stop><stop offset="1"></stop></linearGradient>`).join("");
+  const wires = paths.map((p, i) => {
+    const level = LEVEL_OF[p.reach];
+    const last = state.paths?.[route(p.subs[0])]?.delivery;
+    const sparks = Array.from({ length: p.reach }, (_, k) => `<circle class="spark" r="2.6" style="offset-path: path('${p.d}'); animation-delay: ${(-k * 2.4 / p.reach - i * 0.37).toFixed(2)}s"></circle>`).join("");
+    return `<g class="edge" data-level="${level}" data-from="${esc(p.from)}" data-to="${esc(p.to)}">
+      <title>${esc(names.get(p.from))} \u2192 ${esc(names.get(p.to))} \xB7 ${esc(w.levels[level])}${p.subs.length > 1 ? ` \xB7 \xD7${p.subs.length}` : ""}${last ? ` \xB7 ${esc(w.events[last.event])} ${esc(new Date(last.at).toLocaleString(locale))}` : ""}</title>
+      <path class="glow" d="${p.d}"></path><path class="wire" d="${p.d}" stroke="url(#wire-${i})"></path>${sparks}</g>`;
+  }).join("");
+  const dots = nodes.map((p, i) => {
+    const agent = live.get(p.id);
+    const tone = agent ? agent.tone : "gone";
+    const sub = agent ? agent.label : w.gone;
+    const name = names.get(p.id);
+    const { x, y, anchor, room } = p.label;
+    return `<g class="node" data-tone="${tone}" data-id="${esc(p.id)}"${receivers.has(p.id) ? " data-receives" : ""}${faces.has(p.id) ? " data-face" : ""}${agent?.sessionId ? ` data-session="${esc(agent.sessionId)}" tabindex="0" role="button"` : ""}>
+      <title>${esc(name)} \xB7 ${esc(sub)}</title>
+      <circle class="halo" cx="${f(p.x)}" cy="${f(p.y)}" r="${p.r + 6}"></circle>
+      <circle class="ring" cx="${f(p.x)}" cy="${f(p.y)}" r="${p.r}"></circle>
+      <circle class="orb" cx="${f(p.x)}" cy="${f(p.y)}" r="${p.r}"></circle>
+      ${faces.has(p.id) ? `<clipPath id="face-${i}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="${p.r - 2.5}"></circle></clipPath><image class="face" href="${esc(faces.get(p.id))}" x="${f(p.x - p.r + 2.5)}" y="${f(p.y - p.r + 2.5)}" width="${2 * p.r - 5}" height="${2 * p.r - 5}" clip-path="url(#face-${i})" preserveAspectRatio="xMidYMid slice"></image>` : `<text class="initial" x="${f(p.x)}" y="${f(p.y)}" font-size="${Math.round(p.r * 0.9)}">${esc([...name][0] ?? "")}</text>`}
+      <text class="name" x="${f(x)}" y="${f(y)}" text-anchor="${anchor}">${esc(clip(name, room))}</text>
+      <text class="state" x="${f(x)}" y="${f(y + 15)}" text-anchor="${anchor}">${esc(sub)}</text>
+    </g>`;
+  }).join("");
+  const core = `<circle class="core" cx="${cx}" cy="${cy}" r="${R * 0.62}"></circle><circle class="orbit" cx="${cx}" cy="${cy}" r="${R}"></circle>`;
+  return `<svg class="graph" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(w.graphLabel(subs.length, names.size))}">
+    <defs>${grads}<radialGradient id="core"><stop offset="0" class="core-in"></stop><stop offset="1" class="core-out"></stop></radialGradient></defs>
+    ${core}${wires}${dots}</svg>`;
+}
+var legend = () => `<div class="legend">${["trouble", "needs_you", "everything"].map((l) => `<span data-level="${l}"><svg width="28" height="10"><path class="wire" d="M1,5 L27,5"></path></svg>${esc(w.levels[l])}</span>`).join("")}</div>`;
 async function drawWatches() {
   const list = $("#watch-list");
   try {
     const all = subscriptions(await g.readData("subscriptions.json"), locale);
     const state = JSON.parse(await g.readData("state.json") ?? "{}");
+    let live = /* @__PURE__ */ new Map();
+    try {
+      live = new Map((await g.listAgents({ report: true })).agents.map((a) => [
+        a.agentId,
+        { tone: a.presentation?.tone ?? "none", label: stateLabel(a.presentation?.label ?? "none", locale), title: a.title, sessionId: a.sessionId }
+      ]));
+    } catch (e) {
+      g.reportError(`${w.agentsFailed} \xB7 ${e.message}`);
+    }
+    $("#summary").textContent = w.graphLabel(all.length, new Set(all.flatMap((s) => [s.target, s.to])).size);
+    if (all.length) await readFaces([...new Set(all.flatMap((s) => [s.target, s.to]))]);
+    $("#graph").innerHTML = all.length ? `<div class="canvas">${graphSvg(all, live, state)}</div>${legend()}` : `<gugu-empty icon="users"><strong>${w.noWatches}</strong></gugu-empty>`;
     list.innerHTML = all.map((s) => {
       const name = (key) => esc(s.titles[key] || w.unnamed);
       const path = state.paths?.[route(s)];
       const last = path?.revisions.includes(s.revision) && path.delivery;
       const delivery = last ? `<span>${esc(new Date(last.at).toLocaleString(locale))} \xB7 ${esc(w.events[last.event])} \xB7 ${last.error ? w.failed + " \xB7 " + esc(last.error) : w.delivered}</span>` : "";
-      return `<li><div><strong>${name("target")} \u2192 ${name("to")}</strong>
+      return `<li data-from="${esc(s.target)}" data-to="${esc(s.to)}"><div><strong>${name("target")} \u2192 ${name("to")}</strong>
         <span>${w.by(name("by"))} \xB7 ${esc(w.levels[s.level])} \xB7 ${esc(w.timeout(s.stuckMinutes))}</span>${delivery}</div>
         <button data-stop="${esc(s.id)}" data-revision="${esc(s.revision)}">${w.cancel}</button></li>`;
-    }).join("") || `<li class="muted">${w.noWatches}</li>`;
+    }).join("");
   } catch (e) {
     list.innerHTML = `<li role="alert">${esc(e.message)}</li>`;
   }
 }
+function focusOn(ids) {
+  const svg = document.querySelector?.("svg.graph");
+  if (!svg) return;
+  svg.classList.toggle("focused", Boolean(ids));
+  for (const el of svg.querySelectorAll(".edge")) el.classList.toggle("lit", Boolean(ids) && (ids.has(el.dataset.from) || ids.has(el.dataset.to)) && (ids.size === 1 || ids.has(el.dataset.from) && ids.has(el.dataset.to)));
+  for (const el of svg.querySelectorAll(".node")) el.classList.toggle("lit", Boolean(ids) && ids.has(el.dataset.id));
+}
+document.addEventListener("mouseover", (e) => {
+  const at = e.target.closest?.(".node, #watch-list li");
+  focusOn(at ? new Set(at.dataset.id ? [at.dataset.id] : [at.dataset.from, at.dataset.to]) : null);
+});
 document.addEventListener("click", async (e) => {
   const tab = e.target.closest("[role=tab]");
   if (tab) {
     document.querySelectorAll("[role=tab]").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
-    $("#board").hidden = tab.dataset.view !== "board";
     $("#rules").hidden = tab.dataset.view !== "rules";
     $("#watches").hidden = tab.dataset.view !== "watches";
     if (tab.dataset.view === "watches") await drawWatches();
     if (tab.dataset.view === "rules") await drawRules();
     return;
   }
-  if (e.target.closest("#refresh")) return $("#watches").hidden ? draw() : drawWatches();
+  if (e.target.closest("#refresh")) return $("#watches").hidden ? drawRules() : drawWatches();
   const action = e.target.closest("[data-stop]");
   if (action) {
     action.disabled = true;
@@ -4909,12 +4878,8 @@ document.addEventListener("click", async (e) => {
     }
     return;
   }
-  if (e.target.closest("#toggle-hidden")) {
-    showHidden = !showHidden;
-    return draw();
-  }
-  const row = e.target.closest("tr[data-session]");
-  if (row?.dataset.session) g.showSession(row.dataset.session).catch((err) => g.reportError(`${w.openFailed} \xB7 ${err.message}`));
+  const open = e.target.closest("[data-session]");
+  if (open?.dataset.session) g.showSession(open.dataset.session).catch((err) => g.reportError(`${w.openFailed} \xB7 ${err.message}`));
 });
 $("#config").addEventListener("input", () => {
   const cfg = parseConfig($("#config").value);
@@ -4925,9 +4890,8 @@ g.onContextChanged(async (next) => {
   if (next.locale === locale) return;
   setLanguage(next.locale);
   $("#result").textContent = "";
-  if (!$("#watches").hidden) await drawWatches();
   if (!$("#rules").hidden) await drawRules();
-  await draw();
+  await drawWatches();
 });
 var watched;
 try {
@@ -4940,17 +4904,15 @@ if (watched) {
     rulesFile = await g.files.open(watched);
     g.bind.text($("#config"), rulesFile);
     rulesFile.onChange(() => {
-      drawRules();
-      draw();
+      if (!$("#rules").hidden) drawRules();
     });
   } catch (e) {
     g.reportError(`${w.rulesFailed} \xB7 ${e.message}`);
   }
 }
 if (!rulesFile) $("#config").readOnly = true;
-await draw();
+await drawWatches();
 setInterval(() => {
   if (document.hidden) return;
-  if (!$("#board").hidden) draw();
   if (!$("#watches").hidden) drawWatches();
 }, 6e4);

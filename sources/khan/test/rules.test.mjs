@@ -17,7 +17,16 @@ test('the defaults parse, and each error names line, column and what is wrong', 
   ].join('\n'));
   assert.deepEqual(errors.map((e) => e.split(':')[0]), ['line 1, column 16', 'line 2, column 9', 'line 3, column 9', 'line 4, column 23', 'line 5, column 1']);
   assert.match(errors[2], /count has running/);
-  assert.match(errors[4], /a line starts with wake/);
+  assert.match(errors[4], /a line starts with wake or every/);
+});
+
+test('board lines from an older rules file are named once each; the rules around them still apply', () => {
+  const cfg = parseConfig(['columns title state', 'group machine', 'hide if state == "idle"', 'where machine == "here"', 'every 5m',
+    'wake if state == "error" : "报错"'].join('\n'));
+  assert.deepEqual(cfg.errors.map((e) => e.split(':')[0]), ['line 1, column 1', 'line 2, column 1', 'line 3, column 1', 'line 4, column 1']);
+  assert.ok(cfg.errors.every((e) => /no longer has; delete this line/.test(e)));
+  assert.equal(cfg.every, 5 * 60e3);
+  assert.deepEqual(cfg.rules.map((r) => r.name), ['报错']);
 });
 
 test('a rule fires after its delay, repeats by every, and stops at max', () => {

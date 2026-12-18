@@ -4197,11 +4197,7 @@ function parse(expression) {
 // src/rules.js
 function defaultConfig(locale) {
   const zh = isChinese(locale);
-  return `# ${zh ? "\u770B\u677F" : "Board"}
-columns title machine state_label idle_minutes pending parent model
-group machine
-hide if state == "idle" && idle_minutes > 120
-every 2m
+  return `every 2m
 
 # ${zh ? "\u5524\u9192\u89C4\u5219" : "Wake rules"}
 wake every 30m max 3 if state == "error" : "${zh ? "\u8F66\u9053\u62A5\u9519" : "An agent reported an error"}"
@@ -4542,8 +4538,9 @@ function messageOf(text, at) {
   if ([...message].length > 200) throw new RuleError(at + m.index, "after : comes the message people see, a string of at most 200 characters");
   return { cond: text.slice(0, m.index), message };
 }
+var BOARD_WORDS = ["columns", "group", "where", "hide"];
 function parseConfig(text) {
-  const cfg = { columns: ["title", "machine", "state_label", "idle_minutes", "pending"], group: null, where: null, hide: null, every: 12e4, rules: [], errors: [] };
+  const cfg = { every: 12e4, rules: [], errors: [] };
   const names = /* @__PURE__ */ new Map();
   text.split("\n").forEach((raw, n) => {
     const body = raw.replace(/\s+$/, "");
@@ -4553,21 +4550,10 @@ function parseConfig(text) {
     const after = start + word.length;
     const rest = body.slice(after).trim();
     try {
-      if (word === "columns") {
-        const bad = rest.split(/\s+/).find((c) => !(c in LANE));
-        if (bad) throw new RuleError(body.indexOf(bad, after), `${bad} is not a variable; there are ${Object.keys(LANE).join(", ")}`);
-        cfg.columns = rest.split(/\s+/).filter(Boolean);
-      } else if (word === "group") {
-        if (rest && !(rest in LANE)) throw new RuleError(body.indexOf(rest, after), `${rest} is not a variable; there are ${Object.keys(LANE).join(", ")}`);
-        cfg.group = rest || null;
+      if (BOARD_WORDS.includes(word)) {
+        throw new RuleError(start, `${word} set up the board, which Khan no longer has; delete this line`);
       } else if (word === "every") {
         cfg.every = Math.max(duration(rest, body.indexOf(rest, after)), 3e4);
-      } else if (word === "where") {
-        cfg.where = condition(rest, false, body.indexOf(rest, after));
-      } else if (word === "hide") {
-        const m = /^\s+(if|unless)\s+/.exec(body.slice(after));
-        if (!m) throw new RuleError(after, "expected a statement: hide if <condition> | hide unless <condition>");
-        cfg.hide = condition(body.slice(after + m[0].length), m[1] === "unless", after + m[0].length);
       } else if (word === "wake") {
         const found = wordAt(body, ["if", "unless"], after);
         if (!found) throw new RuleError(after, 'expected a statement: wake [after 10m] [every 30m] [max 3] [where <condition>] if|unless <condition> [: "message"]');
@@ -4592,7 +4578,7 @@ function parseConfig(text) {
         names.set(name, n + 1);
         cfg.rules.push({ name, line: body.trim(), ...opts, cond: c, lane: c.lane });
       } else {
-        throw new RuleError(start, `a line starts with wake, where, hide, columns, group or every, not ${word}`);
+        throw new RuleError(start, `a line starts with wake or every, not ${word}`);
       }
     } catch (e) {
       if (!(e instanceof RuleError)) throw e;

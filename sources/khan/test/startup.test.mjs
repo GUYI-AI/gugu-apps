@@ -7,18 +7,19 @@ for (const [label, readWatch, broken] of [
   ['malformed JSON', () => 'synthetic private malformed JSON', true],
   ['JSON null', () => 'null', true],
 ]) {
-  test(`packaged board starts when watch settings are ${label}`, async () => {
+  test(`packaged watch page starts when watch settings are ${label}`, async () => {
     const config = { addEventListener() {} };
-    const board = {};
+    const graph = {};
     const summary = {};
-    const selectors = { '#config': config, '#board': board, '#summary': summary };
+    const list = {};
+    const selectors = { '#config': config, '#graph': graph, '#summary': summary, '#watch-list': list };
     const seen = [];
     const errors = [];
     const globals = {
       window: { gugu: {
         async getContext() { return { locale: 'zh-CN' }; }, onContextChanged() {},
         async readData(name) {
-          assert.equal(name, 'watch.json');
+          if (name !== 'watch.json') return null;
           seen.push('read');
           return readWatch();
         },
@@ -48,8 +49,8 @@ for (const [label, readWatch, broken] of [
     }
     assert.deepEqual(seen, ['read', 'list', 'refresh']);
     assert.equal(config.readOnly, true);
-    assert.match(board.innerHTML, /<gugu-empty[^>]*>/);
-    assert.match(summary.textContent, /0 个智能体/);
+    assert.match(graph.innerHTML, /<gugu-empty[^>]*>/);
+    assert.equal(summary.textContent, '0 条关注 · 0 个智能体');
     assert.equal(errors.length, broken ? 1 : 0);
     if (broken) {
       assert.match(errors[0], /默认规则/);

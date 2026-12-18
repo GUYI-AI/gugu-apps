@@ -10,17 +10,11 @@ import { parse } from '@marcbachmann/cel-js';
 //        again every `every` while it holds, at most `max` times for one incident (the same lanes in the same state);
 //        the condition clearing, or another incident, starts the count again. `where` picks the lanes it looks at:
 //        `count` counts them only.
-//   where <condition>            the lanes the board shows at all
-//   hide if|unless <condition>   lanes the board folds away
-//   columns <variable>...  ·  group <variable>  ·  every 2m
+//   every 2m                     how often the background page looks
 
 export function defaultConfig(locale) {
   const zh = isChinese(locale);
-  return `# ${zh ? '看板' : 'Board'}
-columns title machine state_label idle_minutes pending parent model
-group machine
-hide if state == "idle" && idle_minutes > 120
-every 2m
+  return `every 2m
 
 # ${zh ? '唤醒规则' : 'Wake rules'}
 wake every 30m max 3 if state == "error" : "${zh ? '车道报错' : 'An agent reported an error'}"
@@ -309,9 +303,12 @@ function messageOf(text, at) {
   return { cond: text.slice(0, m.index), message };
 }
 
-/** The whole text: board settings, rules, and every line it could not read as `line N, column M: sentence`. */
+/** The whole text: how often to look, the rules, and every line it could not read as `line N, column M: sentence`. */
+// Lines a rules file written for Khan before 0.6.0 may still have: said once each, the rest of the file still applies.
+const BOARD_WORDS = ['columns', 'group', 'where', 'hide'];
+
 export function parseConfig(text) {
-  const cfg = { columns: ['title', 'machine', 'state_label', 'idle_minutes', 'pending'], group: null, where: null, hide: null, every: 120e3, rules: [], errors: [] };
+  const cfg = { every: 120e3, rules: [], errors: [] };
   const names = new Map();
   text.split('\n').forEach((raw, n) => {
     const body = raw.replace(/\s+$/, '');
@@ -321,21 +318,10 @@ export function parseConfig(text) {
     const after = start + word.length;
     const rest = body.slice(after).trim();
     try {
-      if (word === 'columns') {
-        const bad = rest.split(/\s+/).find((c) => !(c in LANE));
-        if (bad) throw new RuleError(body.indexOf(bad, after), `${bad} is not a variable; there are ${Object.keys(LANE).join(', ')}`);
-        cfg.columns = rest.split(/\s+/).filter(Boolean);
-      } else if (word === 'group') {
-        if (rest && !(rest in LANE)) throw new RuleError(body.indexOf(rest, after), `${rest} is not a variable; there are ${Object.keys(LANE).join(', ')}`);
-        cfg.group = rest || null;
+      if (BOARD_WORDS.includes(word)) {
+        throw new RuleError(start, `${word} set up the board, which Khan no longer has; delete this line`);
       } else if (word === 'every') {
         cfg.every = Math.max(duration(rest, body.indexOf(rest, after)), 30e3);
-      } else if (word === 'where') {
-        cfg.where = condition(rest, false, body.indexOf(rest, after));
-      } else if (word === 'hide') {
-        const m = /^\s+(if|unless)\s+/.exec(body.slice(after));
-        if (!m) throw new RuleError(after, 'expected a statement: hide if <condition> | hide unless <condition>');
-        cfg.hide = condition(body.slice(after + m[0].length), m[1] === 'unless', after + m[0].length);
       } else if (word === 'wake') {
         const found = wordAt(body, ['if', 'unless'], after);
         if (!found) throw new RuleError(after, 'expected a statement: wake [after 10m] [every 30m] [max 3] [where <condition>] if|unless <condition> [: "message"]');
@@ -358,7 +344,7 @@ export function parseConfig(text) {
         names.set(name, n + 1);
         cfg.rules.push({ name, line: body.trim(), ...opts, cond: c, lane: c.lane });
       } else {
-        throw new RuleError(start, `a line starts with wake, where, hide, columns, group or every, not ${word}`);
+        throw new RuleError(start, `a line starts with wake or every, not ${word}`);
       }
     } catch (e) {
       if (!(e instanceof RuleError)) throw e;
@@ -385,12 +371,12 @@ export function fmtMinutes(v, locale = 'zh-CN') {
 }
 
 /** Every lane, as `{ row, v }`. */
-export function lanesOf(report, now) {
+function lanesOf(report, now) {
   return report.agents.map((row) => ({ row, v: laneVars(row, report.agents, now) }));
 }
 
 /** The lanes a scope (a `where`) picks, with their counts. A lane the scope cannot judge is not picked. */
-export function scoped(lanes, where, unreached) {
+function scoped(lanes, where, unreached) {
   const fleetAll = { count: counts(lanes.map((l) => l.v), unreached) };
   const picked = where ? lanes.filter((l) => holds(where, { ...fleetAll, ...l.v })) : lanes;
   return { picked, fleet: { count: counts(picked.map((l) => l.v), unreached) } };

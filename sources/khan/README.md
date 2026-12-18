@@ -1,9 +1,11 @@
 # 大汗 (khan)
 
-A fleet board and wake rules for all of a person's agents, on every computer.
+Watches and wake rules for all of a person's agents, on every computer.
 
-- **Board** (the App's tab): every agent from `listAgents({ report: true })`, with its status as gugu draws it
-  (`presentation`), grouped and filtered by the rules file; machines that could not be read are listed.
+- **Watch graph** (the App's tab): every agent in a watch drawn once on a ring, with its face (from the members of the
+  reader's chats, `chat:read`) and its live status (`presentation` from `listAgents({ report: true })`). Each watch is
+  a curve bundled through the centre, coloured and weighted by its level, with sparks running toward the agent alerted.
+  The ring stops growing at a fixed size, so the picture stays one size however many watches there are.
 - **Wake rules**: a chat text file, one statement a line, conditions in the folder-rules CEL subset. An agent hands the
   file to `khan__watch`; the App's background page, which gugu starts with itself, keeps it open (an edit applies at the
   next 10-second beat) and sends hits to that agent with `dispatch`, across gugu restarts. On a server the background
@@ -13,7 +15,6 @@ A fleet board and wake rules for all of a person's agents, on every computer.
 ```
 wake after 2m every 15m max 3 if state == "needs_user" : "车道在等人批准或回答"
 wake where parent == "总管" if count.running < 3 : "跑着的车道不到 3 条"
-hide if state == "idle" && idle_minutes > 120
 ```
 
 The rules tab lists every variable. Needs gugu with App API 75 (programs read `listAgents`).
@@ -31,5 +32,5 @@ or `everything` (also completed). Only status is delivered. Khan never reads cha
 `khan__watching` lists your watches. The requester or receiver can use `khan__unwatch({id})`. The person can
 also cancel from the Watches tab. A new request with the same three agents updates the original subscription.
 
-The board, watch list and rules page follow the language in Gugu settings. Saved rule text, column keys and conditions
-do not change with the display language.
+The watch graph, watch list and rules page follow the language in Gugu settings. Saved rule text and conditions do not
+change with the display language.

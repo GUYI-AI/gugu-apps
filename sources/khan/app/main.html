@@ -9,14 +9,12 @@
     <button id="refresh" data-label="refresh"><gugu-icon name="refresh"></gugu-icon></button>
   </header>
   <div role="tablist">
-    <button role="tab" data-view="board" aria-selected="true" data-word="board"></button>
-    <button role="tab" data-view="watches" data-word="watches"></button>
+    <button role="tab" data-view="watches" aria-selected="true" data-word="watches"></button>
     <button role="tab" data-view="rules" data-word="rules"></button>
   </div>
-  <section id="board"></section>
-  <section id="watches" hidden>
-    <h4 data-word="individual"></h4>
+  <section id="watches">
     <p class="muted" data-word="followHelp"></p>
+    <div id="graph"></div>
     <ul id="watch-list" class="list"></ul>
     <p id="result" role="status"></p>
   </section>
