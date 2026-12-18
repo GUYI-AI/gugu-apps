@@ -42,6 +42,15 @@
       "sha256": "ad1e65c985bc7f2cb7fc8ae1beb066ff1120d31032331098bec0bff64a9af754",
       "bytes": 147657,
       "yanked": null
+    },
+    {
+      "version": "0.5.0",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/khan/app",
+      "commit": "ad1c3776d85c3aa15c7bdd01d78af7b49f56f46e",
+      "sha256": "3168127409aeb31eb1a9dde4fb4ac02aa0308dac2b97ece41e56dbeb1da5ff24",
+      "bytes": 145035,
+      "yanked": null
     }
   ]
 }
