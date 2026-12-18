@@ -4766,53 +4766,6 @@ var watching = {
     };
   }
 };
-function fromRadar(row, agents, zh) {
-  const { id, by, target, to, level, stuckMinutes, createdAt, titles, devices } = row;
-  const sub = { id, by, target, to, level, stuckMinutes, createdAt };
-  validate(sub);
-  if (![by, target, to].every((s) => typeof s === "string" && /^user:[a-z0-9-]+$/i.test(s)) || id !== idOf(sub) || typeof createdAt !== "string" || !Number.isFinite(Date.parse(createdAt))) {
-    throw new Error(zh ? "\u96F7\u8FBE\u8BA2\u9605\u7684\u7F16\u53F7\u3001\u5730\u5740\u6216\u65F6\u95F4\u4E0D\u6B63\u786E" : "Invalid Radar watch ID, address or date");
-  }
-  const optional = (s) => {
-    if (s == null || typeof s === "string") return s ?? null;
-    throw new Error(zh ? "\u96F7\u8FBE\u8BA2\u9605\u4E2D\u7684\u540D\u79F0\u6216\u8BBE\u5907\u683C\u5F0F\u4E0D\u6B63\u786E" : "Invalid name or device in Radar watch");
-  };
-  const watched = resolve(agents, target);
-  resolve(agents, by);
-  resolve(agents, to);
-  sub.titles = { by: optional(titles?.by), target: optional(titles?.target), to: optional(titles?.to) };
-  sub.devices = { target: optional(devices?.target), to: optional(devices?.to) };
-  return begin(sub, watched);
-}
-var import_radar = {
-  description: "Import a Radar snapshot from the Khan tab.",
-  _meta: { ui: { visibility: ["app"] } },
-  inputSchema: { type: "object", required: ["snapshot"], properties: { snapshot: { type: "string" } } },
-  async run({ snapshot }, { agent }) {
-    if (agent) throw new Error("Only the person using the Khan tab can import watches");
-    const zh = isChinese((await gugu.getContext()).locale);
-    let data;
-    try {
-      data = JSON.parse(snapshot);
-    } catch {
-      throw new Error(zh ? "\u8BF7\u7C98\u8D34\u96F7\u8FBE\u5BFC\u51FA\u7684\u5B8C\u6574\u8BA2\u9605" : "Paste the full export from Radar");
-    }
-    if (data?.format !== "radar/subscriptions/1" || !Array.isArray(data.subscriptions)) throw new Error(zh ? "\u8BF7\u7C98\u8D34\u96F7\u8FBE\u5BFC\u51FA\u7684\u8BA2\u9605" : "Paste the watches exported from Radar");
-    const { agents } = await gugu.listAgents({ report: true });
-    const incoming = data.subscriptions.map((row) => fromRadar(row, agents, zh));
-    const all = list();
-    const ids = new Set(all.map((s) => s.id));
-    const before = all.length;
-    for (const sub of incoming) {
-      if (ids.has(sub.id)) continue;
-      ids.add(sub.id);
-      all.push(sub);
-    }
-    const added = all.length - before;
-    if (added) save(all);
-    return JSON.stringify({ added, skipped: incoming.length - added });
-  }
-};
 
 // src/tools.js
 var dir = process.env.GUGU_EXTENSION_DATA_DIR;
@@ -4876,7 +4829,6 @@ var check2 = {
 export {
   check2 as check,
   follow,
-  import_radar,
   unwatch,
   watch,
   watching

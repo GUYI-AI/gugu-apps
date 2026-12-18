@@ -12,11 +12,10 @@ const tools = await import('../app/tools.js');
 const read = (file) => fs.readFileSync(path.join(dir, file), 'utf8');
 const by = 'user:a', target = 'user:b', to = 'user:c';
 const agents = [by, target, to].map((agentId, i) => ({ agentId, sessionId: String(i), title: 'name-' + i, status: 'idle' }));
+agents[1].deviceId = 'remote';
 const report = { agents, unreached: [] };
 const id = 'w' + createHash('sha256').update([by, target, to].join('|')).digest('hex').slice(0, 16);
-const legacy = { id, by, target, to, createdAt: '2026-10-01T00:00:00.000Z', level: 'everything', stuckMinutes: 7,
-  titles: { by: 'a', target: 'b', to: 'c' }, devices: { target: 'remote', to: null } };
-const snapshot = (...subscriptions) => ({ snapshot: JSON.stringify({ format: 'radar/subscriptions/1', subscriptions }) });
+const sample = { id, by, target, to, level: 'everything', stuckMinutes: 7 };
 const g = globalThis.gugu = {
   async getContext() { return { locale: 'zh-CN' }; },
   async listAgents() { return report; },
@@ -25,31 +24,23 @@ const g = globalThis.gugu = {
 };
 const rows = () => JSON.parse(read('subscriptions.json'));
 const mine = () => tools.watching.run({}, { agent: by }).mine;
-const transfer = (...items) => tools.import_radar.run(snapshot(...items), {});
+const settings = (list) => list.map(({ id, level, stuckMinutes }) => ({ id, level, stuckMinutes }));
 
-test('Radar → Khan is explicit, atomic, idempotent and preserves active fleet rules', async (t) => {
+test('a watch is idempotent per triple and preserves active fleet rules', async (t) => {
   t.after(() => {
     for (const file of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, file));
     fs.rmdirSync(dir);
   });
   const watch = { notify: by, rulesFile: { id: 'old' }, since: 42 };
   fs.writeFileSync(path.join(dir, 'watch.json'), JSON.stringify(watch));
-  await assert.rejects(tools.import_radar.run(snapshot(legacy), { agent: by }), /person/);
-  for (const patch of [{ id: 'invalid' }, { level: 'constructor' }, { stuckMinutes: 0 }, { by: 'user:other' }]) {
-    await assert.rejects(transfer(legacy, { ...legacy, ...patch }));
-    assert.deepEqual(mine(), []);
-  }
-  await transfer(legacy, legacy);
-  const first = read('subscriptions.json');
-  await transfer(legacy);
-  assert.equal(read('subscriptions.json'), first);
-  assert.deepEqual(mine(), [legacy]);
-  assert.deepEqual(tools.watching.run({}, { agent: to }).sent_to_me, [legacy]);
+  assert.deepEqual(await tools.follow.run({ target, to, level: 'everything', stuck_minutes: 7 }, { agent: by }),
+    { id, by, target, to, level: 'everything', stuckMinutes: 7, changed: false });
+  assert.deepEqual(settings(mine()), [{ id, level: 'everything', stuckMinutes: 7 }]);
+  assert.deepEqual(settings(tools.watching.run({}, { agent: to }).sent_to_me), [{ id, level: 'everything', stuckMinutes: 7 }]);
   assert.throws(() => tools.unwatch.run({ id }, { agent: target }), /No such/);
   assert.deepEqual(await tools.follow.run({ target: 'session:1', to: 'aid:c', level: 'everything' }, { agent: by }),
     { id, by, target, to, level: 'everything', stuckMinutes: 30, changed: true });
-  await transfer(legacy);
-  assert.deepEqual(mine(), [{ ...legacy, stuckMinutes: 30 }]);
+  assert.deepEqual(settings(mine()), [{ id, level: 'everything', stuckMinutes: 30 }]);
   await assert.rejects(tools.follow.run({ target, to: target }, { agent: by }), /own/);
 
   const sent = [];
@@ -91,7 +82,7 @@ test('Radar → Khan is explicit, atomic, idempotent and preserves active fleet 
 
 test('a stopped turn is quiet, and a terminal or missing tool clock never counts as stuck', () => {
   const before = { status: 'working', started: 0, sent: {} };
-  const see = (patch) => observe(legacy, before, { status: 'working', ...patch }, 600_000).pending;
+  const see = (patch) => observe(sample, before, { status: 'working', ...patch }, 600_000).pending;
   assert.equal(see({ status: 'idle', detail: 'plain' }), undefined);
   assert.equal(see({ status: 'needs_user' }), 'waiting');
   assert.equal(see({}), undefined);

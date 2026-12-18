@@ -12,6 +12,3 @@ The agent that submitted the file receives alerts. Edit it to change the rules. 
 
 Ask an agent to use `khan__follow` with a target. The requester receives reminders unless it names another receiver. Choose trouble only, include requests for help, or include completed turns too. Completion alerts carry status only. Watches resume when Gugu restarts. View watches in the Watches tab and stop one there, or use `khan__watching` and `khan__unwatch`.
 
-## Moving from Radar
-
-Export watches on the original computer and switch Radar off to avoid duplicate alerts. Keep it installed. Paste the snapshot into Watches → Import from Radar. Bring the agents online before importing. Existing watches and rules are preserved.

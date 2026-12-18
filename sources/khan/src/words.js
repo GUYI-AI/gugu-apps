@@ -4,11 +4,6 @@ export const isChinese = (locale) => locale.toLowerCase().startsWith('zh');
 const zh = {
   name: '大汗', title: '大汗 · 全舰队', refresh: '刷新', board: '看板', watches: '关注', rules: '规则',
   individual: '单人关注', followHelp: '让智能体用 <code>khan__follow</code> 关注另一个智能体。默认只在出问题时提醒，也可以加上等人处理和完成提醒。',
-  importTitle: '从雷达导入', importButton: '导入订阅', snapshot: '雷达导出的订阅',
-  transfer: '在这台电脑的雷达里点「导出订阅」，复制全部内容。为避免重复提醒，请停用雷达并保留安装，然后粘贴到这里。请核对提醒接收人，只导入自己的订阅。',
-  upgrade: '雷达没有「导出订阅」时，请让智能体解压', zip: '雷达 0.4.4 官方安装包',
-  install: '，用 <code>app_install</code> 从解压目录原地升级，不要卸载。',
-  keep: '跳过已有关注，保留原有规则。完成提醒只发状态，不转发对话。',
   syntax: '一行一条：<code>wake [after 10m] [every 30m] [max 3] [where 条件] if|unless 条件 : "话"</code>，<code>where</code> / <code>hide if</code> 条件，<code>columns</code> / <code>group</code> / <code>every</code>。条件写法同群文件夹规则（CEL 子集）。',
   variables: '变量', recent: '最近触发',
   headings: {
@@ -28,8 +23,7 @@ const zh = {
   levels: { trouble: '出问题时提醒', needs_you: '出问题或等人时提醒', everything: '出问题、等人或完成时提醒' },
   events: { failed: '报错了', gone: '已离开', stuck: '长时间没有新动作', waiting: '正在等人处理', done: '做完了一轮' },
   delivered: '已提醒', by: (name) => name + ' 发起', timeout: (n) => `连续 ${n} 分钟无新动作算卡住`,
-  cancel: '取消关注', cancelled: '已取消关注', noWatches: '还没有关注', downloadFailed: '无法打开下载链接',
-  imported: (added, skipped) => `新增 ${added} 条，跳过已存在的 ${skipped} 条`,
+  cancel: '取消关注', cancelled: '已取消关注', noWatches: '还没有关注',
   actionFailed: '操作失败', openFailed: '打不开这个会话', rulesFailed: '打不开规则文件',
   settingsFailed: '读不到盯梢设置，看板先用默认规则。',
 };
@@ -37,11 +31,6 @@ const zh = {
 const en = {
   name: 'Khan', title: 'Khan · Fleet', refresh: 'Refresh', board: 'Board', watches: 'Watches', rules: 'Rules',
   individual: 'Individual watches', followHelp: 'Ask an agent to use <code>khan__follow</code> to watch another agent. Get alerts for trouble, and optionally for requests for help and completed turns.',
-  importTitle: 'Import from Radar', importButton: 'Import watches', snapshot: 'Watches exported from Radar',
-  transfer: 'In Radar on this computer, choose Export watches and copy the text. Switch Radar off and keep it installed to avoid duplicate reminders. Paste below and check the receivers. Only import your own watches.',
-  upgrade: 'If Radar has no export button, ask your agent to extract the ', zip: 'official Radar 0.4.4 archive',
-  install: ' and upgrade in place with <code>app_install</code> from that directory. Keep Radar installed.',
-  keep: 'Existing watches and rules stay unchanged. Completion alerts include status only.',
   syntax: 'One line per statement. <code>wake [after 10m] [every 30m] [max 3] [where condition] if|unless condition : "message"</code>. Use <code>where</code>, <code>hide if</code>, <code>columns</code>, <code>group</code> and <code>every</code>. Conditions use the same CEL subset as folder rules.',
   variables: 'Variables', recent: 'Recent alerts',
   headings: {
@@ -61,8 +50,7 @@ const en = {
   levels: { trouble: 'Trouble', needs_you: 'Trouble and requests for help', everything: 'All alerts including completion' },
   events: { failed: 'Error', gone: 'Gone', stuck: 'No recent activity', waiting: 'Waiting for help', done: 'Turn completed' },
   delivered: 'Delivered', by: (name) => 'By ' + name, timeout: (n) => `Stuck after ${n} min without activity`,
-  cancel: 'Stop watching', cancelled: 'Watch stopped', noWatches: 'No watches yet', downloadFailed: 'Could not open the download',
-  imported: (added, skipped) => `Added ${added} · Skipped ${skipped} existing`,
+  cancel: 'Stop watching', cancelled: 'Watch stopped', noWatches: 'No watches yet',
   actionFailed: 'Action failed', openFailed: 'Could not open session', rulesFailed: 'Could not open rules file',
   settingsFailed: 'Could not read watch settings. Showing the default board.',
 };

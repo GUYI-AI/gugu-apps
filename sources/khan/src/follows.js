@@ -1,4 +1,3 @@
-import { isChinese } from './words.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -12,7 +11,7 @@ function list() {
   catch (e) { if (e.code === 'ENOENT') return []; throw e; }
 }
 
-// The App runs one program. No await between read and rename, even on bulk import.
+// The App runs one program. No await between read and rename.
 function save(rows) {
   const text = JSON.stringify(rows);
   if (Buffer.byteLength(text) > 8 * 1024 * 1024) throw new Error('关注列表超过 8 MB');
@@ -91,54 +90,5 @@ export const watching = {
       sent_to_me: all.filter((s) => s.to === agent && s.by !== agent).map(publicRow),
       watching_me: all.filter((s) => s.target === agent).map(({ id, by, level }) => ({ id, by, level })),
     };
-  },
-};
-
-function fromRadar(row, agents, zh) {
-  const { id, by, target, to, level, stuckMinutes, createdAt, titles, devices } = row;
-  const sub = { id, by, target, to, level, stuckMinutes, createdAt };
-  validate(sub);
-  if (![by, target, to].every((s) => typeof s === 'string' && /^user:[a-z0-9-]+$/i.test(s))
-    || id !== idOf(sub) || typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) {
-    throw new Error(zh ? '雷达订阅的编号、地址或时间不正确' : 'Invalid Radar watch ID, address or date');
-  }
-  const optional = (s) => {
-    if (s == null || typeof s === 'string') return s ?? null;
-    throw new Error(zh ? '雷达订阅中的名称或设备格式不正确' : 'Invalid name or device in Radar watch');
-  };
-  const watched = resolve(agents, target);
-  resolve(agents, by);
-  resolve(agents, to);
-  sub.titles = { by: optional(titles?.by), target: optional(titles?.target), to: optional(titles?.to) };
-  sub.devices = { target: optional(devices?.target), to: optional(devices?.to) };
-  return begin(sub, watched);
-}
-
-// Only the person's page can authorize a transfer for other agents. A subscription
-// id identifies a triple, it does not authenticate the person pasting it.
-export const import_radar = {
-  description: 'Import a Radar snapshot from the Khan tab.',
-  _meta: { ui: { visibility: ['app'] } },
-  inputSchema: { type: 'object', required: ['snapshot'], properties: { snapshot: { type: 'string' } } },
-  async run({ snapshot }, { agent }) {
-    if (agent) throw new Error('Only the person using the Khan tab can import watches');
-    const zh = isChinese((await gugu.getContext()).locale);
-    let data;
-    try { data = JSON.parse(snapshot); }
-    catch { throw new Error(zh ? '请粘贴雷达导出的完整订阅' : 'Paste the full export from Radar'); }
-    if (data?.format !== 'radar/subscriptions/1' || !Array.isArray(data.subscriptions)) throw new Error(zh ? '请粘贴雷达导出的订阅' : 'Paste the watches exported from Radar');
-    const { agents } = await gugu.listAgents({ report: true });
-    const incoming = data.subscriptions.map((row) => fromRadar(row, agents, zh));
-    const all = list();
-    const ids = new Set(all.map((s) => s.id));
-    const before = all.length;
-    for (const sub of incoming) {
-      if (ids.has(sub.id)) continue;
-      ids.add(sub.id);
-      all.push(sub);
-    }
-    const added = all.length - before;
-    if (added) save(all);
-    return JSON.stringify({ added, skipped: incoming.length - added });
   },
 };
