@@ -131,9 +131,10 @@ function folders() {
     for (const row of rows) {
       const record = row.file.match(/^(.*)\/projects\/([^/]+)\/(?:memory(?:\/MEMORY\.md)?|[^/]+\.jsonl)$/)
       if (!record) continue
-      const folder = places.get(record[2]) ?? record[2]
-      const key = short(folder)
-      const entry = found.get(key) ?? found.set(key, { key, folder, name: places.has(record[2]) ? key.split('/').filter(Boolean).pop() ?? key : key.replace(/^-(?:home|Users)-[^-]+-/, ''), heat: 0, start: null, memory: [], on: new Map() }).get(key)
+      const folder = places.get(record[2]) ?? record[2], where = short(folder)
+      // @@@row-per-machine - one row is one folder on one machine: `~` here and `~` on another machine are two homes.
+      const key = `${target.key}:${where}`
+      const entry = found.get(key) ?? found.set(key, { key, where, folder, name: places.has(record[2]) ? where.split('/').filter(Boolean).pop() ?? where : where.replace(/^-(?:home|Users)-[^-]+-/, ''), heat: 0, start: null, memory: [], on: new Map() }).get(key)
       const here = entry.on.get(target.key) ?? entry.on.set(target.key, { target, at: reading[row.script].foundAt, rows: [] }).get(target.key)
       here.rows.push({ ...row, account: record[1] })
       if (row.kind === 'session') entry.heat += 1
@@ -183,7 +184,7 @@ function home() {
   const shown = state.all ? list : list.slice(0, 8)
   const row = (entry) => { const [text, tone] = look(entry), memory = fullest(entry)
     return `<button type="button" class="prow" data-folder="${esc(entry.key)}">
-      <span class="who">${sprite(entry.name).outerHTML}<div><div class="name">${esc(entry.name)}</div><div class="path">${esc(entry.key)}</div></div></span>
+      <span class="who">${sprite(entry.name).outerHTML}<div><div class="name">${esc(entry.name)}</div><div class="path">${esc(entry.where)}</div></div></span>
       <span class="todo"><div class="txt ${tone}">${esc(text)}</div><div class="pills">${pills(entry)}</div></span>
       <span class="metric"><b>${t.heat(entry.heat)}</b>${bar('hot', Math.ceil(entry.heat / top * 10)).outerHTML}</span>
       <span class="metric">${entry.start ? `<b>${k(entry.start.tokens)}</b><span>${t.startOf(dayWord(entry.start.day))}</span>` : ''}</span>
@@ -214,7 +215,7 @@ function folder() {
   if (!entry) { state.view = 'home'; return home() }
   const memory = fullest(entry), others = entry.memory.filter((row) => row !== memory)
   return `<nav class="crumb"><button type="button" class="link" data-do="home">${t.back}</button><span>/</span><span>${esc(entry.name)}</span></nav>
-    <div class="hero">${sprite(entry.name, 48).outerHTML}<div><h1>${esc(entry.name)}</h1><div class="path">${esc(entry.key)}</div><div class="pills">${pills(entry)}</div></div></div>
+    <div class="hero">${sprite(entry.name, 48).outerHTML}<div><h1>${esc(entry.name)}</h1><div class="path">${esc(entry.where)}</div><div class="pills">${pills(entry)}</div></div></div>
     <div class="tiles">
       <div class="tile"><div class="k">${t.heatTile}</div><div class="v">${entry.heat} <small>${t.tasks}</small></div>${bar('hot', Math.min(10, entry.heat), { big: true }).outerHTML}</div>
       <div class="tile"><div class="k">${t.tileStart}</div><div class="v">${entry.start ? k(entry.start.tokens) : '—'}</div><div class="n">${entry.start ? t.startOf(dayWord(entry.start.day)) : t.tileStartNone}</div></div>

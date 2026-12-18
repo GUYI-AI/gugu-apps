@@ -2,7 +2,7 @@
   "id": "context",
   "name": "上下文",
   "defaultLocale": "zh-CN",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "apiVersion": 82,
   "platforms": [
     "desktop"

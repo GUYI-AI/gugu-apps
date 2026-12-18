@@ -38,6 +38,16 @@ test('Claude Code: rules, memory index and folder, sessions, and the folder a se
   assert.ok(chars === '11' || chars === '?', chars)
 })
 
+test('Claude Code: the config dirs Gugu runs Claude with, on a desktop and on a gugu server', async () => {
+  const dir = await home(), work = path.join(dir, 'work'), slug = work.replace(/[^A-Za-z0-9]/g, '-')
+  await fs.mkdir(work, { recursive: true })
+  const roots = ['.gugu-beta/agent-homes/claude/.claude', '.gugu-server-beta/account/home/agent-homes/claude/.claude'].map((one) => path.join(dir, one))
+  for (const root of roots) await put(path.join(root, 'projects', slug, 'a.jsonl'), `${JSON.stringify({ cwd: work })}\n`)
+  const rows = await run('claude-code', dir)
+  assert.deepEqual(rows.filter((cells) => cells[0] === 'latest-session').map((cells) => cells[1]).sort(), roots.map((root) => path.join(root, 'projects', slug, 'a.jsonl')).sort())
+  assert.deepEqual(rows.filter((cells) => cells[0] === 'folder').map((cells) => cells[1]), [work])
+})
+
 test('a machine with no agent data prints nothing, wherever the script starts', async () => {
   const dir = await home(), elsewhere = path.join(dir, 'elsewhere')
   await put(path.join(elsewhere, 'CLAUDE.md'), 'not asked for\n')

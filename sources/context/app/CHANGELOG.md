@@ -1,3 +1,9 @@
+## 0.5.1
+
+A folder is one row per machine: the key was the path with the home directory written as `~`, so `~` (or `~/work`) on this computer and on another machine became one row, with their sessions and memory added together and "have an agent read it" pointed at only one of them. The key is now the machine and the path.
+
+The Claude Code finder also reads the config dirs Gugu runs Claude with (`~/.gugu*/agent-homes/claude/.claude`, and a gugu server's `~/.gugu-server*/account/home/agent-homes/claude/.claude`); before, sessions Gugu started were not counted. The changed script waits to be enabled again.
+
 ## 0.5.0
 
 Rewritten on App interface 82. Readings come from pipelines: one bash finder script per kind of agent (`finders/claude-code.sh`, `finders/codex.sh`, and those an agent saves), each printing `kind<TAB>path`, with the counting joined after it from `finders/stats.sh`. The page hands the joined text to the host (`gugu.approveScripts`, `gugu.runScript`), which runs it with `bash -s` on this computer, on another gugu device or on an ssh-config name, and only when the person has enabled that exact text. Nothing runs when the page opens.
