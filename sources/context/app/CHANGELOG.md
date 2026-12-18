@@ -1,3 +1,7 @@
+## 0.5.2
+
+The page reads every machine's findings, not only this computer's. An agent on any machine that has Context keeps what it found with `findings_save` there, where it runs; the page asks each device it shows (`callProgram('read', {}, { device })`; `read` with no folder lists every folder's) and shows each under its machine's row. A device without Context, or offline, says so instead of "Not checked yet". Nobody names a machine.
+
 ## 0.5.1
 
 A folder is one row per machine: the key was the path with the home directory written as `~`, so `~` (or `~/work`) on this computer and on another machine became one row, with their sessions and memory added together and "have an agent read it" pointed at only one of them. The key is now the machine and the path.

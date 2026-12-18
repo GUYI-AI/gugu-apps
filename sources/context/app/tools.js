@@ -16,6 +16,8 @@ const writeJson = async (file, value) => {
 }
 const list = async (dir) => { try { return (await fs.readdir(path.join(dataDir(), dir))).filter((name) => name.endsWith('.json')) } catch (error) { if (error.code === 'ENOENT') return []; throw error } }
 
+// @@@data-on-its-machine - a tool keeps what it saves on the machine it runs on, which is the machine of the folder the
+// agent read. The page reads each machine's own (read with no folder), so no caller names a machine.
 export const read = {
   description: 'What Context holds on this computer: the finder scripts (those that come with the App and those an agent wrote), the files the scripts last found here (kind, path, bytes, lines, characters, day, tokens), and the findings of one folder when you name it.',
   inputSchema: object({ folder: { ...text, description: 'Absolute path of the folder whose findings you want.' } }), annotations: { readOnlyHint: true },
@@ -26,7 +28,9 @@ export const read = {
       .map(async ([id, name]) => ({ id, name, script: await fs.readFile(new URL(`finders/${id}.sh`, import.meta.url), 'utf8'), bundled: true })))
     const scripts = [...bundled, ...saved]
     const files = (await Promise.all((await list('readings/here')).map((name) => readJson(`readings/here/${name}`)))).flatMap((reading) => reading.rows ?? [])
-    return { scripts, files, findings: folder ? await readJson(`findings/${slug(folder)}.json`, null) : undefined }
+    // No folder: every folder's findings here (the page asks a machine for its list).
+    const findings = folder ? await readJson(`findings/${slug(folder)}.json`, null) : (await Promise.all((await list('findings')).map((name) => readJson(`findings/${name}`, null)))).filter(Boolean)
+    return { scripts, files, findings }
   },
 }
 

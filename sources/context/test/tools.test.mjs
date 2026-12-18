@@ -39,3 +39,7 @@ test('a snapshot copies the files into the data folder and leaves the originals'
   assert.deepEqual((await kept(`${snapshot}/snapshot.json`)).files, [{ file, copy: '001-MEMORY.md' }])
   assert.equal(await fs.readFile(file, 'utf8'), 'before\n')
 })
+
+test('read with no folder lists every folder\'s findings on this computer, for the page of another machine', async () => {
+  assert.ok((await tools.read.run()).findings.some((finding) => finding.folder === '/home/someone/work dir'))
+})
