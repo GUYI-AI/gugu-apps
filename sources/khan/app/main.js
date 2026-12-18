@@ -9,14 +9,6 @@ var zh = {
   rules: "\u89C4\u5219",
   individual: "\u5355\u4EBA\u5173\u6CE8",
   followHelp: "\u8BA9\u667A\u80FD\u4F53\u7528 <code>khan__follow</code> \u5173\u6CE8\u53E6\u4E00\u4E2A\u667A\u80FD\u4F53\u3002\u9ED8\u8BA4\u53EA\u5728\u51FA\u95EE\u9898\u65F6\u63D0\u9192\uFF0C\u4E5F\u53EF\u4EE5\u52A0\u4E0A\u7B49\u4EBA\u5904\u7406\u548C\u5B8C\u6210\u63D0\u9192\u3002",
-  importTitle: "\u4ECE\u96F7\u8FBE\u5BFC\u5165",
-  importButton: "\u5BFC\u5165\u8BA2\u9605",
-  snapshot: "\u96F7\u8FBE\u5BFC\u51FA\u7684\u8BA2\u9605",
-  transfer: "\u5728\u8FD9\u53F0\u7535\u8111\u7684\u96F7\u8FBE\u91CC\u70B9\u300C\u5BFC\u51FA\u8BA2\u9605\u300D\uFF0C\u590D\u5236\u5168\u90E8\u5185\u5BB9\u3002\u4E3A\u907F\u514D\u91CD\u590D\u63D0\u9192\uFF0C\u8BF7\u505C\u7528\u96F7\u8FBE\u5E76\u4FDD\u7559\u5B89\u88C5\uFF0C\u7136\u540E\u7C98\u8D34\u5230\u8FD9\u91CC\u3002\u8BF7\u6838\u5BF9\u63D0\u9192\u63A5\u6536\u4EBA\uFF0C\u53EA\u5BFC\u5165\u81EA\u5DF1\u7684\u8BA2\u9605\u3002",
-  upgrade: "\u96F7\u8FBE\u6CA1\u6709\u300C\u5BFC\u51FA\u8BA2\u9605\u300D\u65F6\uFF0C\u8BF7\u8BA9\u667A\u80FD\u4F53\u89E3\u538B",
-  zip: "\u96F7\u8FBE 0.4.4 \u5B98\u65B9\u5B89\u88C5\u5305",
-  install: "\uFF0C\u7528 <code>app_install</code> \u4ECE\u89E3\u538B\u76EE\u5F55\u539F\u5730\u5347\u7EA7\uFF0C\u4E0D\u8981\u5378\u8F7D\u3002",
-  keep: "\u8DF3\u8FC7\u5DF2\u6709\u5173\u6CE8\uFF0C\u4FDD\u7559\u539F\u6709\u89C4\u5219\u3002\u5B8C\u6210\u63D0\u9192\u53EA\u53D1\u72B6\u6001\uFF0C\u4E0D\u8F6C\u53D1\u5BF9\u8BDD\u3002",
   syntax: '\u4E00\u884C\u4E00\u6761\uFF1A<code>wake [after 10m] [every 30m] [max 3] [where \u6761\u4EF6] if|unless \u6761\u4EF6 : "\u8BDD"</code>\uFF0C<code>where</code> / <code>hide if</code> \u6761\u4EF6\uFF0C<code>columns</code> / <code>group</code> / <code>every</code>\u3002\u6761\u4EF6\u5199\u6CD5\u540C\u7FA4\u6587\u4EF6\u5939\u89C4\u5219\uFF08CEL \u5B50\u96C6\uFF09\u3002',
   variables: "\u53D8\u91CF",
   recent: "\u6700\u8FD1\u89E6\u53D1",
@@ -69,8 +61,6 @@ var zh = {
   cancel: "\u53D6\u6D88\u5173\u6CE8",
   cancelled: "\u5DF2\u53D6\u6D88\u5173\u6CE8",
   noWatches: "\u8FD8\u6CA1\u6709\u5173\u6CE8",
-  downloadFailed: "\u65E0\u6CD5\u6253\u5F00\u4E0B\u8F7D\u94FE\u63A5",
-  imported: (added, skipped) => `\u65B0\u589E ${added} \u6761\uFF0C\u8DF3\u8FC7\u5DF2\u5B58\u5728\u7684 ${skipped} \u6761`,
   actionFailed: "\u64CD\u4F5C\u5931\u8D25",
   openFailed: "\u6253\u4E0D\u5F00\u8FD9\u4E2A\u4F1A\u8BDD",
   rulesFailed: "\u6253\u4E0D\u5F00\u89C4\u5219\u6587\u4EF6",
@@ -85,14 +75,6 @@ var en = {
   rules: "Rules",
   individual: "Individual watches",
   followHelp: "Ask an agent to use <code>khan__follow</code> to watch another agent. Get alerts for trouble, and optionally for requests for help and completed turns.",
-  importTitle: "Import from Radar",
-  importButton: "Import watches",
-  snapshot: "Watches exported from Radar",
-  transfer: "In Radar on this computer, choose Export watches and copy the text. Switch Radar off and keep it installed to avoid duplicate reminders. Paste below and check the receivers. Only import your own watches.",
-  upgrade: "If Radar has no export button, ask your agent to extract the ",
-  zip: "official Radar 0.4.4 archive",
-  install: " and upgrade in place with <code>app_install</code> from that directory. Keep Radar installed.",
-  keep: "Existing watches and rules stay unchanged. Completion alerts include status only.",
   syntax: 'One line per statement. <code>wake [after 10m] [every 30m] [max 3] [where condition] if|unless condition : "message"</code>. Use <code>where</code>, <code>hide if</code>, <code>columns</code>, <code>group</code> and <code>every</code>. Conditions use the same CEL subset as folder rules.',
   variables: "Variables",
   recent: "Recent alerts",
@@ -145,8 +127,6 @@ var en = {
   cancel: "Stop watching",
   cancelled: "Watch stopped",
   noWatches: "No watches yet",
-  downloadFailed: "Could not open the download",
-  imported: (added, skipped) => `Added ${added} \xB7 Skipped ${skipped} existing`,
   actionFailed: "Action failed",
   openFailed: "Could not open session",
   rulesFailed: "Could not open rules file",
@@ -4914,29 +4894,13 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (e.target.closest("#refresh")) return $("#watches").hidden ? draw() : drawWatches();
-  const download = e.target.closest("#radar-zip");
-  if (download) {
-    e.preventDefault();
-    try {
-      await g.openBrowserTab(download.href, { external: true });
-    } catch (err) {
-      $("#result").textContent = w.downloadFailed + " \xB7 " + err.message;
-    }
-    return;
-  }
-  const action = e.target.closest("#import, [data-stop]");
+  const action = e.target.closest("[data-stop]");
   if (action) {
     action.disabled = true;
     const result = $("#result");
     try {
-      if (action.dataset.stop) {
-        await program(g, "unwatch", { id: action.dataset.stop, revision: action.dataset.revision });
-        result.textContent = w.cancelled;
-      } else {
-        const { added, skipped } = JSON.parse(await program(g, "import_radar", { snapshot: $("#snapshot").value }));
-        result.textContent = w.imported(added, skipped);
-        $("#snapshot").value = "";
-      }
+      await program(g, "unwatch", { id: action.dataset.stop, revision: action.dataset.revision });
+      result.textContent = w.cancelled;
       await drawWatches();
     } catch (err) {
       result.textContent = w.actionFailed + " \xB7 " + err.message;

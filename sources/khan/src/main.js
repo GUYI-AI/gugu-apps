@@ -125,26 +125,13 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (e.target.closest('#refresh')) return $('#watches').hidden ? draw() : drawWatches();
-  const download = e.target.closest('#radar-zip');
-  if (download) {
-    e.preventDefault();
-    try { await g.openBrowserTab(download.href, { external: true }); }
-    catch (err) { $('#result').textContent = w.downloadFailed + ' · ' + err.message; }
-    return;
-  }
-  const action = e.target.closest('#import, [data-stop]');
+  const action = e.target.closest('[data-stop]');
   if (action) {
     action.disabled = true;
     const result = $('#result');
     try {
-      if (action.dataset.stop) {
-        await program(g, 'unwatch', { id: action.dataset.stop, revision: action.dataset.revision });
-        result.textContent = w.cancelled;
-      } else {
-        const { added, skipped } = JSON.parse(await program(g, 'import_radar', { snapshot: $('#snapshot').value }));
-        result.textContent = w.imported(added, skipped);
-        $('#snapshot').value = '';
-      }
+      await program(g, 'unwatch', { id: action.dataset.stop, revision: action.dataset.revision });
+      result.textContent = w.cancelled;
       await drawWatches();
     } catch (err) { result.textContent = w.actionFailed + ' · ' + err.message; }
     finally { action.disabled = false; }

@@ -1,1 +1,1 @@
-Khan follows Gugu’s language. The board shows readable column names and elapsed times. Watch rows show who receives each alert without exposing subscription IDs. Radar users can find the archive for upgrading older copies in the import panel.
+Removed “Import from Radar” from the Watches tab. Agents create watches with `khan__follow`; view and stop them in the Watches tab.

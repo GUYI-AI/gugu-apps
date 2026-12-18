@@ -56,4 +56,4 @@ export const check = {
   },
 };
 
-export { follow, unwatch, watching, import_radar } from './follows.js';
+export { follow, unwatch, watching } from './follows.js';
