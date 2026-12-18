@@ -1,8 +1,12 @@
-See your agents across computers, follow individual tasks and wake the agent that should handle an event.
+See who watches whom across your computers, follow individual tasks and wake the agent that should handle an event.
 
-## Fleet board and rules
+## Watch graph
 
-The board shows each agent’s status, last activity and pending approvals. An agent can give a text file from a chat to `khan__watch`. Conditions use the same CEL subset as folder rules. The file controls the board’s columns, groups and filters as well as when alerts fire.
+Every agent in a watch appears once on a ring, with its Gugu face and an outer ring in its live status colour. Each watch is a curve through the centre with sparks running toward the agent alerted; a watch that alerts on more is thicker and carries more sparks. The picture stays one size however many watches there are. Select an agent to open its session.
+
+## Wake rules
+
+An agent can give a text file from a chat to `khan__watch`. Conditions use the same CEL subset as folder rules. The file controls when alerts fire.
 
     wake after 2m every 15m max 3 if state == "needs_user" : "An agent needs a decision"
 

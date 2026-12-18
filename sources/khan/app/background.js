@@ -2,48 +2,16 @@
 var isChinese = (locale) => locale.toLowerCase().startsWith("zh");
 var zh = {
   name: "\u5927\u6C57",
-  title: "\u5927\u6C57 \xB7 \u5168\u8230\u961F",
+  title: "\u5927\u6C57 \xB7 \u5173\u6CE8",
   refresh: "\u5237\u65B0",
-  board: "\u770B\u677F",
   watches: "\u5173\u6CE8",
   rules: "\u89C4\u5219",
-  individual: "\u5355\u4EBA\u5173\u6CE8",
-  followHelp: "\u8BA9\u667A\u80FD\u4F53\u7528 <code>khan__follow</code> \u5173\u6CE8\u53E6\u4E00\u4E2A\u667A\u80FD\u4F53\u3002\u9ED8\u8BA4\u53EA\u5728\u51FA\u95EE\u9898\u65F6\u63D0\u9192\uFF0C\u4E5F\u53EF\u4EE5\u52A0\u4E0A\u7B49\u4EBA\u5904\u7406\u548C\u5B8C\u6210\u63D0\u9192\u3002",
-  syntax: '\u4E00\u884C\u4E00\u6761\uFF1A<code>wake [after 10m] [every 30m] [max 3] [where \u6761\u4EF6] if|unless \u6761\u4EF6 : "\u8BDD"</code>\uFF0C<code>where</code> / <code>hide if</code> \u6761\u4EF6\uFF0C<code>columns</code> / <code>group</code> / <code>every</code>\u3002\u6761\u4EF6\u5199\u6CD5\u540C\u7FA4\u6587\u4EF6\u5939\u89C4\u5219\uFF08CEL \u5B50\u96C6\uFF09\u3002',
+  followHelp: "\u8BA9\u667A\u80FD\u4F53\u7528 <code>khan__follow</code> \u5173\u6CE8\u53E6\u4E00\u4E2A\u667A\u80FD\u4F53\u3002\u6BCF\u4E2A\u667A\u80FD\u4F53\u5728\u5708\u4E0A\u53EA\u51FA\u73B0\u4E00\u6B21\uFF1B\u4EAE\u70B9\u987A\u7740\u7EBF\u8DD1\u5411\u6536\u63D0\u9192\u7684\u90A3\u4E2A\uFF0C\u7EBF\u8D8A\u7C97\u3001\u4EAE\u70B9\u8D8A\u591A\uFF0C\u63D0\u9192\u5F97\u8D8A\u591A\uFF1B\u5E26\u5916\u5708\u7684\u662F\u6536\u63D0\u9192\u7684\u667A\u80FD\u4F53\u3002\u70B9\u4E00\u4E2A\u667A\u80FD\u4F53\u6253\u5F00\u5B83\u7684\u4F1A\u8BDD\u3002",
+  syntax: '\u4E00\u884C\u4E00\u6761\uFF1A<code>wake [after 10m] [every 30m] [max 3] [where \u6761\u4EF6] if|unless \u6761\u4EF6 : "\u8BDD"</code>\uFF1B<code>every 2m</code> \u8BBE\u5DE1\u67E5\u95F4\u9694\u3002\u6761\u4EF6\u5199\u6CD5\u540C\u7FA4\u6587\u4EF6\u5939\u89C4\u5219\uFF08CEL \u5B50\u96C6\uFF09\u3002',
   variables: "\u53D8\u91CF",
   recent: "\u6700\u8FD1\u89E6\u53D1",
-  headings: {
-    id: "\u667A\u80FD\u4F53\u7F16\u53F7",
-    title: "\u667A\u80FD\u4F53",
-    state: "\u72B6\u6001\u4EE3\u7801",
-    state_label: "\u72B6\u6001",
-    status: "\u8FD0\u884C\u72B6\u6001",
-    detail: "\u72B6\u6001\u8BE6\u60C5",
-    failure: "\u6545\u969C\u7C7B\u578B",
-    machine: "\u8BBE\u5907",
-    model: "\u6A21\u578B",
-    provider: "\u8FD0\u884C\u5F15\u64CE",
-    transport: "\u4EA4\u4E92\u65B9\u5F0F",
-    parent: "\u4E0A\u7EA7\u667A\u80FD\u4F53",
-    parent_id: "\u4E0A\u7EA7\u7F16\u53F7",
-    idle_minutes: "\u8DDD\u4E0A\u6B21\u6D3B\u52A8",
-    pending: "\u5F85\u5BA1\u6279",
-    queued: "\u6392\u961F\u6D88\u606F",
-    is_generating: "\u6B63\u5728\u751F\u6210"
-  },
-  here: "\u672C\u673A",
-  now: "\u521A\u521A",
-  yes: "\u662F",
-  no: "\u5426",
   agentsFailed: "\u8BFB\u4E0D\u5230\u667A\u80FD\u4F53",
-  summary: (c) => `${c.total} \u4E2A\u667A\u80FD\u4F53 \xB7 \u8FD0\u884C\u4E2D ${c.running} \xB7 \u540E\u53F0 ${c.parked} \xB7 \u7B49\u4F60 ${c.needs_user} \xB7 \u51FA\u9519 ${c.error}`,
-  machines: "\u8BBE\u5907",
-  unreachable: "\u8BFB\u4E0D\u5230\u7684\u8BBE\u5907",
-  remote: "\u8FDC\u7AEF\u5217\u8868",
-  offline: "\uFF08\u79BB\u7EBF\uFF09",
-  empty: "\u6CA1\u6709\u8981\u770B\u7684\u667A\u80FD\u4F53",
-  toggle: (shown, n) => `${shown ? "\u6536\u8D77" : "\u663E\u793A"}\u6309\u89C4\u5219\u9690\u85CF\u7684 ${n} \u4E2A\u667A\u80FD\u4F53`,
-  invalid: (n) => `\u89C4\u5219\u6709 ${n} \u5904\u8BFB\u4E0D\u61C2\uFF0C\u89C1\u300C\u89C4\u5219\u300D\u9875`,
+  graphLabel: (watches, agents) => `${watches} \u6761\u5173\u6CE8 \xB7 ${agents} \u4E2A\u667A\u80FD\u4F53`,
   file: (name) => `\u89C4\u5219\u6587\u4EF6\uFF1A${name}\uFF0C\u6539\u4E86\u5373\u523B\u751F\u6548`,
   noFile: "\u8FD8\u6CA1\u6709\u89C4\u5219\u6587\u4EF6\uFF1A\u8BA9\u667A\u80FD\u4F53\u628A\u4E00\u4E2A\u7FA4\u91CC\u7684 .txt \u4EA4\u7ED9 khan__watch",
   beat: (time, n) => `\u4E0A\u6B21\u5DE1\u67E5 ${time}\uFF0C${n} \u4E2A\u667A\u80FD\u4F53`,
@@ -53,6 +21,8 @@ var zh = {
   sent: (n) => `\u5DF2\u53EB\u9192\uFF08\u7B2C ${n} \u6B21\uFF09`,
   none: "\u8FD8\u6CA1\u6709\u89E6\u53D1\u8FC7",
   unnamed: "\u672A\u547D\u540D\u667A\u80FD\u4F53",
+  gone: "\u5DF2\u79BB\u5F00",
+  facesFailed: "\u8BFB\u4E0D\u5230\u667A\u80FD\u4F53\u5934\u50CF\uFF0C\u5148\u7528\u540D\u5B57\u9996\u5B57",
   levels: { trouble: "\u51FA\u95EE\u9898\u65F6\u63D0\u9192", needs_you: "\u51FA\u95EE\u9898\u6216\u7B49\u4EBA\u65F6\u63D0\u9192", everything: "\u51FA\u95EE\u9898\u3001\u7B49\u4EBA\u6216\u5B8C\u6210\u65F6\u63D0\u9192" },
   events: { failed: "\u62A5\u9519\u4E86", gone: "\u5DF2\u79BB\u5F00", stuck: "\u957F\u65F6\u95F4\u6CA1\u6709\u65B0\u52A8\u4F5C", waiting: "\u6B63\u5728\u7B49\u4EBA\u5904\u7406", done: "\u505A\u5B8C\u4E86\u4E00\u8F6E" },
   delivered: "\u5DF2\u63D0\u9192",
@@ -64,52 +34,20 @@ var zh = {
   actionFailed: "\u64CD\u4F5C\u5931\u8D25",
   openFailed: "\u6253\u4E0D\u5F00\u8FD9\u4E2A\u4F1A\u8BDD",
   rulesFailed: "\u6253\u4E0D\u5F00\u89C4\u5219\u6587\u4EF6",
-  settingsFailed: "\u8BFB\u4E0D\u5230\u76EF\u68A2\u8BBE\u7F6E\uFF0C\u770B\u677F\u5148\u7528\u9ED8\u8BA4\u89C4\u5219\u3002"
+  settingsFailed: "\u8BFB\u4E0D\u5230\u76EF\u68A2\u8BBE\u7F6E\uFF0C\u5148\u7528\u9ED8\u8BA4\u89C4\u5219\u3002"
 };
 var en = {
   name: "Khan",
-  title: "Khan \xB7 Fleet",
+  title: "Khan \xB7 Watches",
   refresh: "Refresh",
-  board: "Board",
   watches: "Watches",
   rules: "Rules",
-  individual: "Individual watches",
-  followHelp: "Ask an agent to use <code>khan__follow</code> to watch another agent. Get alerts for trouble, and optionally for requests for help and completed turns.",
-  syntax: 'One line per statement. <code>wake [after 10m] [every 30m] [max 3] [where condition] if|unless condition : "message"</code>. Use <code>where</code>, <code>hide if</code>, <code>columns</code>, <code>group</code> and <code>every</code>. Conditions use the same CEL subset as folder rules.',
+  followHelp: "Ask an agent to use <code>khan__follow</code> to watch another agent. Each agent appears once on the ring; sparks run along each line toward the agent alerted, and a thicker line with more sparks alerts on more; agents with an outer ring receive alerts. Select an agent to open its session.",
+  syntax: 'One line per statement. <code>wake [after 10m] [every 30m] [max 3] [where condition] if|unless condition : "message"</code>; <code>every 2m</code> sets how often Khan checks. Conditions use the same CEL subset as folder rules.',
   variables: "Variables",
   recent: "Recent alerts",
-  headings: {
-    id: "Agent ID",
-    title: "Agent",
-    state: "State code",
-    state_label: "Status",
-    status: "Runtime status",
-    detail: "Status details",
-    failure: "Failure",
-    machine: "Device",
-    model: "Model",
-    provider: "Provider",
-    transport: "Transport",
-    parent: "Parent",
-    parent_id: "Parent ID",
-    idle_minutes: "Since last activity",
-    pending: "Pending approvals",
-    queued: "Queued messages",
-    is_generating: "Generating"
-  },
-  here: "This computer",
-  now: "Just now",
-  yes: "Yes",
-  no: "No",
   agentsFailed: "Could not read agents",
-  summary: (c) => `${c.total} agents \xB7 ${c.running} running \xB7 ${c.parked} in background \xB7 ${c.needs_user} need you \xB7 ${c.error} errors`,
-  machines: "Devices",
-  unreachable: "Unreachable devices",
-  remote: "Remote devices",
-  offline: " (offline)",
-  empty: "No agents to show",
-  toggle: (shown, n) => `${shown ? "Hide" : "Show"} ${n} filtered agents`,
-  invalid: (n) => `Found ${n} rule errors. See Rules.`,
+  graphLabel: (watches, agents) => `${watches} ${watches === 1 ? "watch" : "watches"} \xB7 ${agents} ${agents === 1 ? "agent" : "agents"}`,
   file: (name) => `Rules file: ${name}. Changes apply automatically.`,
   noFile: "Ask an agent to give khan__watch a text file from a chat.",
   beat: (time, n) => `Last check at ${time} \xB7 ${n} agents`,
@@ -119,6 +57,8 @@ var en = {
   sent: (n) => `Alert sent (#${n})`,
   none: "No alerts yet",
   unnamed: "Unnamed agent",
+  gone: "Gone",
+  facesFailed: "Could not read agent faces; showing initials",
   levels: { trouble: "Trouble", needs_you: "Trouble and requests for help", everything: "All alerts including completion" },
   events: { failed: "Error", gone: "Gone", stuck: "No recent activity", waiting: "Waiting for help", done: "Turn completed" },
   delivered: "Delivered",
@@ -130,7 +70,7 @@ var en = {
   actionFailed: "Action failed",
   openFailed: "Could not open session",
   rulesFailed: "Could not open rules file",
-  settingsFailed: "Could not read watch settings. Showing the default board."
+  settingsFailed: "Could not read watch settings. Using the default rules."
 };
 var wordsFor = (locale) => isChinese(locale) ? zh : en;
 
@@ -4326,11 +4266,7 @@ function parse(expression) {
 // src/rules.js
 function defaultConfig(locale) {
   const zh2 = isChinese(locale);
-  return `# ${zh2 ? "\u770B\u677F" : "Board"}
-columns title machine state_label idle_minutes pending parent model
-group machine
-hide if state == "idle" && idle_minutes > 120
-every 2m
+  return `every 2m
 
 # ${zh2 ? "\u5524\u9192\u89C4\u5219" : "Wake rules"}
 wake every 30m max 3 if state == "error" : "${zh2 ? "\u8F66\u9053\u62A5\u9519" : "An agent reported an error"}"
@@ -4671,8 +4607,9 @@ function messageOf(text, at) {
   if ([...message].length > 200) throw new RuleError(at + m.index, "after : comes the message people see, a string of at most 200 characters");
   return { cond: text.slice(0, m.index), message };
 }
+var BOARD_WORDS = ["columns", "group", "where", "hide"];
 function parseConfig(text) {
-  const cfg2 = { columns: ["title", "machine", "state_label", "idle_minutes", "pending"], group: null, where: null, hide: null, every: 12e4, rules: [], errors: [] };
+  const cfg2 = { every: 12e4, rules: [], errors: [] };
   const names = /* @__PURE__ */ new Map();
   text.split("\n").forEach((raw, n) => {
     const body = raw.replace(/\s+$/, "");
@@ -4682,21 +4619,10 @@ function parseConfig(text) {
     const after = start + word.length;
     const rest = body.slice(after).trim();
     try {
-      if (word === "columns") {
-        const bad = rest.split(/\s+/).find((c) => !(c in LANE));
-        if (bad) throw new RuleError(body.indexOf(bad, after), `${bad} is not a variable; there are ${Object.keys(LANE).join(", ")}`);
-        cfg2.columns = rest.split(/\s+/).filter(Boolean);
-      } else if (word === "group") {
-        if (rest && !(rest in LANE)) throw new RuleError(body.indexOf(rest, after), `${rest} is not a variable; there are ${Object.keys(LANE).join(", ")}`);
-        cfg2.group = rest || null;
+      if (BOARD_WORDS.includes(word)) {
+        throw new RuleError(start, `${word} set up the board, which Khan no longer has; delete this line`);
       } else if (word === "every") {
         cfg2.every = Math.max(duration(rest, body.indexOf(rest, after)), 3e4);
-      } else if (word === "where") {
-        cfg2.where = condition(rest, false, body.indexOf(rest, after));
-      } else if (word === "hide") {
-        const m = /^\s+(if|unless)\s+/.exec(body.slice(after));
-        if (!m) throw new RuleError(after, "expected a statement: hide if <condition> | hide unless <condition>");
-        cfg2.hide = condition(body.slice(after + m[0].length), m[1] === "unless", after + m[0].length);
       } else if (word === "wake") {
         const found = wordAt(body, ["if", "unless"], after);
         if (!found) throw new RuleError(after, 'expected a statement: wake [after 10m] [every 30m] [max 3] [where <condition>] if|unless <condition> [: "message"]');
@@ -4721,7 +4647,7 @@ function parseConfig(text) {
         names.set(name, n + 1);
         cfg2.rules.push({ name, line: body.trim(), ...opts, cond: c, lane: c.lane });
       } else {
-        throw new RuleError(start, `a line starts with wake, where, hide, columns, group or every, not ${word}`);
+        throw new RuleError(start, `a line starts with wake or every, not ${word}`);
       }
     } catch (e) {
       if (!(e instanceof RuleError)) throw e;
