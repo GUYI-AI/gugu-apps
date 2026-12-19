@@ -25,7 +25,7 @@ Use `.` as the last argument to `add-version.mjs` if the manifest is at the sour
 
 A fork workflow may wait for a maintainer to approve its first run. A maintainer reviews and merges the PR after verification. The merge starts the mirror sync. After it succeeds, find the ID and version in the [download catalog](https://download.gugu.nextmind.space/market/index.json), then search for the App in Gugu's market, install it and repeat the action you tested locally.
 
-For an external App, keep its own repository in every version row. For a source App maintained under this index's `sources/`, merge the source PR first, then register its merged commit in a second PR. Existing official source entries use `shuxueshuxue/gugu-apps` for compatibility with older clients; the registry's `firstRun` check accepts that name and `GUYI-AI/gugu-apps` rows built from `sources/`, the same two names the client's `isOfficialMarketSource` accepts. Use a different fork name if your GitHub namespace already has a transferred repository redirect at that name.
+For an external App, keep its own repository in every version row. For a source App maintained under this index's `sources/`, merge the source PR first, then register its merged commit in a second PR. Existing official source entries use `shuxueshuxue/gugu-apps` for compatibility with older clients. Use a different fork name if your GitHub namespace already has a transferred repository redirect at that name.
 
 ## Reviewed compiled releases (pending host integration)
 
@@ -59,8 +59,7 @@ invalid for authorization. String or numeric lookalikes never restore trust.
 Sync writes the original ZIP plus all declared runtime artifacts, raw signed manifest and signature before meta
 and index. Proof URLs use immutable `market/releases/<id>/<version>-<app-zip-sha>/` paths, and artifact paths in
 the signed manifest resolve relative to that proof directory. Existing bundle URLs remain compatible. This does
-not introduce a second download service. A valid official compiled release can be marked `firstRun` once the
-client recognizes this official source; no such live entry is included here. Installations use ordinary market
+not introduce a second download service. Installations use ordinary market
 source, never `preinstalled`, preserving normal permissions and user choices.
 
 Withdraw by adding `yanked`; never mutate or reuse an existing version. Withdrawal is not remote disable or an
@@ -105,7 +104,6 @@ non-author review. Companion specifications and producer live in GUYI-AI/gugu-de
 - **官方精选**:`"featured": true`(可不写),市场页顶上那一排大卡:客户端先按近期安装量取,不够三张时用标了它的、按目录次序补齐;几张就横着翻几张。
 - **首启默认**:`"firstRun": true`(可不写),新用户第一次启动咕咕时,在后台静默装上的那一组 —— 不问人,和预装时一样。
   名单就写在这里,客户端代码里不点名;已经有 App 的老用户不受影响,装过、卸了的也不会再装回来。
-  **只能标在本仓自己的 App 上**(代码在 `sources/` 里,每一版的 `repo` 都是本仓:旧名 `shuxueshuxue/gugu-apps`,或改名后的 `GUYI-AI/gugu-apps` 且 path 在 `sources/` 下 / 带签名 release):不问人就装的只能是 gugu 自己的。verify 拦,咕咕客户端也照这一条判。
 - 已经上线的版本行,除了加 `yanked`,一个字段都不许改、不许删。
 - json 里不写能从源码推出来的东西(manifest、`store/` 的产品页内容、图标),CI 从源码取。
 

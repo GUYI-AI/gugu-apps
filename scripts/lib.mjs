@@ -17,17 +17,6 @@ export const BUNDLE_SKIP_NAMES = new Set(['.DS_Store', '.git', 'node_modules', '
 export const STORE_DIR = 'store';
 const MEDIA_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
 
-// 本仓自己:代码就在这里(sources/)的 App 是 gugu 自己的。首启默认组(firstRun)只对它们生效。咕咕客户端用
-// apps/desktop/src/session/shared/extensions/market.ts 的 isOfficialMarketSource 判,本仓的两个名字(这个旧名和改名后的
-// GUYI-AI/gugu-apps)都认;verify 的 firstRun 检查跟它走同一条规则(isOwnSource):旧名下的版本,改名后的名字下从 sources/
-// 打出来的版本,以及改名后的名字下带签名 release 的版本。
-export const INDEX_REPO = 'shuxueshuxue/gugu-apps';
-export const INDEX_REPO_CURRENT = 'GUYI-AI/gugu-apps';
-
-/** 这一版的代码是不是在本仓(两个名字之一)里:firstRun 只给这样的 App。 */
-export const isOwnSource = (version) => version.repo === INDEX_REPO
-  || (version.repo === INDEX_REPO_CURRENT && (version.release !== undefined || version.path.startsWith('sources/')));
-
 const APP_ID = /^[a-z0-9][a-z0-9-]*$/;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
