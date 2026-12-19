@@ -2,6 +2,7 @@
   "id": "computer-use",
   "unlisted": false,
   "deprecated": null,
+  "firstRun": true,
   "versions": [
     {
       "version": "0.1.0",
