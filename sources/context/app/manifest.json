@@ -2,13 +2,13 @@
   "id": "context",
   "name": "上下文",
   "defaultLocale": "zh-CN",
-  "version": "0.5.3",
-  "apiVersion": 84,
+  "version": "0.5.4",
+  "apiVersion": 85,
   "platforms": [
     "desktop"
   ],
   "engines": {
-    "gugu": ">=0.3.27"
+    "gugu": ">=0.3.29"
   },
   "subtitle": "新会话一开口占多少，规矩和记忆写了多少",
   "author": "咕咕",

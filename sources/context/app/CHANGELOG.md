@@ -1,3 +1,7 @@
+## 0.5.4
+
+On App interface 85. Fix hands the item to gugu's sheet with the agent that checked the folder (the finding's `by`) already ticked, through `gugu.dispatch(…, { preselect })`; the person may still pick another. A finding with no checker recorded passes none, and the sheet opens as before.
+
 ## 0.5.3
 
 On App interface 84. A folder's findings are kept on the machine the folder is on, whatever machine the agent runs on, and the page reads every machine's. The words the page hands an agent give it the item, the folder's device and path (`device:<id> <folder>`; an ssh name's folder is this computer's device). `findings_save` and `read` take that item and hand the save or the read to `keep` / `kept` on the item's machine with `gugu.callProgram(…, { device })` (a program has it from interface 84); on the same machine that call is answered here. `keep` and `kept` are for pages only (`_meta.ui.visibility: ['app']`): no agent names a machine, and the page asks each device's `kept` and shows its findings under that machine's row. A device without Context, or offline, says so instead of "Not checked yet". `read` no longer lists findings without an item.

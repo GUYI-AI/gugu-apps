@@ -335,7 +335,8 @@ function draw() {
 // Words for an agent go through the host's own sheet: one of the person's agents, or a new one. A new one joins no
 // chat: what it reads is on the computer, not in a group's folder. The words give it the item (itemOf): whatever machine
 // the agent is on, findings_save keeps what it found on the folder's machine, and the page reads every machine's (load).
-const hand = (words) => g.dispatch(words, { offer: ['my-agent', 'new-agent'], spawn: { chat: 'not_in_any_chat' } })
+// `checker`: the agent recorded as having checked the folder (a finding's `by`), ticked in the sheet (API 85); none, none ticked.
+const hand = (words, checker) => g.dispatch(words, { offer: ['my-agent', 'new-agent'], spawn: { chat: 'not_in_any_chat' }, ...(checker ? { preselect: checker } : {}) })
 const act = {
   home: () => { state.view = 'home' }, pipes: () => { state.view = 'pipes' }, all: () => { state.all = true },
   check: () => data.scripts.some(runnable) ? void checkAgain() : (state.view = 'pipes', void enable(data.scripts.filter((script) => script.by === undefined))),
@@ -356,8 +357,8 @@ root.addEventListener('click', async (event) => {
     else if (hit('drop')) { data.scripts = data.scripts.filter((script) => script.id !== hit('drop')); await writeJson(`scripts/${hit('drop')}.json`, null); await loadScripts() }
     else if (event.target.closest('[data-decide]')) {
       const entry = folders().find((one) => one.key === state.folder), key = `${fkey(entry)}/${hit('item')}`, decision = event.target.closest('[data-decide]').dataset.decide
-      const item = data.findings[fkey(entry)].items.find((one) => one.id === hit('item'))
-      if (decision === 'asked' && (await hand(t.fixWords(entry.folder, itemOf(entry), item.title, item.fix))).cancelled) return
+      const finding = data.findings[fkey(entry)], item = finding.items.find((one) => one.id === hit('item'))
+      if (decision === 'asked' && (await hand(t.fixWords(entry.folder, itemOf(entry), item.title, item.fix), finding.by)).cancelled) return
       if (decision) data.decisions[key] = decision; else delete data.decisions[key]
       await writeJson('decisions.json', data.decisions)
     } else if (hit('do')) await act[hit('do')]()
