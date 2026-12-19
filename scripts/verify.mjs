@@ -3,11 +3,10 @@
 // 2. 和 base 比:已经上过线的版本行,除了加 yanked,一个字段都不许动、也不许删。
 // 3. 新加的每一版:照 repo@commit 把 path 重新打包,sha256 与字节数逐字节对上;manifest、store/ 的产品页内容、图标、平台
 //    照钉住的客户端提交里的规矩(app-listing.ts、app-platforms.ts)合规。不带 --base 时只核每一版的字节(已发布的不重判)。
-// 4. firstRun 只标在代码就在本仓(两个名字之一)里的 App 上(gugu 自己的):新用户一启动,咕咕不问人就装上它们。
 // 不碰下载站,不需要任何密钥。
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { fail, INDEX_REPO, INDEX_REPO_CURRENT, isOwnSource, readApps, rebuildVersion, validateApp } from './lib.mjs';
+import { fail, readApps, rebuildVersion, validateApp } from './lib.mjs';
 import { loadClientContract } from './client-contract.mjs';
 
 const { values } = parseArgs({ options: { base: { type: 'string' }, dir: { type: 'string', default: 'apps' } } });
@@ -27,12 +26,6 @@ let checked = 0;
 const problems = [];
 let contract;
 for (const app of apps) {
-  // 首启默认组咕咕不问人就装:只能是 gugu 自己的 App —— 每一版的代码都在本仓(两个名字之一)里。客户端也照这个判
-  // (market.ts isOfficialMarketSource),这里先拦住。
-  const elsewhere = app.firstRun ? app.versions.filter((version) => !isOwnSource(version)) : [];
-  if (elsewhere.length) {
-    problems.push(`${app.id}: firstRun 只能标在代码就在本仓(${INDEX_REPO} 或 ${INDEX_REPO_CURRENT})里的 App 上;${elsewhere.map((version) => `${version.version} 在 ${version.repo}`).join('、')}`);
-  }
   const before = values.base ? baseApp(values.base, app.id) : null;
   for (const old of before?.versions ?? []) {
     const now = app.versions.find((version) => version.version === old.version);

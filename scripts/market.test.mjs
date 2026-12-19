@@ -225,50 +225,6 @@ test('打包:源码顶层 store/ 不进包,改它不动 sha256;更深处叫 stor
   rmSync(join(dir, 'lib'), { recursive: true, force: true });
 });
 
-test('verify:firstRun 标在代码不在本仓里的 App 上就红;不标绿', () => {
-  const app = JSON.parse(readFileSync(join(index, 'apps', 'probe.json'), 'utf8'));
-  const base = git(index, 'rev-parse', 'HEAD');
-  writeIndex({ ...app, firstRun: true });
-  const red = verify(base);
-  assert.equal(red.ok, false);
-  assert.match(red.out, /probe: firstRun 只能标在代码就在本仓\(shuxueshuxue\/gugu-apps 或 GUYI-AI\/gugu-apps\)里的 App 上;0\.1\.0 在 owner\/probe/);
-  writeIndex(app);
-  assert.equal(verify(base).ok, true);
-});
-
-test('verify:firstRun 跟客户端 isOfficialMarketSource 同一条规则 —— GUYI-AI/gugu-apps 上 sources/ 的版本放行,别的仓库、别的目录仍红', () => {
-  const app = JSON.parse(readFileSync(join(index, 'apps', 'probe.json'), 'utf8'));
-  const start = git(index, 'rev-parse', 'HEAD');
-  const asRow = (repo, path) => ({ ...app, versions: app.versions.map((version) => ({ ...version, repo, path })) });
-  try {
-    // 已上线的行(base 里就有)只改 firstRun:verify 不重打,只判来源。
-    const own = asRow('GUYI-AI/gugu-apps', 'sources/probe/app');
-    writeIndex(own);
-    const base = commitIndex('probe rows under GUYI-AI/gugu-apps sources/');
-    writeIndex({ ...own, firstRun: true });
-    const green = verify(base);
-    assert.equal(green.ok, true, green.out);
-
-    const outside = asRow('GUYI-AI/gugu-apps', 'apps/probe');
-    writeIndex(outside);
-    const outsideBase = commitIndex('probe rows under GUYI-AI/gugu-apps outside sources/');
-    writeIndex({ ...outside, firstRun: true });
-    assert.match(verify(outsideBase).out, /probe: firstRun 只能标在代码就在本仓.*;0\.1\.0 在 GUYI-AI\/gugu-apps/);
-
-    const other = asRow('someone/gugu-apps', 'sources/probe/app');
-    writeIndex(other);
-    const otherBase = commitIndex('probe rows in another repository');
-    writeIndex({ ...other, firstRun: true });
-    const red = verify(otherBase);
-    assert.equal(red.ok, false);
-    assert.match(red.out, /probe: firstRun 只能标在代码就在本仓.*;0\.1\.0 在 someone\/gugu-apps/);
-  } finally {
-    writeIndex(app);
-    commitIndex('probe back');
-    assert.equal(git(index, 'diff', '--name-only', start, 'HEAD'), '');
-  }
-});
-
 test('publication: add-version and verify execute the same pinned platform rule; historical packages stay valid', async () => {
   const app = JSON.parse(readFileSync(join(index, 'apps', 'probe.json'), 'utf8'));
   const base = git(index, 'rev-parse', 'HEAD');
