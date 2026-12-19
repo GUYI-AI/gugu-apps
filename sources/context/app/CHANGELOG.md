@@ -1,6 +1,6 @@
-## 0.5.2
+## 0.5.3
 
-The page reads every machine's findings, not only this computer's. An agent on any machine that has Context keeps what it found with `findings_save` there, where it runs; the page asks each device it shows (`callProgram('read', {}, { device })`; `read` with no folder lists every folder's) and shows each under its machine's row. A device without Context, or offline, says so instead of "Not checked yet". Nobody names a machine.
+On App interface 84. A folder's findings are kept on the machine the folder is on, whatever machine the agent runs on, and the page reads every machine's. The words the page hands an agent give it the item, the folder's device and path (`device:<id> <folder>`; an ssh name's folder is this computer's device). `findings_save` and `read` take that item and hand the save or the read to `keep` / `kept` on the item's machine with `gugu.callProgram(…, { device })` (a program has it from interface 84); on the same machine that call is answered here. `keep` and `kept` are for pages only (`_meta.ui.visibility: ['app']`): no agent names a machine, and the page asks each device's `kept` and shows its findings under that machine's row. A device without Context, or offline, says so instead of "Not checked yet". `read` no longer lists findings without an item.
 
 ## 0.5.1
 

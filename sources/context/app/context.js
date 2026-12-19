@@ -57,7 +57,7 @@ async function load() {
     const readings = (await jsonIn(`readings/${target.key}`)).filter(Boolean)
     if (readings.length) data.readings[target.key] = Object.fromEntries(readings.map((reading) => [reading.script, reading]))
   }
-  // A folder's findings are kept on the machine the folder is on (tools.js `there`): this computer's here, another
+  // A folder's findings are kept on the machine the folder is on (tools.js `keep`): this computer's here, another
   // device's asked of Context installed there. What an agent saved is shown as it is, with what it left out filled in.
   const shown = (finding) => ({ ...finding, items: (finding.items ?? []).map((item, index) => ({ ...item, id: item.id ?? String(index + 1), sources: (item.sources ?? []).map((source) => ({ ...source, when: source.when ?? source.date })) })) })
   data.findings = {}
@@ -65,7 +65,7 @@ async function load() {
   for (const finding of (await jsonIn('findings')).filter(Boolean)) data.findings[`here:${slug(finding.folder)}`] = shown(finding)
   await Promise.all(targets().filter((target) => target.on?.startsWith('device:') && data.readings[target.key]).map(async (target) => {
     try {
-      const answer = await g.callProgram('read', {}, { device: target.on })
+      const answer = await g.callProgram('kept', {}, { device: target.on })
       if (answer.isError) throw new Error(answer.content?.find((part) => part.type === 'text')?.text ?? '')
       for (const finding of JSON.parse(answer.content.find((part) => part.type === 'text').text).findings ?? []) data.findings[`${target.key}:${slug(finding.folder)}`] = shown(finding)
     } catch (error) { data.away[target.key] = error.message }
@@ -169,6 +169,12 @@ const cells = (value) => value > 0 ? Math.min(10, Math.max(1, Math.round(value *
 const who = (id) => data.agents.get(id) ?? t.agent
 // Where a folder's findings are kept: its machine's (an ssh name has no Context there: this computer keeps them).
 const fkey = (entry) => `${entry.target.ssh ? 'here' : entry.target.key}:${slug(entry.folder)}`
+// The item an agent's words give its tools: the folder's machine and the folder (tools.js `itemOf`). An ssh name's are kept here.
+function itemOf(entry) {
+  const device = entry.target.ssh || entry.target.key === 'here' ? data.self?.deviceId : entry.target.on.slice('device:'.length)
+  if (!device) throw new Error(t.noSelf)
+  return `device:${device} ${entry.folder}`
+}
 const waitingItems = (entry) => (data.findings[fkey(entry)]?.items ?? []).filter((item) => item.state !== 'fixed' && data.decisions[`${fkey(entry)}/${item.id}`] !== 'skip')
 
 function look(entry) {
@@ -327,17 +333,15 @@ function draw() {
 
 /* ── What the person does ── */
 // Words for an agent go through the host's own sheet: one of the person's agents, or a new one. A new one joins no
-// chat: what it reads is on the computer, not in a group's folder.
-// Words for an agent go through the host's own sheet: one of the person's agents, or a new one. A new one joins no
-// chat: what it reads is on the computer, not in a group's folder. Whatever machine it is on, findings_save keeps what it
-// found there, and the page reads every machine's (load).
+// chat: what it reads is on the computer, not in a group's folder. The words give it the item (itemOf): whatever machine
+// the agent is on, findings_save keeps what it found on the folder's machine, and the page reads every machine's (load).
 const hand = (words) => g.dispatch(words, { offer: ['my-agent', 'new-agent'], spawn: { chat: 'not_in_any_chat' } })
 const act = {
   home: () => { state.view = 'home' }, pipes: () => { state.view = 'pipes' }, all: () => { state.all = true },
   check: () => data.scripts.some(runnable) ? void checkAgain() : (state.view = 'pipes', void enable(data.scripts.filter((script) => script.by === undefined))),
   'enable-all': () => void enable(data.scripts.filter((script) => !enabled(script))),
   new: () => hand(t.newWords),
-  ask: () => { const entry = folders().find((one) => one.key === state.folder); return hand(t.checkWords(entry.folder)) },
+  ask: () => { const entry = folders().find((one) => one.key === state.folder); return hand(t.checkWords(entry.folder, itemOf(entry))) },
 }
 root.addEventListener('click', async (event) => {
   const hit = (name) => event.target.closest(`[data-${name}]`)?.dataset[name]
@@ -353,7 +357,7 @@ root.addEventListener('click', async (event) => {
     else if (event.target.closest('[data-decide]')) {
       const entry = folders().find((one) => one.key === state.folder), key = `${fkey(entry)}/${hit('item')}`, decision = event.target.closest('[data-decide]').dataset.decide
       const item = data.findings[fkey(entry)].items.find((one) => one.id === hit('item'))
-      if (decision === 'asked' && (await hand(t.fixWords(entry.folder, item.title, item.fix))).cancelled) return
+      if (decision === 'asked' && (await hand(t.fixWords(entry.folder, itemOf(entry), item.title, item.fix))).cancelled) return
       if (decision) data.decisions[key] = decision; else delete data.decisions[key]
       await writeJson('decisions.json', data.decisions)
     } else if (hit('do')) await act[hit('do')]()
