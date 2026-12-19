@@ -25,6 +25,8 @@ Use `.` as the last argument to `add-version.mjs` if the manifest is at the sour
 
 A fork workflow may wait for a maintainer to approve its first run. A maintainer reviews and merges the PR after verification. The merge starts the mirror sync. After it succeeds, find the ID and version in the [download catalog](https://download.gugu.nextmind.space/market/index.json), then search for the App in Gugu's market, install it and repeat the action you tested locally.
 
+An App marked `"firstRun": true` is installed for every new user on first start, without asking. Neither the client nor verify checks its source, so review a PR that adds the flag with that in mind.
+
 For an external App, keep its own repository in every version row. For a source App maintained under this index's `sources/`, merge the source PR first, then register its merged commit in a second PR. Existing official source entries use `shuxueshuxue/gugu-apps` for compatibility with older clients. Use a different fork name if your GitHub namespace already has a transferred repository redirect at that name.
 
 ## Reviewed compiled releases (pending host integration)
@@ -103,6 +105,7 @@ non-author review. Companion specifications and producer live in GUYI-AI/gugu-de
 - **下架**:`"unlisted": true`,目录里就没有它了(文件留在下载站,已装的人收不到更新)。
 - **官方精选**:`"featured": true`(可不写),市场页顶上那一排大卡:客户端先按近期安装量取,不够三张时用标了它的、按目录次序补齐;几张就横着翻几张。
 - **首启默认**:`"firstRun": true`(可不写),新用户第一次启动咕咕时,在后台静默装上的那一组 —— 不问人,和预装时一样。
+  标了它的 App 会不经询问装到每个新用户的电脑上:审 PR 时,给一个 App 加 `firstRun` 要按这个分量审(客户端和 verify 都不再另外检查来源)。
   名单就写在这里,客户端代码里不点名;已经有 App 的老用户不受影响,装过、卸了的也不会再装回来。
 - 已经上线的版本行,除了加 `yanked`,一个字段都不许改、不许删。
 - json 里不写能从源码推出来的东西(manifest、`store/` 的产品页内容、图标),CI 从源码取。
