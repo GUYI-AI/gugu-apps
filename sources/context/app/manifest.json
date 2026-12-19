@@ -2,13 +2,13 @@
   "id": "context",
   "name": "上下文",
   "defaultLocale": "zh-CN",
-  "version": "0.5.1",
-  "apiVersion": 82,
+  "version": "0.5.3",
+  "apiVersion": 84,
   "platforms": [
     "desktop"
   ],
   "engines": {
-    "gugu": ">=0.3.23"
+    "gugu": ">=0.3.27"
   },
   "subtitle": "新会话一开口占多少，规矩和记忆写了多少",
   "author": "咕咕",
@@ -41,7 +41,7 @@
       }
     ],
     "skills": "skills",
-    "instructions": "Read skill context first. context__read: finder scripts, found files, findings. Save with script_save or findings_save; snapshot before changing a file."
+    "instructions": "Read skill context first. context__read: scripts, found files, an item's findings. Save: script_save, findings_save (item as given); snapshot before editing."
   },
   "examples": [
     "查一遍这个文件夹的记忆，哪些该删",

@@ -20,7 +20,7 @@ One per kind of agent (Claude Code and Codex come with the App). Save it with `c
 
 ## Reading a folder's memory
 
-Asked to check a folder: call `context__findings_save` with `status: "checking"` and a `step` as you go, then `"done"` with the items. Read every rule file the folder starts with and its whole memory, not only the index. Search the session records for memory file names to learn what was opened; do not read the records through.
+Asked to check a folder: the person's words give its item (`device:… /path/of/the/folder`); pass it to `context__findings_save` and `context__read` exactly as given, and Context keeps the findings on the folder's machine. Call `context__findings_save` with `status: "checking"` and a `step` as you go, then `"done"` with the items. Read every rule file the folder starts with and its whole memory, not only the index. Search the session records for memory file names to learn what was opened; do not read the records through.
 
 Three kinds:
 - `replaced`: an old rule a newer one overrides, whether or not the newer one says so, or one marked withdrawn that still has an index line.
@@ -31,4 +31,4 @@ Each item names where the original text is (file, date, a short quote from each 
 
 ## Fixing
 
-Only what the person pressed Fix on. First `context__snapshot` the files you will change, then change them, then save the item again with `state: "fixed"` and the snapshot folder. Move memory files into `archive/` rather than deleting them. A file you may not edit on this machine (a generated rules file): tell whoever owns its source and say so in the item instead of editing it.
+Only what the person pressed Fix on. First `context__snapshot` the files you will change, then change them, then read the findings with the item (`context__read`) and save them again with that item's `state: "fixed"` and the snapshot folder. Move memory files into `archive/` rather than deleting them. A file you may not edit on this machine (a generated rules file): tell whoever owns its source and say so in the item instead of editing it.

@@ -21,8 +21,9 @@ const ZH = {
   checkedBy: (who, when, read, tokens) => [who, `${when}查的`, read ? `读了 ${read} 份` : '', tokens ? `用了 ${tokens} token` : ''].filter(Boolean).join(' · '),
   checkingBy: (who) => `${who}正在读记忆`, checkingNote: '它只读，不改文件。这一页可以关掉。', failed: '这次没查完', why: '为什么算', fix: '建议怎么改', fixIt: '改', skip: '不用', undo: '撤销', asked: '已交给智能体，等它改完', fixed: (where) => `改好了，改前的文件在 ${where}`, skipped: '不用改',
   fixNote: '每条点「改」智能体才动手，改之前先把原文件存进快照。',
-  checkWords: (folder) => `请把 ${folder} 的规矩和记忆全部读一遍，找出三类：已经被新的取代的旧规矩、近 30 天没人打开过的记忆、两条说同一件事或互相打架的。每一条写清原文在哪、为什么算、建议怎么改，用「上下文」的工具写回去。只读，我点「改」之前不要动任何文件。`,
-  fixWords: (folder, title, fix) => `「上下文」里 ${folder} 的这一条我同意改：「${title}」。做法：${fix} 先用「上下文」的工具把要改的文件存进快照，再改，改完把这一条标成已改。别的不要动。`,
+  checkWords: (folder, item) => `请把 ${folder} 的规矩和记忆全部读一遍，找出三类：已经被新的取代的旧规矩、近 30 天没人打开过的记忆、两条说同一件事或互相打架的。每一条写清原文在哪、为什么算、建议怎么改，用「上下文」的工具写回去，条目照抄：${item}。只读，我点「改」之前不要动任何文件。`,
+  fixWords: (folder, item, title, fix) => `「上下文」里 ${folder} 的这一条我同意改：「${title}」。做法：${fix} 先用「上下文」的工具把要改的文件存进快照，再改，改完把这一条标成已改（条目照抄：${item}）。别的不要动。`,
+  away: (where) => `${where} 上的检查结果读不到：`,
   files: '开工时读进来的东西', filesNote: '每一份写了多少、最多读多少', total: '合计', bytes: (v) => `${n(v)} 字节`, linesOf: (v) => `${n(v)} 行`, charsOf: (v) => `${n(v)} 个字符`, charsUnknown: '字符数数不出',
   kind: { folder: '文件夹', 'global-rule': '全局规矩', 'folder-rule': '文件夹规矩', 'memory-index': '记忆索引', 'memory-folder': '记忆目录里的全部文件', session: '会话', 'latest-session': '最新会话' },
   limitNone: '没有上限，整份读', limitIndex: '只读前 200 行或前 25,000 个字符，先到为准；后面的看不到', limitCodex: '文件夹规矩合起来最多读 32,768 字节，超出的截掉', limitLater: '开工时不读，用到才读', fits: '整份读得到', cut: '已经超出，后面的读不到', filesCount: (v) => `${n(v)} 个`,
@@ -34,7 +35,7 @@ const ZH = {
   pipeNote: '管道是每种智能体一个找文件的脚本：只输出「种类、路径」，不写怎么连，也不下判断。在哪台机器上跑由上面选；点「重新检查」或「重跑」才跑，打开页面不跑。脚本要你看过、点了启用才跑，改过的要重新启用。',
   unreachable: (name) => `连不上 ${name}`, lastTime: (when) => `下面是${when}那次找到的文件。`, retry: '再试一次', stopped: { timeout: '跑了 20 秒还没完，已经停掉', 'too-much-output': '输出超过 4 MB，已经停掉' }, exited: (code) => `脚本以 ${code} 结束`,
   newWords: '给「上下文」写一个找文件的脚本，智能体的种类是：\n\n要求见「上下文」的 skill：bash，只输出「种类<制表符>路径」，一行一个；脚本里不要写 ssh、机器名，也不要数大小。写完用「上下文」的工具存回去，我看过再启用。',
-  agent: '智能体', notSupported: '这个版本的咕咕还不能运行脚本，请先更新咕咕。', error: (message) => `出错了：${message}`,
+  agent: '智能体', notSupported: '这个版本的咕咕还不能运行脚本，请先更新咕咕。', noSelf: '咕咕没说这台电脑是哪台设备，交不出条目。', error: (message) => `出错了：${message}`,
 }
 const EN = {
   app: 'Context', here: 'This computer', loading: 'Reading the last results…', pipelines: 'Pipelines', recheck: 'Check again', check: 'Check', back: 'Context',
@@ -57,8 +58,9 @@ const EN = {
   checkedBy: (who, when, read, tokens) => [who, `checked ${when}`, read ? `read ${read} files` : '', tokens ? `${tokens} tokens` : ''].filter(Boolean).join(' · '),
   checkingBy: (who) => `${who} is reading the memory`, checkingNote: 'It only reads. You can close this page.', failed: 'This check did not finish', why: 'Why it counts', fix: 'How to fix', fixIt: 'Fix', skip: 'Leave', undo: 'Undo', asked: 'Handed to an agent; waiting for it', fixed: (where) => `Fixed. The files as they were: ${where}`, skipped: 'Left as it is',
   fixNote: 'An agent changes something only after your Fix, and saves the original files in a snapshot first.',
-  checkWords: (folder) => `Read all the rules and memory of ${folder} and find three kinds: old rules a newer one overrides, memory nobody opened in 30 days, and two that say one thing or contradict. For each, say where the original text is, why it counts and how to fix it, and write it back with Context's tools. Read only: change no file until I press Fix.`,
-  fixWords: (folder, title, fix) => `In Context, for ${folder}, I agree to fix this one: "${title}". How: ${fix} First snapshot the files you will change with Context's tools, then change them, then mark this item fixed. Touch nothing else.`,
+  checkWords: (folder, item) => `Read all the rules and memory of ${folder} and find three kinds: old rules a newer one overrides, memory nobody opened in 30 days, and two that say one thing or contradict. For each, say where the original text is, why it counts and how to fix it, and write it back with Context's tools, giving them this item as it is: ${item}. Read only: change no file until I press Fix.`,
+  fixWords: (folder, item, title, fix) => `In Context, for ${folder}, I agree to fix this one: "${title}". How: ${fix} First snapshot the files you will change with Context's tools, then change them, then mark this item fixed (the item, as it is: ${item}). Touch nothing else.`,
+  away: (where) => `The findings on ${where} could not be read: `,
   files: 'What a session reads at the start', filesNote: 'how much each holds, and how much is read', total: 'Total', bytes: (v) => `${n(v)} bytes`, linesOf: (v) => `${n(v)} lines`, charsOf: (v) => `${n(v)} chars`, charsUnknown: 'characters not counted',
   kind: { folder: 'Folder', 'global-rule': 'Global rules', 'folder-rule': 'Folder rules', 'memory-index': 'Memory index', 'memory-folder': 'All files of the memory folder', session: 'Session', 'latest-session': 'Newest session' },
   limitNone: 'No limit: read whole', limitIndex: 'Only the first 200 lines or 25,000 characters are read, whichever comes first', limitCodex: 'Folder rules are read up to 32,768 bytes together; the rest is cut', limitLater: 'Not read at the start; read when needed', fits: 'Read whole', cut: 'Past the limit: the rest is not read', filesCount: (v) => `${n(v)} files`,
@@ -70,7 +72,7 @@ const EN = {
   pipeNote: 'A pipeline is one finder script per kind of agent. It prints "kind, path" only: it does not say how to connect, and it judges nothing. Where it runs is picked above. It runs on Check again or Run again, never on opening the page, and only after you read and enable it; a changed script waits again.',
   unreachable: (name) => `Cannot reach ${name}`, lastTime: (when) => `Below is what was found ${when}.`, retry: 'Try again', stopped: { timeout: 'Still running after 20 s: stopped', 'too-much-output': 'More than 4 MB of output: stopped' }, exited: (code) => `The script ended with ${code}`,
   newWords: 'Write Context a finder script for this kind of agent:\n\nThe rules are in Context\'s skill: bash, one "kind<TAB>path" per line and nothing else; no ssh, no machine name, no counting. Save it with Context\'s tools; I will read it before enabling it.',
-  agent: 'An agent', notSupported: 'This version of Gugu cannot run scripts yet. Update Gugu first.', error: (message) => `Something went wrong: ${message}`,
+  agent: 'An agent', notSupported: 'This version of Gugu cannot run scripts yet. Update Gugu first.', noSelf: 'Gugu did not say which device this computer is, so there is no item to give.', error: (message) => `Something went wrong: ${message}`,
 }
 export const wordsFor = (lang) => lang === 'zh' ? ZH : EN
 export const LANGUAGES = { zh: ZH, en: EN }
