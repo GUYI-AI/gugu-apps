@@ -289,7 +289,7 @@ function loads(entry) {
       groups.push([`${target.name} · Claude Code · ${short(account)}`, at, list, read.reduce((sum, row) => sum + row.bytes, 0)])
     }
     // Of the global rules, those of the Codex homes this folder's sessions were recorded in, when it has any.
-    const homes = rows.filter((row) => row.script === 'codex').map((row) => row.file.slice(0, row.file.lastIndexOf('/sessions/') + 1))
+    const homes = rows.filter((row) => row.script === 'codex' && row.kind === 'session').map((row) => row.file.slice(0, row.file.lastIndexOf('/sessions/') + 1))
     const codex = rules.filter((row) => row.script === 'codex' && (row.kind !== 'global-rule' || !homes.length || homes.some((home) => row.file.startsWith(home))))
     if (codex.length) { const folderBytes = codex.filter((row) => row.kind === 'folder-rule').reduce((sum, row) => sum + row.bytes, 0)
       groups.push([`${target.name} · Codex`, at, codex.map((row) => part(t.kind[row.kind], short(row.file), amount(row), row.kind === 'folder-rule' ? t.limitCodex : t.limitNone, row.kind === 'folder-rule' ? (folderBytes > LIMIT.codex ? [t.cut, 'near'] : [t.fits, 'fine']) : null)), codex.reduce((sum, row) => sum + row.bytes, 0)]) }
