@@ -7,9 +7,9 @@ import { spawnSync } from 'node:child_process'
 
 const finder = (name) => fs.readFile(new URL(`../app/finders/${name}.sh`, import.meta.url), 'utf8')
 // As the page joins them and the host runs them: the finder, then the counting, through `bash -s`.
-async function run(name, home, cwd = home) {
+async function run(name, home, cwd = home, env = {}) {
   const whole = `{\n${await finder(name)}\n} | {\n${await finder('stats')}\n}\n`
-  const done = spawnSync('bash', ['-s'], { input: whole, cwd, env: { PATH: process.env.PATH, HOME: home }, encoding: 'utf8' })
+  const done = spawnSync('bash', ['-s'], { input: whole, cwd, env: { PATH: process.env.PATH, HOME: home, ...env }, encoding: 'utf8' })
   assert.equal(done.status, 0, done.stderr)
   return done.stdout.split('\n').filter(Boolean).map((line) => line.split('\t'))
 }
@@ -48,6 +48,20 @@ test('Claude Code: the config dirs Gugu runs Claude with, on a desktop and on a 
   assert.deepEqual(rows.filter((cells) => cells[0] === 'folder').map((cells) => cells[1]), [work])
 })
 
+test('the home a desktop profile of its own keeps, handed to the scripts as GUGU_HOME', async () => {
+  const dir = await home(), work = path.join(dir, 'work'), guguHome = path.join(dir, 'profile/gugu-home')
+  await fs.mkdir(work, { recursive: true })
+  const claude = path.join(guguHome, 'agent-homes/claude/.claude/projects', work.replace(/[^A-Za-z0-9]/g, '-'), 'a.jsonl')
+  const codex = path.join(guguHome, 'agent-homes/codex/.codex/sessions/2026/12/01/rollout-2026-12-01T00-00-00-a.jsonl')
+  await put(claude, `${JSON.stringify({ cwd: work })}\n`)
+  await put(codex, `${JSON.stringify({ type: 'session_meta', payload: { cwd: work } })}\n`)
+  for (const [name, file] of [['claude-code', claude], ['codex', codex]]) {
+    const rows = await run(name, dir, dir, { GUGU_HOME: guguHome })
+    assert.deepEqual(rows.filter((cells) => cells[0] === 'latest-session').map((cells) => cells[1]), [file], name)
+    assert.deepEqual(rows.filter((cells) => cells[0] === 'folder').map((cells) => cells[1]), [work], name)
+  }
+})
+
 test('a machine with no agent data prints nothing, wherever the script starts', async () => {
   const dir = await home(), elsewhere = path.join(dir, 'elsewhere')
   await put(path.join(elsewhere, 'CLAUDE.md'), 'not asked for\n')
@@ -62,10 +76,33 @@ test('Codex: the global rules, and AGENTS.md from the repository root down to wh
   await put(path.join(repo, 'AGENTS.md'), 'root\n')
   await put(path.join(inner, 'AGENTS.md'), 'inner\n')
   await put(path.join(dir, 'AGENTS.md'), 'above the repository: not read\n')
-  await put(path.join(dir, '.codex/sessions/2026/s.jsonl'), `{"type":"session_meta","payload":{"cwd":"${inner}"}}\n`)
+  await put(path.join(dir, '.codex/sessions/2026/rollout-2026-12-01T00-00-00-a.jsonl'), `{"type":"session_meta","payload":{"cwd":"${inner}"}}\n`)
   const rows = await run('codex', dir)
   assert.deepEqual(rows.filter((cells) => cells[0] === 'folder-rule').map((cells) => cells[1]).sort(), [path.join(repo, 'AGENTS.md'), path.join(inner, 'AGENTS.md')])
   assert.deepEqual(rows.filter((cells) => cells[0] === 'global-rule').map((cells) => cells[1]), [path.join(dir, '.codex/AGENTS.md')])
+})
+
+test('Codex: the homes Gugu runs Codex with, and every session with the folder it started in', async () => {
+  const dir = await home(), work = path.join(dir, 'work'), gone = path.join(dir, 'gone')
+  await fs.mkdir(work, { recursive: true })
+  const homes = ['.codex', '.gugu-beta/agent-homes/codex/.codex', '.gugu-server-beta/account/home/agent-homes/codex/.codex'].map((one) => path.join(dir, one))
+  await put(path.join(homes[1], 'AGENTS.md'), 'gugu\n')
+  const meta = (cwd) => `${JSON.stringify({ type: 'session_meta', payload: { id: 'x', cwd, base_instructions: { text: 'no "cwd" here' } } })}\n{"cwd":"/elsewhere"}\n`
+  const older = path.join(homes[1], 'sessions/2026/12/01/rollout-2026-12-01T00-00-00-a.jsonl'), newer = path.join(homes[2], 'sessions/2026/12/02/rollout-2026-12-02T00-00-00-b.jsonl')
+  const old = path.join(homes[0], 'sessions/2026/01/01/rollout-2026-01-01T00-00-00-c.jsonl')
+  await put(older, meta(work))
+  await put(newer, meta(work))
+  await put(old, meta(gone))
+  await fs.utimes(old, new Date('2026-01-01'), new Date('2026-01-01'))
+  const rows = await run('codex', dir)
+  const of = (kind) => rows.filter((cells) => cells[0] === kind).map((cells) => [cells[1], cells[7]]).sort()
+  assert.deepEqual(of('global-rule'), [[path.join(homes[1], 'AGENTS.md'), undefined]])
+  // Sessions of the last 7 days, and the newest session of every folder, each with its folder as an eighth column.
+  assert.deepEqual(of('session'), [[older, work], [newer, work]].sort())
+  assert.deepEqual(of('latest-session'), [[old, gone], [newer, work]].sort())
+  assert.ok(rows.filter((cells) => cells[0].includes('session')).every((cells) => cells.length === 8))
+  // A folder still there is named; one that is gone is not.
+  assert.deepEqual(of('folder'), [[work, undefined]])
 })
 
 test('no finder names a machine or a way to reach one', async () => {

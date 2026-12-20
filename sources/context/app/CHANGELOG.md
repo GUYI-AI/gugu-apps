@@ -1,3 +1,7 @@
+## 0.5.5
+
+Folders where only Codex ran now have a row. The Codex finder also reads the homes Gugu runs Codex with (`~/.gugu*/agent-homes/codex/.codex`, and a gugu server's `~/.gugu-server*/account/home/agent-homes/codex/.codex`), like the Claude Code finder since 0.5.1. Both finders also read `$GUGU_HOME/agent-homes/…`: the desktop hands the scripts it runs its environment, and a desktop started with a profile of its own (`--user-data-dir`) or a `GUGU_HOME` of the person's keeps the agent homes there. The Codex finder prints every session with the folder it started in: the sessions of the last 7 days, and the newest session of every folder. Codex keeps that folder inside the session file, not in its path, so a finder may print it as a third column and `stats.sh` passes it on as an eighth; the page counts such a session for its folder, and shows a folder's Codex global rules only from the homes its sessions were recorded in. Both changed scripts wait to be enabled again.
+
 ## 0.5.4
 
 On App interface 85. Fix hands the item to gugu's sheet with the agent that checked the folder (the finding's `by`) already ticked, through `gugu.dispatch(…, { preselect })`; the person may still pick another. A finding with no checker recorded passes none, and the sheet opens as before.
