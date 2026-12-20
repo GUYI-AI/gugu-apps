@@ -1,3 +1,9 @@
+## 0.5.7
+
+The Codex finder reads only the first 2 KB of each session file (one `head -c 2048` over all of them) to find the folder it started in. That first line is about 20 KB of instructions with the folder within its first few hundred bytes, and `grep` read every whole line: on a machine with about 10,000 sessions a cold first run took up to 19 s alone, against the host's 20 s limit. Now it takes 6 to 10 s cold, 2.6 s warm, with the same rows.
+
+A script that did not finish (stopped at the host's 20 s or 4 MB limit, exited with an error, or its machine unreachable) is said above the folders, with Try again: before, the Pipelines card said so, but the folders page only lacked that script's folders, as if there were none. When an earlier run of it found something, that is still shown and the note says when.
+
 ## 0.5.6
 
 The Codex finder no longer prints the newest session of every folder. `stats.sh` looks for Claude's token counts in such a row and, finding none in a Codex session, read every session file to its end: on a machine with about 10,000 Codex sessions the script ran past the host's 20 s limit and was stopped, so no Codex folder was shown. Each folder a Codex session started in that is still there is now a row of its own, naming itself as its folder (`stats.sh` passes the third column on for a folder too); the sessions of the last 7 days still count for theirs. The same machine now runs the Codex script in about 6 s. The changed scripts wait to be enabled again.

@@ -212,6 +212,7 @@ function home() {
   return `<header class="bar"><h1>${t.app}</h1><span class="sub">${t.summary(list.length, Object.values(data.readings).filter((readings) => Object.values(readings).some((reading) => reading.foundAt)).length, ago(checked))}</span><span class="grow"></span>
       ${pipesButton}<button type="button" class="primary" data-do="check" ${state.busy.size ? 'disabled' : ''}>${t.recheck}</button></header>
     ${running()}
+    ${failures()}
     <div class="tiles">
       <div class="tile"><div class="k">${t.tileStart}</div><div class="v">${started ? k(started.start.tokens) : '—'}</div><div class="n">${started ? t.tileStartNote(esc(started.name), dayWord(started.start.day)) : t.tileStartNone}</div></div>
       <div class="tile"><div class="k">${t.tileMemory}</div><div class="v ${full && fullness(full) >= 0.7 ? 'yellow' : ''}">${full ? split(written(fullest(full))) : '—'}</div><div class="n">${full ? t.tileMemoryNote(esc(full.name)) : t.tileMemoryNone}</div>${full ? bar('capacity', cells(fullness(full))).outerHTML : ''}</div>
@@ -220,6 +221,14 @@ function home() {
     <div class="sect">${t.folders} <small>${t.byHeat}</small></div>
     <div class="plist"><div class="phead"><span>${t.colFolder}</span><span>${t.colLook}</span><span>${t.colHeat}</span><span>${t.colStart}</span><span>${t.colMemory}</span></div>${shown.map(row).join('')}</div>
     ${list.length > shown.length ? `<p class="muted">${t.more(list.length - shown.length)} <button type="button" class="link" data-do="all">${t.showAll}</button></p>` : ''}`
+}
+/** A script that did not finish (stopped at the host's limit, exited, unreachable) is said, never shown as no folders. */
+function failures() {
+  const notes = targets().flatMap((target) => Object.values(data.readings[target.key] ?? {}).filter((reading) => reading.problem && !state.busy.has(`${target.key}/${reading.script}`)).map((reading) => {
+    const script = data.scripts.find((one) => one.id === reading.script)
+    return `<div class="note bad" role="alert"><span><strong>${esc(t.scanFailed(script?.name ?? reading.script, target.name))}</strong>${esc(reading.problem)}<br>${reading.foundAt ? esc(t.scanKept(ago(reading.foundAt))) : t.scanNone}</span>${script && target.online ? `<button type="button" data-retry="${esc(`${target.key}/${script.id}`)}">${t.retry}</button>` : ''}</div>`
+  }))
+  return notes.join('')
 }
 /** Which machines are still running which script, while any is. */
 function running() {
@@ -357,6 +366,7 @@ root.addEventListener('click', async (event) => {
     else if (hit('target')) Object.assign(state, { target: hit('target'), menu: false })
     else if (hit('folder')) Object.assign(state, { view: 'folder', folder: hit('folder') })
     else if (hit('enable')) return void await enable([data.scripts.find((script) => script.id === hit('enable'))])
+    else if (hit('retry')) { const at = hit('retry').indexOf('/'), key = hit('retry').slice(0, at), id = hit('retry').slice(at + 1), script = data.scripts.find((one) => one.id === id); return void await run(targetOf(key), { ...script, script: scriptEnabled(script) }) }
     else if (hit('run')) { const script = data.scripts.find((one) => one.id === hit('run')); return void await run(targetOf(state.target), { ...script, script: scriptEnabled(script) }) }
     else if (hit('drop')) { data.scripts = data.scripts.filter((script) => script.id !== hit('drop')); await writeJson(`scripts/${hit('drop')}.json`, null); await loadScripts() }
     else if (event.target.closest('[data-decide]')) {
