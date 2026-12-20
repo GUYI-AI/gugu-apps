@@ -9,10 +9,13 @@ homes() {
 }
 sessions() { homes | while read -r home; do find "$home/sessions" -name 'rollout-*.jsonl' "$@" 2>/dev/null; done; }
 homes | while read -r home; do [ -f "$home/AGENTS.md" ] && printf 'global-rule\t%s\n' "$home/AGENTS.md"; done
-# A session's first line names the folder it started in: "file<TAB>folder" for every session.
-all=$(sessions | tr '\n' '\0' | xargs -0 grep -H -m1 -o '"cwd":"[^"]*"' 2>/dev/null |
-  awk '{ i = index($0, ":\"cwd\":\""); file = substr($0, 1, i - 1); cwd = substr($0, i + 8); sub(/"$/, "", cwd) }
-    i && !seen[file]++ { print file "\t" cwd }')
+# A session's first line names the folder it started in, near its start: "file<TAB>folder" for every session.
+# @@@codex-head-only - that line is ~20 KB of instructions with the folder in its first few hundred bytes; reading only
+# 2 KB of each file (one `head`, /dev/null first so it always prints the file names) keeps a cold first run of 10k
+# sessions inside the host's 20 s, where grep read every whole line.
+all=$(sessions | tr '\n' '\0' | xargs -0 head -c 2048 /dev/null 2>/dev/null |
+  awk '/^==> .* <==$/ { file = substr($0, 5, length($0) - 8); next }
+    file != "" { i = index($0, "\"cwd\":\""); if (i) { rest = substr($0, i + 7); j = index(rest, "\""); if (j) print file "\t" substr(rest, 1, j - 1) } file = "" }')
 [ -n "$all" ] || exit 0
 # The third column is the folder a row belongs to (stats.sh passes it on).
 { sessions -mtime -7; printf '%s\n' "$all"; } | awk -F'\t' 'NF == 1 { recent[$1]; next } $1 in recent { print "session\t" $0 }'
