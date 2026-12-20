@@ -1,5 +1,5 @@
-# Codex: its global rules, the sessions of the last 7 days and the newest session of every folder, each with the
-# folder it started in, that folder, and the rules a session there starts with.
+# Codex: its global rules, the sessions of the last 7 days, each with the folder it started in, every folder a session
+# started in that is still there, and the rules a session there starts with.
 # Gugu runs Codex with its own home: the desktop's under ~/.gugu*, a gugu server's under ~/.gugu-server*, or under
 # $GUGU_HOME, which the desktop hands the scripts it runs (a profile of its own keeps it there).
 homes() {
@@ -9,19 +9,20 @@ homes() {
 }
 sessions() { homes | while read -r home; do find "$home/sessions" -name 'rollout-*.jsonl' "$@" 2>/dev/null; done; }
 homes | while read -r home; do [ -f "$home/AGENTS.md" ] && printf 'global-rule\t%s\n' "$home/AGENTS.md"; done
-# A session's file is named for the time it started, and its first line names the folder it started in:
-# "file<TAB>folder" for every session, newest first.
+# A session's first line names the folder it started in: "file<TAB>folder" for every session.
 all=$(sessions | tr '\n' '\0' | xargs -0 grep -H -m1 -o '"cwd":"[^"]*"' 2>/dev/null |
   awk '{ i = index($0, ":\"cwd\":\""); file = substr($0, 1, i - 1); cwd = substr($0, i + 8); sub(/"$/, "", cwd) }
-    i && !seen[file]++ { n = split(file, part, "/"); print part[n] "\t" file "\t" cwd }' | sort -r | cut -f2-)
+    i && !seen[file]++ { print file "\t" cwd }')
 [ -n "$all" ] || exit 0
-# The third column is the folder a session belongs to (stats.sh passes it on).
+# The third column is the folder a row belongs to (stats.sh passes it on).
 { sessions -mtime -7; printf '%s\n' "$all"; } | awk -F'\t' 'NF == 1 { recent[$1]; next } $1 in recent { print "session\t" $0 }'
-printf '%s\n' "$all" | awk -F'\t' '!seen[$2]++ { print "latest-session\t" $0 }'
 # Codex reads AGENTS.md from the repository root down to the folder it starts in; outside a repository, that folder only.
 printf '%s\n' "$all" | cut -f2 | sort -u |
   while read -r dir; do
-    [ -d "$dir" ] && printf 'folder\t%s\n' "$dir"
+    # @@@codex-no-newest - no newest-session row per folder: stats.sh would search each whole session file for Claude's
+    # token counts, which a Codex session never has (a machine with 10k sessions ran past the host's 20 s limit).
+    [ -d "$dir" ] || continue
+    printf 'folder\t%s\t%s\n' "$dir" "$dir"
     [ -f "$dir/AGENTS.md" ] && printf 'folder-rule\t%s\n' "$dir/AGENTS.md"
     root=$dir
     while [ ! -e "$root/.git" ] && [ -n "$root" ]; do root=${root%/*}; done

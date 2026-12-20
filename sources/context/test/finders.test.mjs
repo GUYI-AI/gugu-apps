@@ -55,9 +55,9 @@ test('the home a desktop profile of its own keeps, handed to the scripts as GUGU
   const codex = path.join(guguHome, 'agent-homes/codex/.codex/sessions/2026/12/01/rollout-2026-12-01T00-00-00-a.jsonl')
   await put(claude, `${JSON.stringify({ cwd: work })}\n`)
   await put(codex, `${JSON.stringify({ type: 'session_meta', payload: { cwd: work } })}\n`)
-  for (const [name, file] of [['claude-code', claude], ['codex', codex]]) {
+  for (const [name, file, kind] of [['claude-code', claude, 'latest-session'], ['codex', codex, 'session']]) {
     const rows = await run(name, dir, dir, { GUGU_HOME: guguHome })
-    assert.deepEqual(rows.filter((cells) => cells[0] === 'latest-session').map((cells) => cells[1]), [file], name)
+    assert.deepEqual(rows.filter((cells) => cells[0] === kind).map((cells) => cells[1]), [file], name)
     assert.deepEqual(rows.filter((cells) => cells[0] === 'folder').map((cells) => cells[1]), [work], name)
   }
 })
@@ -97,12 +97,12 @@ test('Codex: the homes Gugu runs Codex with, and every session with the folder i
   const rows = await run('codex', dir)
   const of = (kind) => rows.filter((cells) => cells[0] === kind).map((cells) => [cells[1], cells[7]]).sort()
   assert.deepEqual(of('global-rule'), [[path.join(homes[1], 'AGENTS.md'), undefined]])
-  // Sessions of the last 7 days, and the newest session of every folder, each with its folder as an eighth column.
+  // Sessions of the last 7 days, each with its folder as an eighth column.
   assert.deepEqual(of('session'), [[older, work], [newer, work]].sort())
-  assert.deepEqual(of('latest-session'), [[old, gone], [newer, work]].sort())
-  assert.ok(rows.filter((cells) => cells[0].includes('session')).every((cells) => cells.length === 8))
-  // A folder still there is named; one that is gone is not.
-  assert.deepEqual(of('folder'), [[work, undefined]])
+  // No newest session per folder: counting one would read the whole file for Claude's token counts.
+  assert.deepEqual(of('latest-session'), [])
+  // A folder still there is a row of its own, naming itself; one that is gone is not.
+  assert.deepEqual(of('folder'), [[work, work]])
 })
 
 test('no finder names a machine or a way to reach one', async () => {
