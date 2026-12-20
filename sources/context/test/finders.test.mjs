@@ -62,10 +62,33 @@ test('Codex: the global rules, and AGENTS.md from the repository root down to wh
   await put(path.join(repo, 'AGENTS.md'), 'root\n')
   await put(path.join(inner, 'AGENTS.md'), 'inner\n')
   await put(path.join(dir, 'AGENTS.md'), 'above the repository: not read\n')
-  await put(path.join(dir, '.codex/sessions/2026/s.jsonl'), `{"type":"session_meta","payload":{"cwd":"${inner}"}}\n`)
+  await put(path.join(dir, '.codex/sessions/2026/rollout-2026-12-01T00-00-00-a.jsonl'), `{"type":"session_meta","payload":{"cwd":"${inner}"}}\n`)
   const rows = await run('codex', dir)
   assert.deepEqual(rows.filter((cells) => cells[0] === 'folder-rule').map((cells) => cells[1]).sort(), [path.join(repo, 'AGENTS.md'), path.join(inner, 'AGENTS.md')])
   assert.deepEqual(rows.filter((cells) => cells[0] === 'global-rule').map((cells) => cells[1]), [path.join(dir, '.codex/AGENTS.md')])
+})
+
+test('Codex: the homes Gugu runs Codex with, and every session with the folder it started in', async () => {
+  const dir = await home(), work = path.join(dir, 'work'), gone = path.join(dir, 'gone')
+  await fs.mkdir(work, { recursive: true })
+  const homes = ['.codex', '.gugu-beta/agent-homes/codex/.codex', '.gugu-server-beta/account/home/agent-homes/codex/.codex'].map((one) => path.join(dir, one))
+  await put(path.join(homes[1], 'AGENTS.md'), 'gugu\n')
+  const meta = (cwd) => `${JSON.stringify({ type: 'session_meta', payload: { id: 'x', cwd, base_instructions: { text: 'no "cwd" here' } } })}\n{"cwd":"/elsewhere"}\n`
+  const older = path.join(homes[1], 'sessions/2026/12/01/rollout-2026-12-01T00-00-00-a.jsonl'), newer = path.join(homes[2], 'sessions/2026/12/02/rollout-2026-12-02T00-00-00-b.jsonl')
+  const old = path.join(homes[0], 'sessions/2026/01/01/rollout-2026-01-01T00-00-00-c.jsonl')
+  await put(older, meta(work))
+  await put(newer, meta(work))
+  await put(old, meta(gone))
+  await fs.utimes(old, new Date('2026-01-01'), new Date('2026-01-01'))
+  const rows = await run('codex', dir)
+  const of = (kind) => rows.filter((cells) => cells[0] === kind).map((cells) => [cells[1], cells[7]]).sort()
+  assert.deepEqual(of('global-rule'), [[path.join(homes[1], 'AGENTS.md'), undefined]])
+  // Sessions of the last 7 days, and the newest session of every folder, each with its folder as an eighth column.
+  assert.deepEqual(of('session'), [[older, work], [newer, work]].sort())
+  assert.deepEqual(of('latest-session'), [[old, gone], [newer, work]].sort())
+  assert.ok(rows.filter((cells) => cells[0].includes('session')).every((cells) => cells.length === 8))
+  // A folder still there is named; one that is gone is not.
+  assert.deepEqual(of('folder'), [[work, undefined]])
 })
 
 test('no finder names a machine or a way to reach one', async () => {

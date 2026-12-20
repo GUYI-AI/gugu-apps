@@ -84,8 +84,9 @@ const named = (target) => `${esc(target.name)}${target.ssh ? '<span class="ssh">
 const targetOf = (key) => targets().find((target) => target.key === key) ?? targets()[0]
 
 /* ── Running: the host runs an enabled text with bash -s; the page only parses what came back ── */
-const parse = (stdout) => stdout.split('\n').filter(Boolean).map((line) => line.split('\t')).filter((cells) => cells.length === 7)
-  .map(([kind, file, bytes, lines, chars, day, tokens]) => ({ kind, file, bytes: Number(bytes), lines: lines === '-' ? null : Number(lines), chars: /^\d+$/.test(chars) ? Number(chars) : chars === '-' ? null : '?', day, tokens: /^\d+$/.test(tokens) ? Number(tokens) : null }))
+// An eighth column is the folder a session started in, when its finder gave one (stats.sh).
+const parse = (stdout) => stdout.split('\n').filter(Boolean).map((line) => line.split('\t')).filter((cells) => cells.length === 7 || cells.length === 8)
+  .map(([kind, file, bytes, lines, chars, day, tokens, folder]) => ({ kind, file, bytes: Number(bytes), lines: lines === '-' ? null : Number(lines), chars: /^\d+$/.test(chars) ? Number(chars) : chars === '-' ? null : '?', day, tokens: /^\d+$/.test(tokens) ? Number(tokens) : null, ...(folder ? { folder } : {}) }))
 
 async function run(target, script) {
   const busy = `${target.key}/${script.id}`
@@ -139,14 +140,15 @@ function folders() {
     // Where each recorded folder is, when it still exists; a folder that is gone keeps the name its record has.
     const places = new Map(rows.filter((row) => row.kind === 'folder').map((row) => [slug(row.file), row.file]))
     for (const row of rows) {
-      const record = row.file.match(/^(.*)\/projects\/([^/]+)\/(?:memory(?:\/MEMORY\.md)?|[^/]+\.jsonl)$/)
-      if (!record) continue
-      const folder = places.get(record[2]) ?? record[2], where = short(folder)
+      // A row names its folder (a Codex session), or Claude Code's record of the folder is in its path.
+      const record = row.folder ? null : row.file.match(/^(.*)\/projects\/([^/]+)\/(?:memory(?:\/MEMORY\.md)?|[^/]+\.jsonl)$/)
+      if (!row.folder && !record) continue
+      const folder = row.folder ?? places.get(record[2]) ?? record[2], where = short(folder)
       // @@@row-per-machine - one row is one folder on one machine: `~` here and `~` on another machine are two homes.
       const key = `${target.key}:${where}`
-      const entry = found.get(key) ?? found.set(key, { key, where, folder, target, name: places.has(record[2]) ? where.split('/').filter(Boolean).pop() ?? where : where.replace(/^-(?:home|Users)-[^-]+-/, ''), heat: 0, start: null, memory: [], on: new Map() }).get(key)
+      const entry = found.get(key) ?? found.set(key, { key, where, folder, target, name: row.folder || places.has(record[2]) ? where.split('/').filter(Boolean).pop() ?? where : where.replace(/^-(?:home|Users)-[^-]+-/, ''), heat: 0, start: null, memory: [], on: new Map() }).get(key)
       const here = entry.on.get(target.key) ?? entry.on.set(target.key, { target, at: reading[row.script].foundAt, rows: [] }).get(target.key)
-      here.rows.push({ ...row, account: record[1] })
+      here.rows.push({ ...row, account: record?.[1] })
       if (row.kind === 'session') entry.heat += 1
       if (row.kind === 'latest-session' && row.tokens !== null && (!entry.start || row.day > entry.start.day)) entry.start = row
       if (row.kind === 'memory-index') entry.memory.push(row)
@@ -279,14 +281,16 @@ function loads(entry) {
   const amount = (row) => [size(row.bytes), row.lines === null ? '' : t.linesOf(row.lines), row.chars === '?' ? t.charsUnknown : row.chars === null ? '' : t.charsOf(row.chars)].filter(Boolean).join(' · ')
   const groups = []
   for (const { target, at, rows, rules = [] } of entry.on.values()) {
-    for (const account of new Set(rows.map((row) => row.account))) {
+    for (const account of new Set(rows.filter((row) => row.account).map((row) => row.account))) {
       const mine = rows.filter((row) => row.account === account)
       const read = [...rules.filter((row) => row.script === 'claude-code' && (row.kind !== 'global-rule' || row.file.startsWith(`${account}/`))), ...mine.filter((row) => row.kind === 'memory-index')]
       const list = read.map((row) => part(t.kind[row.kind] ?? row.kind, short(row.file), amount(row), row.kind === 'memory-index' ? t.limitIndex : t.limitNone, row.kind === 'memory-index' ? (ratio(row) > 1 ? [t.cut, 'near'] : [t.fits, 'fine']) : null))
       for (const row of mine.filter((one) => one.kind === 'memory-folder')) list.push(part(t.kind['memory-folder'], short(row.file), `${t.filesCount(row.lines)} · ${size(row.bytes)}`, t.limitLater))
       groups.push([`${target.name} · Claude Code · ${short(account)}`, at, list, read.reduce((sum, row) => sum + row.bytes, 0)])
     }
-    const codex = rules.filter((row) => row.script === 'codex')
+    // Of the global rules, those of the Codex homes this folder's sessions were recorded in, when it has any.
+    const homes = rows.filter((row) => row.script === 'codex').map((row) => row.file.slice(0, row.file.lastIndexOf('/sessions/') + 1))
+    const codex = rules.filter((row) => row.script === 'codex' && (row.kind !== 'global-rule' || !homes.length || homes.some((home) => row.file.startsWith(home))))
     if (codex.length) { const folderBytes = codex.filter((row) => row.kind === 'folder-rule').reduce((sum, row) => sum + row.bytes, 0)
       groups.push([`${target.name} · Codex`, at, codex.map((row) => part(t.kind[row.kind], short(row.file), amount(row), row.kind === 'folder-rule' ? t.limitCodex : t.limitNone, row.kind === 'folder-rule' ? (folderBytes > LIMIT.codex ? [t.cut, 'near'] : [t.fits, 'fine']) : null)), codex.reduce((sum, row) => sum + row.bytes, 0)]) }
   }
