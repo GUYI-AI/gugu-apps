@@ -7,9 +7,9 @@ import { spawnSync } from 'node:child_process'
 
 const finder = (name) => fs.readFile(new URL(`../app/finders/${name}.sh`, import.meta.url), 'utf8')
 // As the page joins them and the host runs them: the finder, then the counting, through `bash -s`.
-async function run(name, home, cwd = home) {
+async function run(name, home, cwd = home, env = {}) {
   const whole = `{\n${await finder(name)}\n} | {\n${await finder('stats')}\n}\n`
-  const done = spawnSync('bash', ['-s'], { input: whole, cwd, env: { PATH: process.env.PATH, HOME: home }, encoding: 'utf8' })
+  const done = spawnSync('bash', ['-s'], { input: whole, cwd, env: { PATH: process.env.PATH, HOME: home, ...env }, encoding: 'utf8' })
   assert.equal(done.status, 0, done.stderr)
   return done.stdout.split('\n').filter(Boolean).map((line) => line.split('\t'))
 }
@@ -46,6 +46,20 @@ test('Claude Code: the config dirs Gugu runs Claude with, on a desktop and on a 
   const rows = await run('claude-code', dir)
   assert.deepEqual(rows.filter((cells) => cells[0] === 'latest-session').map((cells) => cells[1]).sort(), roots.map((root) => path.join(root, 'projects', slug, 'a.jsonl')).sort())
   assert.deepEqual(rows.filter((cells) => cells[0] === 'folder').map((cells) => cells[1]), [work])
+})
+
+test('the home a desktop profile of its own keeps, handed to the scripts as GUGU_HOME', async () => {
+  const dir = await home(), work = path.join(dir, 'work'), guguHome = path.join(dir, 'profile/gugu-home')
+  await fs.mkdir(work, { recursive: true })
+  const claude = path.join(guguHome, 'agent-homes/claude/.claude/projects', work.replace(/[^A-Za-z0-9]/g, '-'), 'a.jsonl')
+  const codex = path.join(guguHome, 'agent-homes/codex/.codex/sessions/2026/12/01/rollout-2026-12-01T00-00-00-a.jsonl')
+  await put(claude, `${JSON.stringify({ cwd: work })}\n`)
+  await put(codex, `${JSON.stringify({ type: 'session_meta', payload: { cwd: work } })}\n`)
+  for (const [name, file] of [['claude-code', claude], ['codex', codex]]) {
+    const rows = await run(name, dir, dir, { GUGU_HOME: guguHome })
+    assert.deepEqual(rows.filter((cells) => cells[0] === 'latest-session').map((cells) => cells[1]), [file], name)
+    assert.deepEqual(rows.filter((cells) => cells[0] === 'folder').map((cells) => cells[1]), [work], name)
+  }
 })
 
 test('a machine with no agent data prints nothing, wherever the script starts', async () => {

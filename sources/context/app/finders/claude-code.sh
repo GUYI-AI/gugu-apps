@@ -1,7 +1,9 @@
 # Claude Code: the rules and memory indexes a session starts with, the sessions of the last 7 days,
 # the newest session of every folder, and where that folder is.
-# Gugu runs Claude with its own config dir: the desktop's under ~/.gugu*, a gugu server's under ~/.gugu-server*.
+# Gugu runs Claude with its own config dir: the desktop's under ~/.gugu*, a gugu server's under ~/.gugu-server*, or
+# under $GUGU_HOME, which the desktop hands the scripts it runs (a profile of its own keeps it there).
 for root in "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "$HOME"/.rec/claude/accounts/*/config \
+  "${GUGU_HOME:-$HOME/.gugu}"/agent-homes/claude/.claude \
   "$HOME"/.gugu*/agent-homes/claude/.claude "$HOME"/.gugu-server*/account/home/agent-homes/claude/.claude; do
   [ -f "$root/CLAUDE.md" ] && printf 'global-rule\t%s\n' "$root/CLAUDE.md"
   ls "$root"/projects/*/memory/MEMORY.md 2>/dev/null |

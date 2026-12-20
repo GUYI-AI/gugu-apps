@@ -1,10 +1,11 @@
 # Codex: its global rules, the sessions of the last 7 days and the newest session of every folder, each with the
 # folder it started in, that folder, and the rules a session there starts with.
-# Gugu runs Codex with its own home: the desktop's under ~/.gugu*, a gugu server's under ~/.gugu-server*.
+# Gugu runs Codex with its own home: the desktop's under ~/.gugu*, a gugu server's under ~/.gugu-server*, or under
+# $GUGU_HOME, which the desktop hands the scripts it runs (a profile of its own keeps it there).
 homes() {
-  for home in "${CODEX_HOME:-$HOME/.codex}" "$HOME"/.gugu*/agent-homes/codex/.codex "$HOME"/.gugu-server*/account/home/agent-homes/codex/.codex; do
+  for home in "${CODEX_HOME:-$HOME/.codex}" "${GUGU_HOME:-$HOME/.gugu}"/agent-homes/codex/.codex "$HOME"/.gugu*/agent-homes/codex/.codex "$HOME"/.gugu-server*/account/home/agent-homes/codex/.codex; do
     [ -d "$home" ] && printf '%s\n' "$home"
-  done
+  done | awk '!seen[$0]++'
 }
 sessions() { homes | while read -r home; do find "$home/sessions" -name 'rollout-*.jsonl' "$@" 2>/dev/null; done; }
 homes | while read -r home; do [ -f "$home/AGENTS.md" ] && printf 'global-rule\t%s\n' "$home/AGENTS.md"; done
