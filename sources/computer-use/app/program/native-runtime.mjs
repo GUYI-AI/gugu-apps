@@ -1499,11 +1499,11 @@ var active = /* @__PURE__ */ new Map();
 var MAC_RELEASE = {
   platform: "darwin",
   version: "0.76.2",
-  revision: "0.76.2-gugu.2",
+  revision: "0.76.2-gugu.3",
   format: "tar.gz",
   member: "cua-driver",
-  sha256: "f587820140ca9a1dc00c277cdc6381a8657a7ccd0837389aee0e18b91428244a",
-  url: "https://github.com/GUYI-AI/cua/releases/download/gugu/0.76.2-gugu.2/cua-driver-rs-0.76.2-gugu.2-darwin-universal-binary.tar.gz"
+  sha256: "b578a08731223e61bcd1e90b9de19c2838a4f7e55eec2d16f183e951061f1dee",
+  url: "https://github.com/GUYI-AI/cua/releases/download/gugu/0.76.2-gugu.3/cua-driver-rs-0.76.2-gugu.3-darwin-universal-binary.tar.gz"
 };
 var DRIVER_RELEASES = Object.freeze({
   "darwin-arm64": { ...MAC_RELEASE, arch: "arm64" },

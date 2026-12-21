@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.5
+
+- On macOS, when an agent opens an app that is still running but whose window you closed (for example Chrome or Calendar), the window now comes back in the background. Before, it did not come back.
+- On macOS, when an agent starts Chrome and Chrome jumps in front of your work, your window is given back in about half a second instead of about two seconds. When Chrome reopens a closed window, your window is also given back in about half a second.
+- macOS 上，应用还开着但窗口被你关掉了（比如 Chrome 或日历），智能体打开它时，窗口现在会在后台重新出来。以前窗口不会回来。
+- macOS 上，智能体启动 Chrome 时如果它跳到你正在用的窗口前面，约半秒就把前台还给你，以前要两秒左右。Chrome 重新打开被关掉的窗口时，也约半秒还给你。
+
 ## 0.6.4
 
 - On macOS, an agent clicking a button in a background Chrome window (for example the new-tab button) no longer leaves Chrome in front of what you are using. Chrome may still flash in front for about 0.2 seconds.

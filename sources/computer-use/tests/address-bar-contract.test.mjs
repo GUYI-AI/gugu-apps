@@ -34,10 +34,10 @@ test('location foreground delivery retains the explicit consent boundary',async(
 });
 test('both macOS architectures use the verified universal package and matching tool schema', async () => {
  const metadata=JSON.parse(await readFile(new URL('../native/tool-specs-darwin.json',import.meta.url)));
- const manifest=JSON.parse(await readFile(new URL('../native/driver/patched-macos-0.76.2-gugu.2.json',import.meta.url)));
+ const manifest=JSON.parse(await readFile(new URL('../native/driver/patched-macos-0.76.2-gugu.3.json',import.meta.url)));
  const patch=await readFile(new URL('../native/driver/'+manifest.patch,import.meta.url));
  assert.equal(createHash('sha256').update(patch).digest('hex'),manifest.patchSha256);
- assert.equal(manifest.revision,'0.76.2-gugu.2');
+ assert.equal(manifest.revision,'0.76.2-gugu.3');
  assert.equal(metadata.revision,manifest.revision);
  assert.equal(metadata.executableSha256,manifest.acceptedUniversalBinarySha256);
  assert.equal('cua-driver-rs-v'+metadata.version,manifest.upstreamTag);

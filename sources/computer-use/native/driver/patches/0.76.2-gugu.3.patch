@@ -1,0 +1,1582 @@
+diff --git a/libs/cua-driver/rust/crates/platform-macos/src/apps/mod.rs b/libs/cua-driver/rust/crates/platform-macos/src/apps/mod.rs
+index d74dad0dd4c82e4f4e82e245bc064f987231bd40..03b76640445e42b063047e9bcc9ea18d63002a62 100644
+--- a/libs/cua-driver/rust/crates/platform-macos/src/apps/mod.rs
++++ b/libs/cua-driver/rust/crates/platform-macos/src/apps/mod.rs
+@@ -402,6 +402,9 @@ pub fn launch_app(bundle_id: &str) -> anyhow::Result<i32> {
+     // NSURL verbatim. Going via a `path` string and back loses the
+     // alias/cryptex metadata Safari (and other Cryptex-installed apps)
+     // need to relaunch from `/System/Cryptexes/App/...`.
++    if let Some(pid) = running_with_shown_window(bundle_id) {
++        return Ok(pid);
++    }
+     let cfg = background_launch_config(Some(bundle_id.to_owned()));
+     nsworkspace::open_application(bundle_id, &cfg)
+         .with_context(|| format!("Failed to launch {bundle_id}"))
+@@ -411,11 +414,51 @@ pub fn launch_app(bundle_id: &str) -> anyhow::Result<i32> {
+ /// Returns the pid on success.
+ pub(crate) fn launch_located(located: AppLocator) -> anyhow::Result<i32> {
+     let (app_ref, bid) = located.app_ref_and_bundle_id();
++    if let Some(pid) = bid.as_deref().and_then(running_with_shown_window) {
++        return Ok(pid);
++    }
+     let cfg = background_launch_config(bid);
+     nsworkspace::open_application(&app_ref, &cfg)
+         .with_context(|| format!("Failed to launch '{app_ref}'"))
+ }
+ 
++/// The pid of a running `bundle_id` process that already shows a window, on
++/// screen or on another Space. Such an app has nothing to reopen, and the
++/// reopen request is not free: Chromium activates itself on it, so every
++/// `launch_app` used to look an app up would take the person's front. A
++/// closed, minimized or hidden window still gets the reopen request.
++fn running_with_shown_window(bundle_id: &str) -> Option<i32> {
++    let pids = nsworkspace::running_pids_for_bundle(bundle_id);
++    if pids.is_empty() {
++        return None;
++    }
++    crate::windows::all_windows()
++        .into_iter()
++        .find(|window| {
++            pids.contains(&window.pid)
++                && window_is_shown(
++                    window.is_on_screen,
++                    window.on_current_space,
++                    window.bounds.width,
++                    window.bounds.height,
++                )
++        })
++        .map(|window| window.pid)
++}
++
++/// Whether a layer-0 window counts as shown for [`running_with_shown_window`]:
++/// on screen, or on another Space. A closed window can stay listed off screen
++/// on the current Space, and an unknown Space is not proof of a window. Tiny
++/// utility windows do not count.
++fn window_is_shown(
++    on_screen: bool,
++    on_current_space: Option<bool>,
++    width: f64,
++    height: f64,
++) -> bool {
++    width >= 100.0 && height >= 50.0 && (on_screen || on_current_space == Some(false))
++}
++
+ fn background_launch_config(apple_event_bundle_id: Option<String>) -> nsworkspace::OpenConfig {
+     nsworkspace::OpenConfig {
+         apple_event_bundle_id,
+@@ -1044,14 +1087,29 @@ pub fn frontmost_pid() -> Option<i32> {
+ /// found and activate was attempted.
+ pub fn activate_pid(pid: i32) -> bool {
+     crate::focus_arbiter::note_intentional();
+-    reactivate_app(pid)
++    request_activation(pid)
+ }
+ 
+ /// Put the user's app `pid` back in front after a target took it. Not a
+ /// driver activation: the watcher that undoes the target's change keeps
+-/// running. Best effort: macOS may refuse an activation requested by a
+-/// background process.
++/// running.
++///
++/// The user's key window is made front and key again the way the foreground
++/// tools front an exact window. `NSRunningApplication.activate` from the
++/// daemon is only a request under cooperative activation: while a launching
++/// Chromium holds the front it blocks for about a second and is often
++/// ignored, so it is the fallback.
+ pub fn reactivate_app(pid: i32) -> bool {
++    use crate::input::skylight;
++    let returned = skylight::key_window_of_pid(pid)
++        .is_some_and(|wid| skylight::return_key_to(pid, wid))
++        && skylight::front_process_pid() == Some(pid);
++    returned || request_activation(pid)
++}
++
++/// Ask AppKit to activate `pid`. Returns `true` if the app was found and
++/// activate was attempted; macOS may still refuse a background request.
++fn request_activation(pid: i32) -> bool {
+     use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication};
+     unsafe {
+         match NSRunningApplication::runningApplicationWithProcessIdentifier(pid) {
+@@ -1418,6 +1476,16 @@ mod plist_tests {
+ #[cfg(test)]
+ mod tests {
+ 
++    /// Only a window on screen or on another Space means there is nothing to
++    /// reopen; a closed window stays listed off screen on the current Space.
++    #[test]
++    fn a_shown_window_is_on_screen_or_on_another_space() {
++        assert!(super::window_is_shown(true, Some(true), 800.0, 600.0));
++        assert!(super::window_is_shown(false, Some(false), 800.0, 600.0));
++        assert!(!super::window_is_shown(false, Some(true), 800.0, 600.0));
++        assert!(!super::window_is_shown(false, None, 800.0, 600.0));
++        assert!(!super::window_is_shown(true, Some(true), 40.0, 20.0));
++    }
+     #[test]
+     fn procargs2_argv0_skips_the_executable_path_and_padding() {
+         let mut buffer = 2_i32.to_ne_bytes().to_vec();
+diff --git a/libs/cua-driver/rust/crates/platform-macos/src/apps/nsworkspace.rs b/libs/cua-driver/rust/crates/platform-macos/src/apps/nsworkspace.rs
+index dfc364646effb787a0b8769cf7a931ab42e9a363..ba3760fc36811d5bebc4bf590718a6b5d5221985 100644
+--- a/libs/cua-driver/rust/crates/platform-macos/src/apps/nsworkspace.rs
++++ b/libs/cua-driver/rust/crates/platform-macos/src/apps/nsworkspace.rs
+@@ -432,6 +432,21 @@ struct Reconciliation {
+     bundle_id: Option<String>,
+     pids_before_request: HashSet<i32>,
+     require_new_pid: bool,
++    /// For a request to an app that was already running, the earliest time
++    /// its existing process may stand in for the completion block.
++    not_before: Option<Instant>,
++}
++
++/// How long a request to an already-running app waits for LaunchServices'
++/// completion before its existing process counts as the answer. That
++/// process is there before the request is delivered: answering with it at
++/// once lets the launch helper exit first, and its reopen event or URLs are
++/// then never delivered.
++const EXISTING_TARGET_GRACE: Duration = Duration::from_secs(5);
++
++/// Whether reconciliation may answer at `now`.
++fn reconciles_at(not_before: Option<Instant>, now: Instant) -> bool {
++    not_before.is_none_or(|not_before| now >= not_before)
+ }
+ 
+ impl Reconciliation {
+@@ -441,14 +456,20 @@ impl Reconciliation {
+             .as_deref()
+             .map(running_pids_for_bundle)
+             .unwrap_or_default();
++        let not_before = (!pids_before_request.is_empty() && !cfg.creates_new_instance)
++            .then(|| Instant::now() + EXISTING_TARGET_GRACE);
+         Self {
+             bundle_id,
+             pids_before_request,
+             require_new_pid: cfg.creates_new_instance,
++            not_before,
+         }
+     }
+ 
+     fn running_application(&self) -> Option<Retained<NSRunningApplication>> {
++        if !reconciles_at(self.not_before, Instant::now()) {
++            return None;
++        }
+         let bundle_id = self.bundle_id.as_deref()?;
+         running_application_for_bundle(bundle_id, &self.pids_before_request, self.require_new_pid)
+     }
+@@ -458,7 +479,7 @@ impl Reconciliation {
+     }
+ }
+ 
+-fn running_pids_for_bundle(bundle_id: &str) -> HashSet<i32> {
++pub(crate) fn running_pids_for_bundle(bundle_id: &str) -> HashSet<i32> {
+     let bundle_id = NSString::from_str(bundle_id);
+     let running =
+         unsafe { NSRunningApplication::runningApplicationsWithBundleIdentifier(&bundle_id) };
+@@ -595,12 +616,13 @@ fn wait_for_launch_signal<T>(
+ #[cfg(test)]
+ mod tests {
+     use super::{
+-        application_event, reconciliation_pid, wait_for_launch_signal, ApplicationEvent,
+-        LaunchError, K_AE_OPEN_APPLICATION, K_AE_REOPEN_APPLICATION,
++        application_event, reconciles_at, reconciliation_pid, wait_for_launch_signal,
++        ApplicationEvent, LaunchError, EXISTING_TARGET_GRACE, K_AE_OPEN_APPLICATION,
++        K_AE_REOPEN_APPLICATION,
+     };
+     use std::collections::HashSet;
+     use std::sync::mpsc;
+-    use std::time::Duration;
++    use std::time::{Duration, Instant};
+ 
+     #[test]
+     fn missing_callback_reconciles_registered_process() {
+@@ -665,6 +687,17 @@ mod tests {
+         );
+     }
+ 
++    /// The existing process of an already-running target is there before the
++    /// request is delivered; answering with it at once ended the launch
++    /// helper before its reopen event reached the app.
++    #[test]
++    fn an_already_running_target_waits_out_the_grace_before_reconciling() {
++        let now = Instant::now();
++        assert!(reconciles_at(None, now));
++        assert!(!reconciles_at(Some(now + EXISTING_TARGET_GRACE), now));
++        assert!(reconciles_at(Some(now), now + Duration::from_millis(1)));
++    }
++
+     #[test]
+     fn running_existing_app_uses_reopen_event() {
+         let event = application_event(true, false);
+diff --git a/libs/cua-driver/rust/crates/platform-macos/src/focus_steal.rs b/libs/cua-driver/rust/crates/platform-macos/src/focus_steal.rs
+index 2eb623058ad1fe6301d1c72b3f77c842f849dd43..6c1e440be09421cf9b2a83975c75d8fe90651b17 100644
+--- a/libs/cua-driver/rust/crates/platform-macos/src/focus_steal.rs
++++ b/libs/cua-driver/rust/crates/platform-macos/src/focus_steal.rs
+@@ -17,10 +17,11 @@
+ //!
+ //! The preventer subscribes to
+ //! `NSWorkspace.didActivateApplicationNotification` and, when an activation
+-//! matches a registered suppression entry, immediately re-activates the
+-//! prior frontmost app on a background thread. AppKit's
+-//! `-[NSRunningApplication activateWithOptions:]` is documented thread-safe
+-//! — no main-thread hop required.
++//! matches a registered suppression entry, immediately gives the front back
++//! to the prior frontmost app on a background thread through
++//! [`crate::apps::reactivate_app`]: the user's key window is made front and
++//! key again through WindowServer, with an AppKit activation request as the
++//! fallback.
+ //!
+ //! ## Layered design (matches PR #1521)
+ //!
+@@ -63,8 +64,7 @@ use std::sync::{Arc, Mutex, OnceLock};
+ use std::time::{Duration, Instant};
+ 
+ use objc2_app_kit::{
+-    NSApplicationActivationOptions, NSRunningApplication, NSWorkspace, NSWorkspaceApplicationKey,
+-    NSWorkspaceDidActivateApplicationNotification,
++    NSWorkspace, NSWorkspaceApplicationKey, NSWorkspaceDidActivateApplicationNotification,
+ };
+ use objc2_foundation::NSOperationQueue;
+ use uuid::Uuid;
+@@ -565,8 +565,6 @@ fn handle_activation(dispatcher: &Arc<Dispatcher>, note: &objc2_foundation::NSNo
+     }
+ }
+ 
+-/// Re-activate `pid` if it's still running. Safe to call from any
+-/// thread — Apple documents `activateWithOptions:` as thread-safe.
+ /// Activations of a background target undone since the daemon started.
+ static RESTORES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+ 
+@@ -575,13 +573,10 @@ pub fn restores() -> u64 {
+     RESTORES.load(std::sync::atomic::Ordering::Relaxed)
+ }
+ 
++/// Put the user's app `pid` back in front (see [`crate::apps::reactivate_app`]).
+ fn restore_focus(pid: i32) {
+     RESTORES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+-    unsafe {
+-        if let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid) {
+-            let _ = app.activateWithOptions(NSApplicationActivationOptions(0));
+-        }
+-    }
++    let _ = crate::apps::reactivate_app(pid);
+ }
+ 
+ // ── Activation records ──────────────────────────────────────────────────────
+diff --git a/libs/cua-driver/rust/crates/platform-macos/src/tools/browser_address_bar.rs b/libs/cua-driver/rust/crates/platform-macos/src/tools/browser_address_bar.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c01279eb6a1eae7607d7b4cbf99b8524723817ba
+--- /dev/null
++++ b/libs/cua-driver/rust/crates/platform-macos/src/tools/browser_address_bar.rs
+@@ -0,0 +1,860 @@
++// SPDX-License-Identifier: MIT
++//! Native Chromium location editing without changing either app's key window.
++//!
++//! PID-routed keys still go to the process's key window. WindowKeyScope makes
++//! them exact by taking key from a sibling, which ends the person's IME session.
++//! This semantic route never posts keys, primes a window, or marks a document
++//! edited. Ordinary input and its exact-window gates remain unchanged.
++
++use super::ToolState;
++use crate::ax::{bindings::*, snapshot::RetainedElement};
++use core_foundation::{
++    base::{CFRelease, CFTypeRef, TCFType},
++    string::CFString,
++};
++use cua_driver_core::{
++    action_record::{
++        ActionEffect, ActionEvidence, ActionExecutionRecord, ActionTransport, ActualDelivery,
++        EvidenceKind, RequestedDelivery,
++    },
++    protocol::ToolResult,
++    tool::{ProtectedResourceScopeError, Tool, ToolDef},
++    tool_args::ArgsExt,
++};
++use serde_json::{json, Value};
++use std::{
++    collections::HashMap,
++    sync::{Arc, Mutex},
++    time::{Duration, Instant},
++};
++
++#[derive(Clone)]
++struct Binding {
++    pid: i32,
++    window_id: u32,
++    window: RetainedElement,
++    field: RetainedElement,
++    default_match: bool,
++}
++#[derive(Default)]
++pub(crate) struct Routes(Mutex<HashMap<(String, String), Binding>>);
++fn owner(args: &Value) -> (String, String) {
++    (
++        args.opt_str("_session_id").unwrap_or_default(),
++        args.opt_str("session").unwrap_or_default(),
++    )
++}
++impl Routes {
++    pub(crate) fn clear(&self, args: &Value) {
++        self.0.lock().unwrap().remove(&owner(args));
++    }
++    pub(crate) fn retire(&self, session: &str) {
++        self.0
++            .lock()
++            .unwrap()
++            .retain(|(transport, _), _| transport != session);
++    }
++    fn binding(&self, args: &Value, pid: i32, wid: u32) -> Option<Binding> {
++        self.0
++            .lock()
++            .unwrap()
++            .get(&owner(args))
++            .filter(|b| b.pid == pid && b.window_id == wid)
++            .cloned()
++    }
++    fn set(&self, args: &Value, binding: Binding) {
++        let mut routes = self.0.lock().unwrap();
++        routes.insert(owner(args), binding);
++    }
++}
++
++/// Clicks/menu operations establish a new input intention. Observation does not:
++/// taking a snapshot between Cmd+L and typing must preserve the location target.
++pub(crate) struct Reset<T> {
++    inner: T,
++    routes: Arc<Routes>,
++}
++impl<T> Reset<T> {
++    pub(crate) fn new(inner: T, routes: Arc<Routes>) -> Self {
++        Self { inner, routes }
++    }
++}
++#[async_trait::async_trait]
++impl<T: Tool> Tool for Reset<T> {
++    fn def(&self) -> &ToolDef {
++        self.inner.def()
++    }
++    // A lifecycle decorator must preserve implementation attestation. In
++    // particular kill_app proves a process-instance fingerprint here; falling
++    // back to Tool's defaults would discard that protected resource boundary.
++    fn has_independent_input_lane(&self, args: &Value) -> bool {
++        self.inner.has_independent_input_lane(args)
++    }
++    async fn protected_resource_ownership(
++        &self,
++        adapter: &str,
++        args: &Value,
++    ) -> cua_driver_core::tool::ProtectedResourceOwnership {
++        self.inner.protected_resource_ownership(adapter, args).await
++    }
++    async fn protected_resource_scope(
++        &self,
++        adapter: &str,
++        args: &Value,
++    ) -> Result<Option<Value>, ProtectedResourceScopeError> {
++        self.inner.protected_resource_scope(adapter, args).await
++    }
++    async fn validate_protected_resource_scope(
++        &self,
++        adapter: &str,
++        args: &Value,
++        scope: &Value,
++    ) -> Result<(), ProtectedResourceScopeError> {
++        self.inner
++            .validate_protected_resource_scope(adapter, args, scope)
++            .await
++    }
++    async fn invoke(&self, args: Value) -> ToolResult {
++        self.routes.clear(&args);
++        self.inner.invoke(args).await
++    }
++}
++
++pub(crate) enum Operation {
++    Hotkey { key: String, modifiers: Vec<String> },
++    Text(String),
++    Key { key: String, modifiers: Vec<String> },
++}
++#[derive(Clone)]
++enum Action {
++    Focus,
++    Insert(String),
++    Confirm,
++}
++fn action(operation: Operation) -> Option<Action> {
++    match operation {
++        Operation::Hotkey { key, modifiers }
++            if key.eq_ignore_ascii_case("l")
++                && !modifiers.is_empty()
++                && modifiers.iter().all(|m| {
++                    matches!(
++                        m.to_ascii_lowercase().as_str(),
++                        "cmd" | "command" | "meta" | "super" | "win"
++                    )
++                }) =>
++        {
++            Some(Action::Focus)
++        }
++        Operation::Text(text) if !text.chars().any(|c| matches!(c, '\n' | '\r' | '\t')) => {
++            Some(Action::Insert(text))
++        }
++        Operation::Key { key, modifiers }
++            if modifiers.is_empty()
++                && matches!(
++                    key.to_ascii_lowercase().as_str(),
++                    "return" | "enter" | "kpenter" | "numpadenter"
++                ) =>
++        {
++            Some(Action::Confirm)
++        }
++        _ => None,
++    }
++}
++fn chromium(bundle: &str) -> bool {
++    let bundle = bundle.to_ascii_lowercase();
++    [
++        "com.google.chrome",
++        "org.chromium.chromium",
++        "com.microsoft.edgemac",
++        "com.brave.browser",
++        "company.thebrowser.browser",
++        "com.vivaldi.vivaldi",
++        "com.operasoftware.opera",
++    ]
++    .iter()
++    .any(|id| bundle == *id || bundle.starts_with(&format!("{id}.")))
++}
++fn execution_record(action: &Action) -> ActionExecutionRecord {
++    let confirm = matches!(action, Action::Confirm);
++    let mut result=ActionExecutionRecord::builder(if confirm{ActionEffect::Unverifiable}else{ActionEffect::Confirmed},
++        if confirm{ActionTransport::MacosAxAction}else{ActionTransport::MacosAxValue},RequestedDelivery::Background)
++        .actual_delivery(ActualDelivery::Background).evidence(ActionEvidence{
++            kind:if confirm{EvidenceKind::NativeApiResult}else{EvidenceKind::AccessibilityReadback},
++            detail:if confirm{"the associated native address suggestion accepted AXPress; navigation needs observation"}
++                else{"the exact native address control's text selection or inserted value was read back"}.into(),
++        }).build().expect("native address execution evidence is valid");
++    if let Action::Insert(text) = action {
++        result.delivered_count = text.chars().count().try_into().ok();
++    }
++    result
++}
++fn response(action: Action, data: Value) -> ToolResult {
++    let record = execution_record(&action);
++    ToolResult::text(match action {Action::Focus=>"Selected the native browser address bar as this session's text target through accessibility.",Action::Insert(_)=>"Inserted text into the native browser address bar through accessibility.",Action::Confirm=>"Sent address confirmation through the associated native suggestion; observe the target window to verify navigation."})
++        .with_structured(data).with_action_record(record)
++}
++fn failure(message: impl Into<String>) -> ToolResult {
++    ToolResult::error(message.into()).with_structured(json!({"code":"address_bar_operation_failed", "route":"accessibility", "effect":"unverifiable"}))
++}
++unsafe fn retained(owned: AXUIElementRef) -> RetainedElement {
++    let result = RetainedElement::retain(owned as usize);
++    CFRelease(owned as CFTypeRef);
++    result
++}
++fn ptr(e: &RetainedElement) -> AXUIElementRef {
++    e.as_ptr() as AXUIElementRef
++}
++fn equal(a: &RetainedElement, b: &RetainedElement) -> bool {
++    extern "C" {
++        fn CFEqual(a: CFTypeRef, b: CFTypeRef) -> u8;
++    }
++    unsafe { CFEqual(ptr(a) as CFTypeRef, ptr(b) as CFTypeRef) != 0 }
++}
++fn omnibox_ui_url(url: &str) -> bool {
++    [
++        "chrome://omnibox-popup.top-chrome/",
++        "chrome://omnibox-popup/",
++        "edge://omnibox-popup.top-chrome/",
++        "edge://omnibox-popup/",
++    ]
++    .iter()
++    .any(|prefix| url.starts_with(prefix))
++}
++fn excluded(role: &str) -> bool {
++    matches!(role, "AXWebArea" | "AXSheet" | "AXDialog") || role.contains("Menu")
++}
++struct Node {
++    element: RetainedElement,
++    role: String,
++    depth: usize,
++    in_list: bool,
++}
++unsafe fn walk(root: &RetainedElement) -> Vec<Node> {
++    let mut out = Vec::new();
++    let mut stack = vec![(root.clone(), 0, false)];
++    while let Some((element, depth, in_list)) = stack.pop() {
++        if depth > 16 || out.len() >= 512 {
++            continue;
++        }
++        let role = copy_string_attr(ptr(&element), "AXRole").unwrap_or_default();
++        if role == "AXWebArea" {
++            // Current Chromium renders its native suggestion popup in privileged
++            // WebUI. Never admit ordinary page content, including lookalike labels.
++            let url = copy_url_attr(ptr(&element)).unwrap_or_default();
++            if !omnibox_ui_url(&url)
++                || ax_get_window_id(ptr(&element)) == ax_get_window_id(ptr(root))
++            {
++                continue;
++            }
++        } else if excluded(&role) {
++            continue;
++        }
++        let in_list = in_list || role == "AXList";
++        let children = copy_children(ptr(&element));
++        for child in children.into_iter().rev() {
++            stack.push((retained(child), depth + 1, in_list));
++        }
++        out.push(Node {
++            element,
++            role,
++            depth,
++            in_list,
++        });
++    }
++    out
++}
++unsafe fn windows(pid: i32) -> Vec<RetainedElement> {
++    let app = retained(AXUIElementCreateApplication(pid));
++    copy_ax_windows(ptr(&app))
++        .into_iter()
++        .map(|w| retained(w))
++        .collect()
++}
++unsafe fn locate(pid: i32, wid: u32) -> Option<Binding> {
++    let window = windows(pid)
++        .into_iter()
++        .find(|w| ax_get_window_id(ptr(w)) == Some(wid))?;
++    let mut fields: Vec<_> = walk(&window)
++        .into_iter()
++        .filter(|n| {
++            n.role == "AXTextField"
++                && !n.in_list
++                && ax_get_window_id(ptr(&n.element)) == Some(wid)
++                && copy_string_attr(ptr(&n.element), "AXValue").is_some()
++                && range(&n.element).is_some()
++        })
++        .collect();
++    fields.sort_by_key(|n| n.depth);
++    let first = fields.first()?;
++    // The top native field is the omnibox. An ambiguous peer is not silently
++    // chosen: page inputs, find panels and suggestion text cannot authorize it.
++    if fields.get(1).is_some_and(|n| n.depth == first.depth) {
++        return None;
++    }
++    Some(Binding {
++        pid,
++        window_id: wid,
++        window,
++        field: first.element.clone(),
++        default_match: false,
++    })
++}
++#[repr(C)]
++struct RawRange {
++    location: isize,
++    length: isize,
++}
++#[derive(Clone, Copy, Debug, PartialEq)]
++struct Range {
++    location: usize,
++    length: usize,
++}
++unsafe fn range(element: &RetainedElement) -> Option<Range> {
++    let name = CFString::new("AXSelectedTextRange");
++    let mut value: CFTypeRef = std::ptr::null();
++    if AXUIElementCopyAttributeValue(ptr(element), name.as_concrete_TypeRef(), &mut value) != 0
++        || value.is_null()
++    {
++        return None;
++    }
++    extern "C" {
++        fn AXValueGetTypeID() -> core_foundation::base::CFTypeID;
++    }
++    if core_foundation::base::CFGetTypeID(value) != AXValueGetTypeID() {
++        CFRelease(value);
++        return None;
++    }
++    let mut raw = RawRange {
++        location: -1,
++        length: -1,
++    };
++    let ok = AXValueGetValue(
++        value as AXValueRef,
++        kAXValueCFRangeType,
++        &mut raw as *mut _ as *mut _,
++    );
++    CFRelease(value);
++    (ok && raw.location >= 0 && raw.length >= 0).then_some(Range {
++        location: raw.location as usize,
++        length: raw.length as usize,
++    })
++}
++unsafe fn select_text(element: &RetainedElement, wanted: Range) -> bool {
++    // Match upstream #5976's UTF-16 {location,length} and write/read-back shape;
++    // this does not introduce a competing public selection-tool protocol.
++    let raw = RawRange {
++        location: wanted.location as isize,
++        length: wanted.length as isize,
++    };
++    let value = AXValueCreate(kAXValueCFRangeType, &raw as *const _ as *const _);
++    if value.is_null() {
++        return false;
++    }
++    let name = CFString::new("AXSelectedTextRange");
++    let result =
++        AXUIElementSetAttributeValue(ptr(element), name.as_concrete_TypeRef(), value as CFTypeRef);
++    CFRelease(value as CFTypeRef);
++    result == 0 && range(element) == Some(wanted)
++}
++fn inserted(before: &str, selected: Range, text: &str) -> Option<(String, usize)> {
++    let mut value: Vec<_> = before.encode_utf16().collect();
++    let end = selected.location.checked_add(selected.length)?;
++    if end > value.len() {
++        return None;
++    }
++    let insert: Vec<_> = text.encode_utf16().collect();
++    let caret = selected.location + insert.len();
++    value.splice(selected.location..end, insert);
++    Some((String::from_utf16(&value).ok()?, caret))
++}
++unsafe fn popup_row(binding: &Binding) -> Result<RetainedElement, String> {
++    // A suggestion's AXWindow is a separate popup, so the ordinary click gate
++    // correctly rejects it. Prove the *logical* association afresh instead:
++    // selected native-list row reachable only from this exact main window,
++    // plus fresh WindowServer ownership of its physical popup. No generic
++    // element/window check is weakened.
++    let deadline = Instant::now() + Duration::from_secs(2);
++    let rows = loop {
++        let rows: Vec<_> = walk(&binding.window)
++            .into_iter()
++            .filter(|n| {
++                n.in_list
++                    && n.role == "AXStaticText"
++                    && copy_action_names(ptr(&n.element))
++                        .iter()
++                        .any(|a| a == "AXPress")
++            })
++            .collect();
++        if !rows.is_empty() {
++            break rows;
++        }
++        if Instant::now() >= deadline {
++            return Err("The native address suggestion did not become available; read the target window again.".into());
++        }
++        // Only observation is retried. AXPress happens exactly once after proof.
++        std::thread::sleep(Duration::from_millis(40));
++    };
++    let selected: Vec<_> = rows
++        .iter()
++        .filter(|n| copy_bool_attr(ptr(&n.element), "AXSelected") == Some(true))
++        .collect();
++    let row = if selected.len() == 1 {
++        selected[0].element.clone()
++    } else if selected.is_empty() && binding.default_match {
++        // A fresh text insertion resets Chrome's default match to the first row.
++        // WebUI exposes neither AXSelected nor AXSelectedChildren for that match.
++        rows.first().ok_or("The target address bar has no associated native suggestion; read that window again.")?.element.clone()
++    } else {
++        return Err("The address bar has no uniquely proven selected suggestion.".into());
++    };
++    let popup = copy_element_attr(ptr(&row), "AXWindow")
++        .map(|w| retained(w))
++        .ok_or("The suggestion has no native window.")?;
++    let popup_id =
++        ax_get_window_id(ptr(&popup)).ok_or("The suggestion popup has no window identity.")?;
++    if !crate::windows::all_windows()
++        .iter()
++        .any(|w| w.window_id == popup_id && w.pid == binding.pid)
++    {
++        return Err("The suggestion popup's process ownership changed.".into());
++    }
++    for other in windows(binding.pid) {
++        let id = ax_get_window_id(ptr(&other));
++        if id == Some(binding.window_id) || id == Some(popup_id) {
++            continue;
++        }
++        if walk(&other).iter().any(|n| equal(&n.element, &row)) {
++            return Err(
++                "The address suggestion is also associated with another browser window.".into(),
++            );
++        }
++    }
++    Ok(row)
++}
++unsafe fn perform(binding: &Binding, action: &Action) -> Result<Value, String> {
++    let field = ptr(&binding.field);
++    match action {
++        Action::Focus => {
++            // AXFocused and AXPress activate a sibling in current Chromium.
++            // Selection establishes the agent's text target without making it key.
++            let text = copy_string_attr(field, "AXValue")
++                .ok_or("The address bar's text could not be read.")?;
++            let selected = Range {
++                location: 0,
++                length: text.encode_utf16().count(),
++            };
++            if !select_text(&binding.field, selected) {
++                return Err(
++                    "The address bar's selection did not match the requested UTF-16 range.".into(),
++                );
++            }
++            Ok(
++                json!({"effect":"confirmed", "selection_type":"text", "text":text, "range":{"location":0,"length":selected.length}}),
++            )
++        }
++        Action::Insert(text) => {
++            let before = copy_string_attr(field, "AXValue")
++                .ok_or("The address bar's text could not be read.")?;
++            let selected =
++                range(&binding.field).ok_or("The address bar has no readable selection.")?;
++            let (expected, caret) = inserted(&before, selected, text)
++                .ok_or("The native address selection is outside its text.")?;
++            // Browser chrome is not an NSDocument. An AX write updates Chrome's
++            // edit model; the generic net-zero edit would steal a sibling's key.
++            // AXValue calls OmniboxView::SetUserText(update_popup=true), while
++            // AXSelectedText can update the displayed text without its suggestions.
++            if set_string_attr(field, "AXValue", &expected) != 0 {
++                return Err("The native address bar did not accept the text.".into());
++            }
++            if copy_string_attr(field, "AXValue").as_deref() != Some(expected.as_str()) {
++                return Err("The address bar's value did not match the insertion; no retry or keys were sent.".into());
++            }
++            if !select_text(
++                &binding.field,
++                Range {
++                    location: caret,
++                    length: 0,
++                },
++            ) {
++                return Err(
++                    "The address bar's caret could not be verified after insertion.".into(),
++                );
++            }
++            Ok(
++                json!({"effect":"confirmed", "delivered_count":text.chars().count(), "document_key_edit_sent":false}),
++            )
++        }
++        Action::Confirm => {
++            let row = popup_row(binding)?;
++            crate::input::ax_actions::ensure_ax_action_enabled(row.as_ptr(), "AXPress")
++                .map_err(|error| error.to_string())?;
++            if perform_action(ptr(&row), "AXPress") != 0 {
++                return Err(
++                    "The address suggestion did not accept its accessibility action.".into(),
++                );
++            }
++            Ok(
++                json!({"effect":"unverifiable", "confirmation":"associated_address_suggestion", "evidence":[{"kind":"accessibility_action","detail":"pressed the unique selected suggestion associated with this exact native address bar; observe the target page to verify navigation"}]}),
++            )
++        }
++    }
++}
++
++pub(crate) async fn route(
++    state: Arc<ToolState>,
++    args: &Value,
++    pid: i32,
++    wid: Option<u32>,
++    foreground: bool,
++    targeted: bool,
++    operation: Operation,
++) -> Option<ToolResult> {
++    let action = action(operation);
++    if foreground || targeted || wid.is_none() || action.is_none() {
++        state.address_bar_routes.clear(args);
++        return None;
++    }
++    let wid = wid.unwrap();
++    let action = action.unwrap();
++    // Only a background Cmd+L can start this route. Keep ordinary typing,
++    // explicit element writes, pixel input and unrelated Return keys upstream.
++    let old = state.address_bar_routes.binding(args, pid, wid);
++    state.address_bar_routes.clear(args);
++    if !matches!(action, Action::Focus) && old.is_none() {
++        return None;
++    }
++    let observed = tokio::task::spawn_blocking(move || unsafe {
++        chromium(&crate::apps::bundle_id_for_pid(pid).unwrap_or_default()).then(|| locate(pid, wid))
++    })
++    .await;
++    let mut target = match observed {
++        Ok(None) if old.is_none() => return None,
++        Ok(Some(Some(target))) => target,
++        _ => {
++            return Some(failure(
++                "The Chromium address bar could not be identified in the requested window.",
++            ))
++        }
++    };
++    if let Some(previous) = old {
++        if !equal(&previous.window, &target.window) || !equal(&previous.field, &target.field) {
++            return Some(failure(
++                "The native address control changed before execution.",
++            ));
++        }
++        target.default_match = previous.default_match;
++    }
++    let _lease = match super::gate_background_window_action(
++        pid,
++        wid,
++        Some(target.field.as_ptr()),
++        cua_driver_core::background_input::BackgroundAction::AxSemantic,
++    )
++    .await
++    {
++        Ok(lease) => lease,
++        Err(error) => return Some(error),
++    };
++    // This route runs before the generic keyboard handlers. Apply the same
++    // live AXEnabled check to the exact native field we proved above.
++    let tool = match &action {
++        Action::Focus => "hotkey",
++        Action::Insert(_) => "type_text",
++        Action::Confirm => "press_key",
++    };
++    if let Some(refusal) = super::refuse_if_disabled(pid, wid, &target.field, tool, false).await {
++        return Some(refusal);
++    }
++    let target_copy = target.clone();
++    let action_copy = action.clone();
++    let result = tokio::task::spawn_blocking(move || unsafe {
++        let mut fresh = locate(pid, wid)
++            .ok_or("The browser window changed before the accessibility action.".to_string())?;
++        if !equal(&fresh.window, &target_copy.window) || !equal(&fresh.field, &target_copy.field) {
++            return Err("The native address control changed before execution.".into());
++        }
++        fresh.default_match = target_copy.default_match;
++        perform(&fresh, &action_copy)
++    })
++    .await;
++    match result {
++        Ok(Ok(mut data)) => {
++            if !matches!(action, Action::Confirm) {
++                target.default_match = matches!(action, Action::Insert(_));
++                state.address_bar_routes.set(args, target);
++            }
++            super::cursor_tools::position_keyboard_cursor(&state, args, Some(wid), None).await;
++            data["path"] = json!("ax");
++            data["verified"] = json!(!matches!(action, Action::Confirm));
++            data["route"] = json!("accessibility");
++            data["delivery"] = json!({"mode":"background"});
++            data["pid"] = json!(pid);
++            data["window_id"] = json!(wid);
++            Some(response(action, data))
++        }
++        Ok(Err(error)) => Some(failure(error)),
++        Err(error) => Some(failure(format!(
++            "Address-bar accessibility action failed: {error}"
++        ))),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn selection_uses_utf16_and_preserves_unselected_text() {
++        assert_eq!(
++            inserted(
++                "A😀BC",
++                Range {
++                    location: 1,
++                    length: 2
++                },
++                "你好"
++            ),
++            Some(("A你好BC".into(), 3))
++        );
++        assert_eq!(
++            inserted(
++                "ab",
++                Range {
++                    location: 1,
++                    length: 0
++                },
++                "c"
++            ),
++            Some(("acb".into(), 2))
++        );
++        assert!(inserted(
++            "😀",
++            Range {
++                location: 1,
++                length: 0
++            },
++            "x"
++        )
++        .is_none());
++        assert!(inserted(
++            "a",
++            Range {
++                location: 1,
++                length: usize::MAX
++            },
++            "x"
++        )
++        .is_none());
++    }
++    #[test]
++    fn only_location_shortcuts_have_semantic_focus_intent() {
++        for name in ["cmd", "command", "meta", "super", "win", "CMD"] {
++            assert!(matches!(
++                action(Operation::Hotkey {
++                    key: "L".into(),
++                    modifiers: vec![name.into()]
++                }),
++                Some(Action::Focus)
++            ));
++        }
++        for mods in [
++            vec![],
++            vec!["ctrl".into()],
++            vec!["cmd".into(), "shift".into()],
++        ] {
++            assert!(action(Operation::Hotkey {
++                key: "l".into(),
++                modifiers: mods
++            })
++            .is_none());
++        }
++        assert!(action(Operation::Key {
++            key: "Return".into(),
++            modifiers: vec!["cmd".into()]
++        })
++        .is_none());
++    }
++    #[test]
++    fn address_insert_and_confirmation_are_separate_operations() {
++        assert!(matches!(
++            action(Operation::Text("中文.example".into())),
++            Some(Action::Insert(text)) if text == "中文.example"
++        ));
++        for key in ["Return", "Enter"] {
++            assert!(matches!(
++                action(Operation::Key {
++                    key: key.into(),
++                    modifiers: vec![]
++                }),
++                Some(Action::Confirm)
++            ));
++        }
++        for text in ["a\nb", "a\r", "\t"] {
++            assert!(action(Operation::Text(text.into())).is_none());
++        }
++    }
++    #[test]
++    fn browser_identity_and_tree_boundaries_are_native_and_narrow() {
++        assert!(chromium("com.google.Chrome"));
++        assert!(chromium("com.google.Chrome.forTesting"));
++        assert!(chromium("com.microsoft.edgemac"));
++        assert!(!chromium("com.apple.dt.Xcode"));
++        assert!(!chromium("com.google.chromeevil"));
++        for role in ["AXWebArea", "AXMenu", "AXMenuItem", "AXDialog", "AXSheet"] {
++            assert!(excluded(role));
++        }
++        assert!(!excluded("AXToolbar"));
++    }
++    #[test]
++    fn intention_keys_isolate_transport_and_explicit_lane() {
++        assert_ne!(
++            owner(&json!({"_session_id":"one","session":"shared"})),
++            owner(&json!({"_session_id":"two","session":"shared"}))
++        );
++        assert_ne!(
++            owner(&json!({"_session_id":"one","session":"a"})),
++            owner(&json!({"_session_id":"one","session":"b"}))
++        );
++    }
++    fn stub_binding(pid: i32, window_id: u32) -> Binding {
++        Binding {
++            pid,
++            window_id,
++            window: unsafe { RetainedElement::retain(0) },
++            field: unsafe { RetainedElement::retain(0) },
++            default_match: false,
++        }
++    }
++    #[test]
++    fn input_intention_is_window_and_connection_owned_until_explicit_reset() {
++        let routes = Routes::default();
++        let a = json!({"_session_id":"transport-a","session":"lane"});
++        let b = json!({"_session_id":"transport-b","session":"lane"});
++        routes.set(&a, stub_binding(42, 7));
++        routes.set(&b, stub_binding(42, 8));
++        assert!(routes.binding(&a, 42, 7).is_some());
++        assert!(routes.binding(&a, 42, 8).is_none());
++        assert!(routes.binding(&a, 43, 7).is_none());
++        routes.retire("transport-a");
++        assert!(routes.binding(&a, 42, 7).is_none());
++        assert!(routes.binding(&b, 42, 8).is_some());
++        routes.clear(&b);
++        assert!(routes.binding(&b, 42, 8).is_none());
++    }
++    #[test]
++    fn privileged_popup_urls_cannot_be_spoofed_by_web_content() {
++        for url in [
++            "chrome://omnibox-popup.top-chrome/",
++            "chrome://omnibox-popup/",
++            "edge://omnibox-popup/",
++        ] {
++            assert!(omnibox_ui_url(url));
++        }
++        for url in [
++            "https://omnibox-popup.top-chrome/",
++            "chrome://omnibox-popup.top-chrome.evil/",
++            "chrome://settings/",
++            "file:///omnibox-popup",
++        ] {
++            assert!(!omnibox_ui_url(url));
++        }
++    }
++    struct WireFixture;
++    #[async_trait::async_trait]
++    impl Tool for WireFixture {
++        fn def(&self) -> &ToolDef {
++            static DEF: std::sync::OnceLock<ToolDef> = std::sync::OnceLock::new();
++            DEF.get_or_init(||ToolDef{name:"hotkey".into(),description:"semantic result contract fixture".into(),input_schema:json!({"type":"object","properties":{"pid":{"type":"integer"},"window_id":{"type":"integer"},"keys":{"type":"array","items":{"type":"string"}}}}),read_only:false,destructive:true,idempotent:false,open_world:true})
++        }
++        async fn invoke(&self, _args: Value) -> ToolResult {
++            response(Action::Focus, json!({"effect":"confirmed"}))
++        }
++    }
++    #[tokio::test]
++    async fn semantic_success_survives_the_real_action_outcome_boundary() {
++        let mut registry = cua_driver_core::tool::ToolRegistry::new();
++        registry.register(Box::new(WireFixture));
++        let result = registry
++            .invoke(
++                "hotkey",
++                json!({"target":{"kind":"window","pid":42,"window_id":7},"keys":["cmd","l"]}),
++            )
++            .await;
++        assert_ne!(result.is_error, Some(true), "{:?}", result.content);
++        let data = result.structured_content.unwrap();
++        assert_eq!(data["route"], "accessibility");
++        assert_eq!(data["effect"], "confirmed");
++        assert!(execution_record(&Action::Confirm).public_result().is_ok());
++    }
++    struct DelegationFixture;
++    #[async_trait::async_trait]
++    impl Tool for DelegationFixture {
++        fn def(&self) -> &ToolDef {
++            static INNER: WireFixture = WireFixture;
++            INNER.def()
++        }
++        fn has_independent_input_lane(&self, _args: &Value) -> bool {
++            true
++        }
++        async fn protected_resource_ownership(
++            &self,
++            _adapter: &str,
++            _args: &Value,
++        ) -> cua_driver_core::tool::ProtectedResourceOwnership {
++            cua_driver_core::tool::ProtectedResourceOwnership::DriverOwned
++        }
++        async fn protected_resource_scope(
++            &self,
++            _adapter: &str,
++            args: &Value,
++        ) -> Result<Option<Value>, ProtectedResourceScopeError> {
++            Ok(Some(json!({"pid":args["pid"],"native_identity":"fixture"})))
++        }
++        async fn validate_protected_resource_scope(
++            &self,
++            _adapter: &str,
++            _args: &Value,
++            _scope: &Value,
++        ) -> Result<(), ProtectedResourceScopeError> {
++            Err("inner-validation-marker".into())
++        }
++        async fn invoke(&self, _args: Value) -> ToolResult {
++            ToolResult::text("delegated")
++        }
++    }
++    #[tokio::test]
++    async fn reset_preserves_implementation_attested_input_and_resource_contracts() {
++        let args = json!({"pid":42});
++        let wrapped = Reset::new(DelegationFixture, Arc::new(Routes::default()));
++        assert!(wrapped.has_independent_input_lane(&args));
++        assert_eq!(
++            wrapped
++                .protected_resource_ownership("process_control", &args)
++                .await,
++            cua_driver_core::tool::ProtectedResourceOwnership::DriverOwned
++        );
++        assert_eq!(
++            wrapped
++                .protected_resource_scope("process_control", &args)
++                .await
++                .unwrap(),
++            Some(json!({"pid":42,"native_identity":"fixture"}))
++        );
++        assert_eq!(
++            wrapped
++                .validate_protected_resource_scope("process_control", &args, &json!({}))
++                .await,
++            Err("inner-validation-marker".into())
++        );
++        // The real kill tool must still reject an invalid process identity at
++        // the attestation boundary, before any termination can be dispatched.
++        let kill = Reset::new(
++            super::super::kill_app::KillAppTool,
++            Arc::new(Routes::default()),
++        );
++        assert_eq!(
++            kill.protected_resource_scope("process_control", &json!({"pid":-1}))
++                .await,
++            Err("kill_app requires a positive integer pid".into())
++        );
++    }
++}
+diff --git a/libs/cua-driver/rust/crates/platform-macos/src/tools/click.rs b/libs/cua-driver/rust/crates/platform-macos/src/tools/click.rs
+index 86cb110122098c8a17c646606d97ee20ed43f501..3686cdb760a50fe8880cd888511e691372bf379a 100644
+--- a/libs/cua-driver/rust/crates/platform-macos/src/tools/click.rs
++++ b/libs/cua-driver/rust/crates/platform-macos/src/tools/click.rs
+@@ -1785,78 +1785,97 @@ impl ClickTool {
+             }) {
+                 let focus_only = action == "focus";
+                 let watch_page = watches_page_after_press();
+-                let ax_result = tokio::task::spawn_blocking(move || unsafe {
+-                    let Some(element) = element_at_screen_position(pid, screen_x, screen_y) else {
+-                        return Ok::<HitTestPress, anyhow::Error>(HitTestPress::Missed);
+-                    };
+-                    // The pid-scoped hit-test can resolve an element from a
+-                    // same-process sibling overlapping the requested point.
+-                    // Require proven ancestry in the requested window before
+-                    // acting; otherwise fall through to the routed pixel path
+-                    // (already gated for this exact window).
+-                    if !crate::ax::exact_target::element_window_id(element)
+-                        .is_some_and(|window| window.is(hit_test_wid))
+-                    {
+-                        CFRelease(element as _);
+-                        return Ok(HitTestPress::Missed);
+-                    }
+-                    // An item of an open web popup takes an AXPress: the
+-                    // routed click would close the popup first (#7696).
+-                    let web_path = (!focus_only)
+-                        .then(|| crate::ax::web_popup::WebPath::read(element))
+-                        .flatten();
+-                    if let Some((item, role)) = web_path.as_ref().and_then(|path| path.popup_item())
+-                    {
+-                        CFRelease(element as _);
+-                        let item = item.as_ptr() as AXUIElementRef;
+-                        let page = watch_page
+-                            .then(|| crate::ax::web_effect::PageProbe::before_press(pid, item))
+-                            .flatten();
+-                        let press = core_foundation::string::CFString::new("AXPress");
+-                        let pressed_at = std::time::Instant::now();
+-                        if AXUIElementPerformAction(item, press.as_concrete_TypeRef())
+-                            != kAXErrorSuccess
+-                        {
+-                            return Ok(HitTestPress::Missed);
+-                        }
+-                        let unchanged = page.is_some_and(|page| {
+-                            page.settle(pressed_at) == crate::ax::web_effect::PageChange::Unchanged
+-                        });
+-                        return Ok(HitTestPress::WebPopupItem {
+-                            role: role.to_owned(),
+-                            unchanged,
+-                        });
+-                    }
+-                    if !hit_test_acts_on(
+-                        focus_only,
+-                        || {
+-                            web_path.is_some()
+-                                || copy_string_attr(element, "AXRole").as_deref()
+-                                    == Some("AXWebArea")
+-                                || ancestor_roles(element)
+-                                    .iter()
+-                                    .any(|role| role == "AXWebArea")
+-                        },
+-                        || crate::ax::bindings::copy_action_names(element),
+-                    ) {
+-                        CFRelease(element as _);
+-                        return Ok(HitTestPress::Missed);
+-                    }
+-                    let delivered = if focus_only {
+-                        crate::input::ax_actions::focus_element(element as usize).is_ok()
+-                    } else {
+-                        let press = core_foundation::string::CFString::new("AXPress");
+-                        AXUIElementPerformAction(element, press.as_concrete_TypeRef())
+-                            == kAXErrorSuccess
+-                    };
+-                    CFRelease(element as _);
+-                    Ok(if delivered {
+-                        HitTestPress::Acted
+-                    } else {
+-                        HitTestPress::Missed
+-                    })
+-                })
++                // The same suppression and side-effect watch as the element path: an AXPress can
++                // activate its app (Chromium's New Tab button does), and nothing else gives the
++                // person's frontmost app back afterwards.
++                let prior_front = apps::frontmost_pid();
++                let snapshot = WindowChangeDetector::snapshot(prior_front);
++                let ax_result = focus_guard::with_focus_suppressed(
++                    Some(pid),
++                    prior_front,
++                    "click.PXHitTest",
++                    || async move {
++                        tokio::task::spawn_blocking(move || unsafe {
++                            let Some(element) = element_at_screen_position(pid, screen_x, screen_y)
++                            else {
++                                return Ok::<HitTestPress, anyhow::Error>(HitTestPress::Missed);
++                            };
++                            // The pid-scoped hit-test can resolve an element from a
++                            // same-process sibling overlapping the requested point.
++                            // Require proven ancestry in the requested window before
++                            // acting; otherwise fall through to the routed pixel path
++                            // (already gated for this exact window).
++                            if !crate::ax::exact_target::element_window_id(element)
++                                .is_some_and(|window| window.is(hit_test_wid))
++                            {
++                                CFRelease(element as _);
++                                return Ok(HitTestPress::Missed);
++                            }
++                            // An item of an open web popup takes an AXPress: the
++                            // routed click would close the popup first (#7696).
++                            let web_path = (!focus_only)
++                                .then(|| crate::ax::web_popup::WebPath::read(element))
++                                .flatten();
++                            if let Some((item, role)) =
++                                web_path.as_ref().and_then(|path| path.popup_item())
++                            {
++                                CFRelease(element as _);
++                                let item = item.as_ptr() as AXUIElementRef;
++                                let page = watch_page
++                                    .then(|| {
++                                        crate::ax::web_effect::PageProbe::before_press(pid, item)
++                                    })
++                                    .flatten();
++                                let press = core_foundation::string::CFString::new("AXPress");
++                                let pressed_at = std::time::Instant::now();
++                                if AXUIElementPerformAction(item, press.as_concrete_TypeRef())
++                                    != kAXErrorSuccess
++                                {
++                                    return Ok(HitTestPress::Missed);
++                                }
++                                let unchanged = page.is_some_and(|page| {
++                                    page.settle(pressed_at)
++                                        == crate::ax::web_effect::PageChange::Unchanged
++                                });
++                                return Ok(HitTestPress::WebPopupItem {
++                                    role: role.to_owned(),
++                                    unchanged,
++                                });
++                            }
++                            if !hit_test_acts_on(
++                                focus_only,
++                                || {
++                                    web_path.is_some()
++                                        || copy_string_attr(element, "AXRole").as_deref()
++                                            == Some("AXWebArea")
++                                        || ancestor_roles(element)
++                                            .iter()
++                                            .any(|role| role == "AXWebArea")
++                                },
++                                || crate::ax::bindings::copy_action_names(element),
++                            ) {
++                                CFRelease(element as _);
++                                return Ok(HitTestPress::Missed);
++                            }
++                            let delivered = if focus_only {
++                                crate::input::ax_actions::focus_element(element as usize).is_ok()
++                            } else {
++                                let press = core_foundation::string::CFString::new("AXPress");
++                                AXUIElementPerformAction(element, press.as_concrete_TypeRef())
++                                    == kAXErrorSuccess
++                            };
++                            CFRelease(element as _);
++                            Ok(if delivered {
++                                HitTestPress::Acted
++                            } else {
++                                HitTestPress::Missed
++                            })
++                        })
++                        .await
++                    },
++                )
+                 .await;
++                let changes = super::finish_window_observation(snapshot).await;
+                 match ax_result {
+                     Ok(Ok(HitTestPress::Acted)) => {
+                         crate::cursor::overlay::send_command(
+@@ -1870,12 +1889,7 @@ impl ClickTool {
+                         return ToolResult::text(format!(
+                             "✅ PX hit-test {label} the background element via AX."
+                         ))
+-                        .with_structured(ax_click_structured(
+-                            "ax",
+-                            false,
+-                            None,
+-                            &crate::window_change_detector::Changes::no_change(),
+-                        ));
++                        .with_structured(ax_click_structured("ax", false, None, &changes));
+                     }
+                     Ok(Ok(HitTestPress::WebPopupItem { role, unchanged })) => {
+                         crate::cursor::overlay::send_command(
+@@ -1895,10 +1909,7 @@ impl ClickTool {
+                             text.push_str(BACKGROUND_WEB_NOOP_NOTE);
+                         }
+                         return ToolResult::text(text).with_structured(ax_click_structured(
+-                            "ax",
+-                            false,
+-                            suspicion,
+-                            &crate::window_change_detector::Changes::no_change(),
++                            "ax", false, suspicion, &changes,
+                         ));
+                     }
+                     Ok(Ok(HitTestPress::Missed)) if focus_only => {
+diff --git a/libs/cua-driver/rust/crates/platform-macos/src/tools/hotkey.rs b/libs/cua-driver/rust/crates/platform-macos/src/tools/hotkey.rs
+index 3fa79c8e0a5483b7092ce9a1e125d567d09cad11..eb4255ceed9a3ee7d196b7427a78af1aa4ef313f 100644
+--- a/libs/cua-driver/rust/crates/platform-macos/src/tools/hotkey.rs
++++ b/libs/cua-driver/rust/crates/platform-macos/src/tools/hotkey.rs
+@@ -35,7 +35,7 @@ fn def() -> &'static ToolDef {
+     DEF.get_or_init(|| ToolDef {
+         name: "hotkey".into(),
+         description:
+-            "Press a key combination — e.g. `[\"cmd\", \"c\"]` for Copy, \
++            "On macOS, background Cmd+L in a recognized Chromium native window selects the address bar as this session's text target through accessibility. Text and Return then use its associated native suggestion without switching a sibling window key. Press a key combination — e.g. `[\"cmd\", \"c\"]` for Copy, \
+              `[\"cmd\", \"shift\", \"4\"]` for screenshot selection. Follows the same \
+              `delivery_mode` ladder as click/type_text — it does NOT raise the \
+              window by default:\n\
+@@ -304,6 +304,23 @@ impl Tool for HotkeyTool {
+             return error;
+         }
+ 
++        if let Some(result) = super::browser_address_bar::route(
++            self.state.clone(),
++            &args,
++            pid,
++            window_id,
++            fg,
++            element_ptr.is_some() || px.is_some() || py.is_some(),
++            super::browser_address_bar::Operation::Hotkey {
++                key: key.clone(),
++                modifiers: modifiers.clone(),
++            },
++        )
++        .await
++        {
++            return result;
++        }
++
+         // ── Menu key equivalents in a background app ──
+         // Background key events reach a window's views but never its app's
+         // menu key equivalents, so a background cmd+s to TextEdit saved
+diff --git a/libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs b/libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs
+index f06ea88eee03fef49020243fbb71dfa48fa93a58..986e433bb50ee4fe3f468c3b0593af193ec68d63 100644
+--- a/libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs
++++ b/libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs
+@@ -5,6 +5,7 @@
+ 
+ mod agent_display;
+ mod bring_to_front;
++pub(crate) mod browser_address_bar;
+ mod calc_cell;
+ mod capture_binding;
+ mod click;
+@@ -1038,9 +1039,23 @@ pub(crate) async fn focus_by_pixel(
+         // whenever the click was a silent no-op — advancing on transport
+         // success alone, which is exactly what the ladder forbids. Confirm the
+         // focus actually moved before claiming this rung worked.
+-        if await_pixel_focus(pid, window_id, x, y).await || !foreground {
++        if await_pixel_focus(pid, window_id, x, y).await {
+             return Ok(true);
+         }
++        // In the background there is no further rung: keys sent now would go to whatever
++        // element still holds the focus, which is not the requested point.
++        if !foreground {
++            let message = format!(
++                "the element at ({x:.0},{y:.0}) did not take keyboard focus; no key was dispatched. \
++                 Read the window, then click a field by element_token before sending keys."
++            );
++            return Err(cua_driver_core::protocol::ToolResult::error(message.clone()).with_structured(
++                serde_json::json!({
++                    "code": "target_focus_unconfirmed", "effect": "refused", "dispatched": false,
++                    "message": message,
++                }),
++            ));
++        }
+     } else if !foreground {
+         return Err(cua_driver_core::protocol::ToolResult::error(format!(
+             "focus pixel-click at ({x:.0},{y:.0}) failed."
+@@ -1391,6 +1406,7 @@ impl Default for SessionConfigRegistry {
+ /// Shared state passed to all tools.
+ pub struct ToolState {
+     pub snapshots: Arc<Snapshots>,
++    pub(crate) address_bar_routes: Arc<browser_address_bar::Routes>,
+     pub cursor_registry: Arc<CursorRegistry>,
+     pub(crate) capture_bindings: Arc<capture_binding::MacCaptureBindings>,
+     /// The runtime registry's fast-path guard store.
+@@ -1447,6 +1463,7 @@ impl ToolState {
+     ) -> Self {
+         Self {
+             snapshots: Arc::new(Snapshots::new()),
++            address_bar_routes: Arc::new(browser_address_bar::Routes::default()),
+             cursor_registry: Arc::new(CursorRegistry::new()),
+             capture_bindings: Arc::new(capture_binding::MacCaptureBindings::new(capture_service)),
+             guard_store,
+@@ -1626,12 +1643,14 @@ pub fn register_all(
+     // recording ownership is handled separately on the core RecordingSession.
+     {
+         let session_config = state.session_config.clone();
++        let address_bar_routes = state.address_bar_routes.clone();
+         let snapshots = state.snapshots.clone();
+         let cursor_registry = state.cursor_registry.clone();
+         let capture_bindings = state.capture_bindings.clone();
+         let registration =
+             cua_driver_core::session::register_scoped_session_end_hook(move |session_id| {
+                 session_config.clear(session_id);
++                address_bar_routes.retire(session_id);
+                 snapshots.retire_session_screenshots(session_id);
+                 capture_bindings.retire_session(session_id);
+                 // Per-session agent cursor: the session_id is the cursor key when
+@@ -1664,30 +1683,57 @@ pub fn register_all(
+             ),
+         )),
+     ));
+-    registry.register(Box::new(launch_app::LaunchAppTool));
+-    registry.register(Box::new(kill_app::KillAppTool));
++    registry.register(Box::new(browser_address_bar::Reset::new(
++        launch_app::LaunchAppTool,
++        state.address_bar_routes.clone(),
++    )));
++    registry.register(Box::new(browser_address_bar::Reset::new(
++        kill_app::KillAppTool,
++        state.address_bar_routes.clone(),
++    )));
+     registry.register(Box::new(agent_display::AgentDisplayTool));
+     let pid_window_candidates: WindowTargetCandidates = Arc::new(pid_window_target_candidates);
+     registry.register(pid_window_guarded(
+-        bring_to_front::BringToFrontTool,
++        browser_address_bar::Reset::new(
++            bring_to_front::BringToFrontTool,
++            state.address_bar_routes.clone(),
++        ),
+         &pid_window_candidates,
+     ));
+-    registry.register(Box::new(set_window_frame::SetWindowFrameTool));
+-    registry.register(Box::new(invoke_menu::InvokeMenuTool));
++    registry.register(Box::new(browser_address_bar::Reset::new(
++        set_window_frame::SetWindowFrameTool,
++        state.address_bar_routes.clone(),
++    )));
++    registry.register(Box::new(browser_address_bar::Reset::new(
++        invoke_menu::InvokeMenuTool,
++        state.address_bar_routes.clone(),
++    )));
+     registry.register(pid_window_guarded(
+-        click::ClickTool::new(state.clone()),
++        browser_address_bar::Reset::new(
++            click::ClickTool::new(state.clone()),
++            state.address_bar_routes.clone(),
++        ),
+         &pid_window_candidates,
+     ));
+     registry.register(pid_window_guarded(
+-        double_click::DoubleClickTool::new(state.clone()),
++        browser_address_bar::Reset::new(
++            double_click::DoubleClickTool::new(state.clone()),
++            state.address_bar_routes.clone(),
++        ),
+         &pid_window_candidates,
+     ));
+     registry.register(pid_window_guarded(
+-        right_click::RightClickTool::new(state.clone()),
++        browser_address_bar::Reset::new(
++            right_click::RightClickTool::new(state.clone()),
++            state.address_bar_routes.clone(),
++        ),
+         &pid_window_candidates,
+     ));
+     registry.register(pid_window_guarded(
+-        drag::DragTool::new(state.clone()),
++        browser_address_bar::Reset::new(
++            drag::DragTool::new(state.clone()),
++            state.address_bar_routes.clone(),
++        ),
+         &pid_window_candidates,
+     ));
+     registry.register(pid_keyboard_guarded(
+@@ -1703,7 +1749,10 @@ pub fn register_all(
+         &pid_window_candidates,
+     ));
+     registry.register(pid_window_guarded(
+-        set_value::SetValueTool::new(state.clone()),
++        browser_address_bar::Reset::new(
++            set_value::SetValueTool::new(state.clone()),
++            state.address_bar_routes.clone(),
++        ),
+         &pid_window_candidates,
+     ));
+     registry.register(pid_window_guarded(
+diff --git a/libs/cua-driver/rust/crates/platform-macos/src/tools/press_key.rs b/libs/cua-driver/rust/crates/platform-macos/src/tools/press_key.rs
+index 495aaf2d9c4d0f5734fce0f59396604b87b10532..9d61847664694fb0d6c2f8cc36027affe719089d 100644
+--- a/libs/cua-driver/rust/crates/platform-macos/src/tools/press_key.rs
++++ b/libs/cua-driver/rust/crates/platform-macos/src/tools/press_key.rs
+@@ -310,7 +310,7 @@ fn delivery_failed(error: anyhow::Error) -> ToolResult {
+ fn def() -> &'static ToolDef {
+     DEF.get_or_init(|| ToolDef {
+         name: "press_key".into(),
+-        description: "Press and release one key. `delivery_mode` as in click/type_text.\n\
++        description: "An unmodified background Return after editing the native Chromium address bar with Cmd+L confirms the associated suggestion through accessibility. Observe the page to verify navigation. Press and release one key. `delivery_mode` as in click/type_text.\n\
+             - `background` (default): posts to the pid without raising the window; with `element_token` it focuses that element first. A menu key equivalent (cmd+a, cmd+s) in a native background app runs that menu item or is refused, as in `hotkey`.\n\
+             - `foreground`: fronts the exact window (needs `window_id`), sends a real HID key transition (Chromium content, inline editors, menu equivalents), then restores the prior app.\n\
+             \n\
+@@ -469,6 +469,23 @@ impl Tool for PressKeyTool {
+ 
+         let locked_input = args.get("locked_input").and_then(Value::as_bool) == Some(true);
+ 
++        if let Some(result) = super::browser_address_bar::route(
++            self.state.clone(),
++            &args,
++            pid,
++            window_id,
++            fg,
++            pre_focus_ptr.is_some() || px.is_some() || py.is_some(),
++            super::browser_address_bar::Operation::Key {
++                key: key.clone(),
++                modifiers: modifiers.clone(),
++            },
++        )
++        .await
++        {
++            return result;
++        }
++
+         // ── Menu key equivalents in a background app (#7892) ──
+         // Background key events never reach a native app's menu key
+         // equivalents (cmd+a Select All in TextEdit). As in `hotkey`, such a
+diff --git a/libs/cua-driver/rust/crates/platform-macos/src/tools/type_text.rs b/libs/cua-driver/rust/crates/platform-macos/src/tools/type_text.rs
+index d988402ac8061a9444479e37eb49697a498258f6..19bdd79686becea08d40358e65dd0591acb24de0 100644
+--- a/libs/cua-driver/rust/crates/platform-macos/src/tools/type_text.rs
++++ b/libs/cua-driver/rust/crates/platform-macos/src/tools/type_text.rs
+@@ -65,7 +65,7 @@ static DEF: std::sync::OnceLock<ToolDef> = std::sync::OnceLock::new();
+ fn def() -> &'static ToolDef {
+     DEF.get_or_init(|| ToolDef {
+         name: "type_text".into(),
+-        description: "Insert text via `AXSetAttribute(kAXSelectedText)` into the element given by `element_token`, or the pid's focused element. Does not press keys: use `press_key` / `hotkey` for Return, Escape, arrows. If AX insertion is unsupported (Chromium/Electron) or unsafe (LibreOffice), it falls back to CGEvent typing when the route fits the transport budget; longer routes are refused with a safe chunk size.\n\
++        description: "After background Cmd+L in a Chromium window, text in the same session and window edits the native address bar through accessibility. Insert text via `AXSetAttribute(kAXSelectedText)` into the element given by `element_token`, or the pid's focused element. Does not press keys: use `press_key` / `hotkey` for Return, Escape, arrows. If AX insertion is unsupported (Chromium/Electron) or unsafe (LibreOffice), it falls back to CGEvent typing when the route fits the transport budget; longer routes are refused with a safe chunk size.\n\
+             \n\
+             Web content (browser tabs, Slack, VS Code): AXValue is not proof the DOM saw the text, so the result is `effect:\"unverifiable\"` and Electron web content refuses background delivery. For a browser tab the text is sent but never confirmed: check the screenshot, or use `browser_type` (after `get_browser_state`), `set_value` on the field, or `press_key`. For an embedded web view pass `x, y` (no element_token) to pixel-click the field then type in one call; a pixel click will not reliably open a closed control, so AX-press it open first. Confirm from the screenshot, and use `delivery_mode:\"foreground\"` only if background still drops the text.\n\
+             When key events are needed, an `element_token` target whose keyboard focus cannot be confirmed is refused with `target_focus_unconfirmed`, effect \"refused\", and no key sent.".into(),
+@@ -238,6 +238,20 @@ impl Tool for TypeTextTool {
+             );
+         }
+ 
++        if let Some(result) = super::browser_address_bar::route(
++            self.state.clone(),
++            &args,
++            pid,
++            window_id,
++            delivery_mode.is_foreground(),
++            element_guard.is_some() || px.is_some() || py.is_some(),
++            super::browser_address_bar::Operation::Text(text.clone()),
++        )
++        .await
++        {
++            return result;
++        }
++
+         let element_guard = element_guard.zip(element_index);
+ 
+         // ── Exact-target background gate (macOS background input v1) ──
