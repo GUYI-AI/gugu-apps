@@ -217,7 +217,9 @@
       "commit": "4a47c3ffb6c91adaff154652bdb4a2b7cd5a651e",
       "sha256": "5577e5cec3f93bc300e4d55c815d2a3c97f39cdf7b1fd704541a087c981fa531",
       "bytes": 1619014,
-      "yanked": null
+      "yanked": {
+        "reason": "macOS 上内置的 Cua Driver 0.73.7 每次按名字找应用（launch_app）都会把那个应用拉到前台约 1.5 秒，打断你正在用的窗口。新安装请使用 0.6.2 或更新的版本。已安装的副本不会被停用。"
+      }
     },
     {
       "version": "0.6.1",
@@ -226,7 +228,9 @@
       "commit": "b8d070eb4bf1dc84b72305118adcfb61ad5d466f",
       "sha256": "80f322c1517022bb5b19ca514e108c4d14b072d687b21a5f53958d39f549071e",
       "bytes": 1619176,
-      "yanked": null
+      "yanked": {
+        "reason": "macOS 上内置的 Cua Driver 0.73.7 每次按名字找应用（launch_app）都会把那个应用拉到前台约 1.5 秒，打断你正在用的窗口。新安装请使用 0.6.2 或更新的版本。已安装的副本不会被停用。"
+      }
     },
     {
       "version": "0.6.2",
