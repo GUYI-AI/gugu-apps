@@ -3,7 +3,7 @@
   "name": "Computer Use",
   "defaultLocale": "en",
   "subtitle": "Agents on web pages and apps",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "icon": "icon.png",
   "apiVersion": 58,
   "platforms": [

@@ -1,1 +1,1 @@
-On macOS, an agent's clicks in a background Chrome window no longer leave Chrome in front of your work, and keys aimed at a spot that cannot take them are not sent.
+On macOS, an app whose window you closed comes back in the background when an agent opens it, and when Chrome jumps in front as an agent starts it, your window is back in about half a second.
