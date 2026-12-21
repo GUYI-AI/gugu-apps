@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.4
+
+- On macOS, an agent clicking a button in a background Chrome window (for example the new-tab button) no longer leaves Chrome in front of what you are using. Chrome may still flash in front for about 0.2 seconds.
+- On macOS, when an agent types or presses keys at a point in a background window and the spot there does not take the keyboard, nothing is sent and the agent is told to pick the field first, instead of being told to retry in the foreground.
+- macOS 上，智能体在后台 Chrome 窗口里点按钮（比如新建标签页）后，Chrome 不会再一直挡在你正在用的窗口前面；可能还会闪到前面约 0.2 秒。
+- macOS 上，智能体按坐标在后台窗口里打字或按键时，如果那个位置接不住键盘，就什么都不发，并让智能体先选中输入框，而不是让它改到前台重试。
+
 ## 0.6.3
 
 - On Windows and Linux, an agent's next step after more than five idle minutes now works the first time instead of failing until ten minutes pass with no calls.

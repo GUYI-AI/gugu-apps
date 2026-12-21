@@ -1,1 +1,1 @@
-On Windows and Linux, an agent's next step after more than five idle minutes now works the first time instead of failing until ten minutes pass with no calls.
+On macOS, an agent's clicks in a background Chrome window no longer leave Chrome in front of your work, and keys aimed at a spot that cannot take them are not sent.
