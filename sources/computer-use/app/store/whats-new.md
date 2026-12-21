@@ -1,1 +1,1 @@
-On macOS, an app whose window you closed comes back in the background when an agent opens it, and when Chrome jumps in front as an agent starts it, your window is back in about half a second.
+On macOS, an app whose window you closed now comes back in the background when an agent opens it; before, it did not come back. When an agent starts Chrome and it jumps in front, your window is back in about half a second instead of about two seconds.
