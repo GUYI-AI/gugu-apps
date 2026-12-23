@@ -1,3 +1,3 @@
-表格或演示稿有新版本时，会提示正在读取新版本，旧版本保持可见。读取失败会提示并可重试。
+表格页现在会画出按数值和文字设的条件格式，例如把负数标红。要算公式的规则、色阶、数据条和图标集仍不显示。
 
-When a workbook or deck changes, Office shows that the new version is loading and keeps the current view visible. If the read fails, you can retry.
+The sheet view now shows conditional formats set on values and text, such as negative numbers in red. Rules that need a formula, colour scales, data bars and icon sets are still not shown.
