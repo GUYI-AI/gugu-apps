@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.6
+
+- On macOS, an agent can now open a right-click menu or a pop-up button menu in a background app when another app's window is above it but nowhere near it. Before, any such window stopped it. A window that overlaps it or sits within about 50 points still does.
+- macOS 上，别的应用窗口虽然盖在上层、但离得远时，智能体现在能在后台应用里打开右键菜单和弹出按钮菜单。以前只要上层有别的应用窗口就打不开。重叠或相距约 50 点以内时仍然打不开。
+
 ## 0.6.5
 
 - On macOS, when an agent opens an app that is still running but whose window you closed (for example Chrome or Calendar), the window now comes back in the background. Before, it did not come back.

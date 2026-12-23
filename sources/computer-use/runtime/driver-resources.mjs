@@ -15,10 +15,10 @@ const active = new Map();
 
 // Both macOS architectures share one signed, checksum-pinned universal archive.
 const MAC_RELEASE = {
-  platform: 'darwin', version: '0.76.2', revision: '0.76.2-gugu.3',
+  platform: 'darwin', version: '0.76.2', revision: '0.76.2-gugu.4',
   format: 'tar.gz', member: 'cua-driver',
-  sha256: 'b578a08731223e61bcd1e90b9de19c2838a4f7e55eec2d16f183e951061f1dee',
-  url: 'https://github.com/GUYI-AI/cua/releases/download/gugu/0.76.2-gugu.3/cua-driver-rs-0.76.2-gugu.3-darwin-universal-binary.tar.gz',
+  sha256: 'd39e3265cb4ecd1d5b09a11fdf4794f2724171665aaa51860a97c835952bc5d2',
+  url: 'https://github.com/GUYI-AI/cua/releases/download/gugu/0.76.2-gugu.4/cua-driver-rs-0.76.2-gugu.4-darwin-universal-binary.tar.gz',
 };
 export const DRIVER_RELEASES = Object.freeze({
   'darwin-arm64': { ...MAC_RELEASE, arch: 'arm64' },

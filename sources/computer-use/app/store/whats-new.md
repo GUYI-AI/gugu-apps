@@ -1,1 +1,1 @@
-On macOS, an app whose window you closed now comes back in the background when an agent opens it; before, it did not come back. When an agent starts Chrome and it jumps in front, your window is back in about half a second instead of about two seconds.
+On macOS, agents can now open right-click and pop-up menus in a background app unless another app's window overlaps it or is right next to it.
