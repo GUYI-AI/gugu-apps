@@ -1,0 +1,28 @@
+{
+  "upstreamRepository": "https://github.com/trycua/cua.git",
+  "upstreamCommit": "a34f11c7368c5413f4c5277b77ed2cf59a5f646c",
+  "upstreamTag": "cua-driver-rs-v0.76.2",
+  "maintainedRepository": "https://github.com/GUYI-AI/cua.git",
+  "maintenanceCommit": "b9c516eda70519224170c44c7bd01018e56c7b6f",
+  "revision": "0.76.2-gugu.4",
+  "patch": "patches/0.76.2-gugu.4.patch",
+  "patchSha256": "3a20888b4f404643c1708403750a9a37a18c326af7242c89c1a4b4a75694372a",
+  "rustcRelease": "1.97.1",
+  "rustcCommitPrefix": "8bab26f4f",
+  "rustcCommitDate": "2026-07-14",
+  "rustToolchain": "1.97.1",
+  "sourceHashes": {
+    "libs/cua-driver/rust/crates/platform-macos/src/apps/mod.rs": "927ee566269bb5e5d07baa6b98d909e757782d265a1351a90974fb9e42960e33",
+    "libs/cua-driver/rust/crates/platform-macos/src/apps/nsworkspace.rs": "8f8b6df62f11cf39cc69959d7858a81fd9bf8eb48238937e67e5f53b57581326",
+    "libs/cua-driver/rust/crates/platform-macos/src/focus_steal.rs": "6c19a47d57490ca89ba2ad67ee3f39b5ba467adc1cce094850f30ed7e6812196",
+    "libs/cua-driver/rust/crates/platform-macos/src/key_focus_guard.rs": "cb4a72761b9c3e919a9508dd536468db5342dcd40e32c14744f35ff9a851d2c6",
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/browser_address_bar.rs": "cc8784c1369c1d527dbf3103f636eef68d5903faff1a0cc4ace5d082a8c960a6",
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/click.rs": "93ed347a82472ba4c13e5c813ecd4709c287db6d3a5488ea3494aae7b415540c",
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/hotkey.rs": "8608b2f1a0169f2ffd059b1d5fc7b504a37f8a5ab2eb331f0c93f650ca5161eb",
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs": "95842ecd3842b5472b38b09c7d3d404ac4181c46df87ae44b686baa7f87f30bf",
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/press_key.rs": "db133a2cb24663ad193a7c8ecd2ddae7691b9fa624fe5c1ed15cbc06b30d94eb",
+    "libs/cua-driver/rust/crates/platform-macos/src/tools/type_text.rs": "6c4ec834a1f120c082627d250abf171bb30c65dee4cb954b71013e0b5bc21166"
+  },
+  "acceptedUniversalBinarySha256": "0fdc98c1f8f72dc1ba33313831e845d3044aa03a9fb15a1635319b6214c2e756",
+  "acceptedArchiveSha256": "d39e3265cb4ecd1d5b09a11fdf4794f2724171665aaa51860a97c835952bc5d2"
+}
