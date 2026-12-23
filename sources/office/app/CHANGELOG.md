@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.9
+
+**The sheet shows conditional formats on values and text.** A rule that compares a cell with numbers or words written in
+it (greater, less, equal, between and their opposites), or looks for text in it (contains, does not contain, begins,
+ends), now draws its font colour, bold, italic, underline, strike and fill. Rules that need a formula worked out, colour
+scales, data bars and icon sets are still not drawn.
+
+**表格页画出按数值和文字设的条件格式。** 和规则里写的数字或文字比较（大于、小于、等于、介于及其反面）、按文字匹配
+（包含、不包含、开头是、结尾是）的规则，现在画出字色、加粗、斜体、下划线、删除线和底色。要算公式的规则、色阶、数据条
+和图标集仍不画。
+
 ## 0.6.7
 
 **An open document says when its update is being read.** The previous view stays visible while the new file opens. If

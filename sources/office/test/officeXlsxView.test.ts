@@ -610,3 +610,28 @@ describe('咕咕办公 · .xlsx 打不开的', () => {
     await expect(view.mountXlsx(document.createElement('div'), new Uint8Array(out), { t, onPicks: () => {} })).rejects.toThrow(/xl\/worksheets\/sheet1\.xml unpacks to more than the 1000 bytes its zip says/)
   })
 })
+
+// Conditional formats (fixtures/xlsx-conditional.xlsx, made with openpyxl): values and text are drawn; a formula rule is
+// not; an empty cell matches nothing.
+describe('conditional formats', () => {
+  const rules = new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/xlsx-conditional.xlsx')))
+
+  test('a matching cell takes the rule\'s colour, weight and fill; others keep their own', async () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const mounted = (await view.mountXlsx(host, rules, { t, onPicks: () => {} }))!
+    const cell = (text: string) => [...host.querySelectorAll<HTMLElement>('.xlsx-main .xc')].find((el) => el.textContent === text)!.style
+    expect(cell('-10.40%').color).toBe('rgb(255, 0, 0)')
+    expect(cell('-10.40%').fontWeight).toBe('600')
+    expect(cell('6.90%').color).toBe('rgb(0, 0, 0)')
+    expect(cell('50').background).toContain('rgb(255, 199, 206)')
+    expect(cell('5').background).not.toContain('rgb(255, 199, 206)')
+    expect(cell('100').background).not.toContain('rgb(255, 199, 206)')
+    expect(cell('Late delivery').color).toBe('rgb(156, 0, 6)')
+    expect(cell('on track').color).toBe('rgb(0, 0, 0)')
+    expect(cell('-2').color).toBe('rgb(0, 0, 0)')
+    expect([...host.querySelectorAll<HTMLElement>('.xlsx-main .xc')].filter((el) => !el.textContent && el.style.background.includes('199'))).toEqual([])
+    mounted.destroy()
+    host.remove()
+  })
+})

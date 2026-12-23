@@ -21,7 +21,7 @@
 //   view replacing this one at the same sheet and scroll, the cells that changed flashing once.
 
 import { openParts, relationships, relsOf, unescape } from './skills/office/lib/ooxml-read.js'
-import { MAX_COLS, MAX_ROWS, colName, display, formatRange, parseCell, parseRange, readBook, readSheet } from './skills/office/lib/xlsx-read.js'
+import { MAX_COLS, MAX_ROWS, colName, conditionalStyle, display, formatRange, parseCell, parseRange, readBook, readSheet } from './skills/office/lib/xlsx-read.js'
 
 const PT = 4 / 3
 const HH = 22
@@ -190,16 +190,18 @@ export async function mountXlsx(host, bytes, { t, onPicks, wanted = () => true, 
     let css = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`
     const xf = book.styles.xfs[d?.s ?? sheet.rowStyle.get(r) ?? sheet.col(c).style ?? 0]
     const shownText = d ? display(book, d, locale) : { text: '' }
-    if (xf?.fill) css += `;background:${xf.fill}`
+    const over = conditionalStyle(sheet, book, r, c, d)
+    const fill = over?.fill ?? xf?.fill
+    if (fill) css += `;background:${fill}`
     else if (shownText.text) css += ';background:#fff'
-    const font = xf?.font
+    const font = over ? { ...xf?.font, ...over } : xf?.font
     if (font) {
       if (font.b) css += ';font-weight:600'
       if (font.i) css += ';font-style:italic'
       if (font.u || font.strike) css += `;text-decoration:${font.u ? 'underline' : ''} ${font.strike ? 'line-through' : ''}`
       if (font.sz && font.sz !== 11) css += `;font-size:${Math.round(font.sz * PT * 0.9)}px`
     }
-    const color = shownText.color ?? font?.color
+    const color = over?.color ?? shownText.color ?? font?.color
     if (color) css += `;color:${color}`
     const b = xf?.border
     if (b?.l) css += `;border-left:${b.l}`
