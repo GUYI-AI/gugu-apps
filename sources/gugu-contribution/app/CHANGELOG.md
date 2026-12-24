@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+- 技能里的社区后端仓库名改为 `GUYI-AI/gugu-backend`。
+
 ## 0.3.3
 
 - The first page appears as soon as it loads. Later pages update the leaderboard without double-counting PRs. If a later page fails, the results already shown stay visible and are marked incomplete.
