@@ -1,7 +1,7 @@
 import { isChinese } from './words.js';
 import { parse } from '@marcbachmann/cel-js';
 
-// 大汗's rules, one a line, shaped as gugu's folder rules (gugu-supabase docs/folder-rules.md): `#` comments, `if` /
+// 大汗's rules, one a line, shaped as gugu's folder rules (gugu-backend docs/folder-rules.md): `#` comments, `if` /
 // `unless` before the condition, the message after `:`. Conditions are the folder rules' CEL subset, parsed by the CEL
 // library the folder rules were cross-checked with; its errors are the folder rules' sentences.
 //

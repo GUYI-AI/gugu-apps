@@ -44,7 +44,7 @@ Unsure? Ask once: "This looks like a problem in gugu itself. Shall I write it up
 | A missing feature that does not touch message delivery, accounts, permissions or sync, and the App API can do it (tabs, tools, skills, files, network) | **propose an App**: "This could be a small App, 「…」. Want me to build it?" |
 | A missing feature only gugu's core can provide | **post in Discussions, Ideas**, saying why an App cannot do it |
 
-Repositories: client, server and docs in `GUYI-AI/gugu` (Issues are off there; reports go to its Discussions); community backend in `GUYI-AI/gugu-supabase`; official Apps and
+Repositories: client, server and docs in `GUYI-AI/gugu` (Issues are off there; reports go to its Discussions); community backend in `GUYI-AI/gugu-backend`; official Apps and
 the market in `GUYI-AI/gugu-apps`; the documentation site in `GUYI-AI/gugu-docs`.
 
 ## 4. Before writing: look for it
