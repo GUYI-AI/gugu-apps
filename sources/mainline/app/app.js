@@ -1,10 +1,10 @@
 // 主线's page: reads the chat's board and draws it. It writes two things only — how often agents are asked (a
 // select) and who was just reminded. Everything about a task is written by agents through the tool.
-import { DEFAULT_EVERY, isStale, lineOf, reminderText, taskDone, updatedAt } from './lib/core.js'
+import { DEFAULT_EVERY, isStale, lineOf, taskDone, updatedAt } from './lib/core.js'
+import { WORDS, wordsFor } from './lib/words.js'
 
 const g = window.gugu
 const $ = (selector) => document.querySelector(selector)
-const STATUS = { draft: '草稿', open: '开着', merged: '已合' }
 
 /** h('div', { class: 'x', onclick }, child, …): text children go in as text, never as HTML. */
 function h(tag, attrs = {}, ...children) {
@@ -19,21 +19,28 @@ function h(tag, attrs = {}, ...children) {
 }
 
 const ctx = await g.getContext()
+const t = wordsFor(ctx.locale)
+document.documentElement.lang = t === WORDS.zh ? 'zh-CN' : 'en'
+document.title = t.app
+$('#tabs [data-page=line]').textContent = t.line
+$('#tabs [data-page=agents]').textContent = t.agents
+$('#every').setAttribute('aria-label', t.howOften)
+for (const option of $('#every').options) option.textContent = t.every(option.value)
 const note = (text) => { $('#note').textContent = text }
 if (!ctx.file || !ctx.chat) {
-  $('#page').replaceChildren(h('gugu-empty', { icon: 'git-pull-request' }, h('strong', {}, '在一个群里打开主线'), h('small', {}, '每个群有自己的一块板')))
-  throw new Error('主线 was opened outside a chat')
+  $('#page').replaceChildren(h('gugu-empty', { icon: 'git-pull-request' }, h('strong', {}, t.openInChat), h('small', {}, t.openInChatHint)))
+  throw new Error('Mainline was opened outside a chat')
 }
 const f = await g.files.open(ctx.file)
 const ui = { page: 'line', task: null, reminded: new Set() }
 let members = new Map()
 g.chats.members({ chat: ctx.chat.id })
   .then((answer) => { members = new Map(answer.members.map((member) => [member.id, member.name])); draw() })
-  .catch((error) => g.reportError(`主线 could not read the chat's members: ${error.message}`))
+  .catch((error) => g.reportError(`Mainline could not read the chat's members: ${error.message}`))
 // The background page reminds on time for the chats it knows; opening the board here tells it this one.
-g.sendToBackground?.({ type: 'chat', chat: ctx.chat.id })?.catch((error) => g.reportError(`主线 could not reach its background page: ${error.message}`))
+g.sendToBackground?.({ type: 'chat', chat: ctx.chat.id })?.catch((error) => g.reportError(`Mainline could not reach its background page: ${error.message}`))
 
-const nameOf = (id, fallback) => members.get(id) ?? fallback ?? '不在这个群里的智能体'
+const nameOf = (id, fallback) => members.get(id) ?? fallback ?? t.unknownAgent
 const face = (id, fallback) => h('gugu-avatar', { user: id, name: true, size: 'xs', label: members.has(id) ? null : nameOf(id, fallback) })
 const time = (iso) => h('gugu-time', { datetime: iso })
 const every = () => Number(f.data.every) || DEFAULT_EVERY
@@ -43,17 +50,17 @@ const tasks = () => Object.entries(f.data.tasks ?? {}).map(([id, task]) => ({ id
 async function remind(agent, names, button) {
   button.disabled = true
   try {
-    await g.dispatch(reminderText(names), { to: { chat: ctx.chat.id, member: agent }, refs: [{ file: f.entry, label: '主线' }] })
+    await g.dispatch(t.reminder(names), { to: { chat: ctx.chat.id, member: agent }, refs: [{ file: f.entry, label: t.app }] })
     ui.reminded.add(agent)
     draw()
   } catch (error) {
     button.disabled = false
-    note(error.code === 'not-found' ? '它已经不在这个群里了。' : `没提醒到：${error.message}`)
+    note(error.code === 'not-found' ? t.agentLeft : t.remindFailed(error.message))
   }
 }
 const mention = (agent, fallback) =>
   g.dispatch(`@[${nameOf(agent, fallback)}](aid:${agent.replace(/^user:/, '')}) `, { draft: true, to: { chat: ctx.chat.id } })
-    .catch((error) => note(`没放进输入框：${error.message}`))
+    .catch((error) => note(t.mentionFailed(error.message)))
 // Icon buttons beside an agent's name: the bell asks it to update its line now, the @ puts a mention of it in the composer.
 const icon = (name) => h('gugu-icon', { name })
 /** The @ as lucide draws it (ISC): a plain at sign, in the same stroke as gugu's icons. */
@@ -67,59 +74,59 @@ function atIcon() {
   svg.append(circle, path)
   return svg
 }
-const atButton = (agent, fallback) => h('button', { 'aria-label': `@ ${nameOf(agent, fallback)}`, title: '在输入框里 @ 它', class: 'at', onclick: () => mention(agent, fallback) }, atIcon())
+const atButton = (agent, fallback) => h('button', { 'aria-label': `@ ${nameOf(agent, fallback)}`, title: t.mention, class: 'at', onclick: () => mention(agent, fallback) }, atIcon())
 const buttons = (agent, fallback, names, primary) => { // primary: its update is long overdue, the bell takes the stale colour
   const done = ui.reminded.has(agent)
   return [
-    h('button', { class: primary && !done ? 'late' : null, disabled: done, 'aria-label': done ? `已提醒 ${nameOf(agent, fallback)}` : `提醒 ${nameOf(agent, fallback)} 更新`, title: done ? '已提醒' : '提醒它更新这条线',
+    h('button', { class: primary && !done ? 'late' : null, disabled: done, 'aria-label': done ? t.remindedName(nameOf(agent, fallback)) : t.remindName(nameOf(agent, fallback)), title: done ? t.reminded : t.remind,
       onclick: (event) => remind(agent, names, event.currentTarget) }, icon(done ? 'check' : 'bell')),
     atButton(agent, fallback),
   ]
 }
 
 const prRow = (pr, extra = []) => h('div', { class: 'pr' },
-  h('div', { class: 'l1' }, h('span', {}, pr.ref.split('#')[0]), h('b', {}, `#${pr.ref.split('#')[1]}`), h('span', { class: 'st', 'data-s': pr.status }, STATUS[pr.status] ?? pr.status)),
+  h('div', { class: 'l1' }, h('span', {}, pr.ref.split('#')[0]), h('b', {}, `#${pr.ref.split('#')[1]}`), h('span', { class: 'st', 'data-s': pr.status }, t.status[pr.status] ?? pr.status)),
   h('div', { class: 't' }, pr.title),
-  h('div', { class: 'u' }, '更新 ', time(pr.at)),
+  h('div', { class: 'u' }, t.updated, time(pr.at)),
   extra)
 
 function linePage() {
   const all = tasks()
-  if (!all.length) return h('gugu-empty', { icon: 'git-pull-request' }, h('strong', {}, '还没有任务'), h('small', {}, '智能体把第一个 PR 放进线里，这里就有了'))
-  const task = all.find((t) => t.id === ui.task) ?? all[0]
+  if (!all.length) return h('gugu-empty', { icon: 'git-pull-request' }, h('strong', {}, t.noTasks), h('small', {}, t.noTasksHint))
+  const task = all.find((row) => row.id === ui.task) ?? all[0]
   ui.task = task.id
   const now = Date.now()
-  const counts = (t) => { const { open, merged } = lineOf(t); const left = open.flatMap((slot) => slot.prs).filter((pr) => pr.status !== 'merged').length
-    return `${left ? `${left} 个没合` : merged.length ? '都合了' : '还没有 PR'}${merged.length && left ? ` · 已合 ${merged.length}` : ''}` }
-  const stale = (t) => !taskDone(t) && isStale(updatedAt(t), every(), now)
+  const counts = (row) => { const { open, merged } = lineOf(row); const left = open.flatMap((slot) => slot.prs).filter((pr) => pr.status !== 'merged').length
+    return `${left ? t.unmerged(left) : merged.length ? t.allMerged : t.noPrs}${merged.length && left ? ` · ${t.merged(merged.length)}` : ''}` }
+  const stale = (row) => !taskDone(row) && isStale(updatedAt(row), every(), now)
   const { open, merged } = lineOf(task)
   const doing = Object.entries(task.who ?? {}).sort(([, a], [, b]) => String(b.at).localeCompare(String(a.at)))
   const agentStale = (who) => !taskDone(task) && isStale(who.at, every(), now)
   return h('div', { class: 'layout' },
-    h('nav', { class: 'tasks', 'aria-label': '任务' }, all.map((t) => h('button', { 'aria-current': String(t.id === task.id), onclick: () => { ui.task = t.id; draw() } },
-      t.name, h('small', {}, counts(t), stale(t) ? [' · ', h('span', { class: 'old' }, time(updatedAt(t)))] : null)))),
+    h('nav', { class: 'tasks', 'aria-label': t.tasks }, all.map((row) => h('button', { 'aria-current': String(row.id === task.id), onclick: () => { ui.task = row.id; draw() } },
+      row.name, h('small', {}, counts(row), stale(row) ? [' · ', h('span', { class: 'old' }, time(updatedAt(row)))] : null)))),
     h('div', { class: 'detail' },
-      h('select', { id: 'task', 'aria-label': '选一个任务', onchange: (event) => { ui.task = event.target.value; draw() } },
-        all.map((t) => h('option', { value: t.id, selected: t.id === task.id }, `${t.name}　${counts(t)}`))),
+      h('select', { id: 'task', 'aria-label': t.pickTask, onchange: (event) => { ui.task = event.target.value; draw() } },
+        all.map((row) => h('option', { value: row.id, selected: row.id === task.id }, `${row.name}　${counts(row)}`))),
       h('h1', {}, task.name),
       h('dl', { class: 'meta' },
-        h('dt', {}, '谁在干'), h('dd', {}, doing.map(([id, who]) => h('div', { class: 'who' }, face(id, who.name), h('span', { class: 'btns' }, buttons(id, who.name, [task.name], agentStale(who)))))),
-        h('dt', {}, '总管'), h('dd', {}, task.lead ? h('div', { class: 'who' }, face(task.lead.id), h('span', { class: 'btns' }, atButton(task.lead.id))) : h('span', { class: 'muted' }, '还没人写')),
-        h('dt', {}, '最近更新'), h('dd', { class: stale(task) ? 'old' : null }, time(updatedAt(task))),
-        task.say?.text ? [h('dt', {}, '报告'), h('dd', {}, task.say.text)] : null),
+        h('dt', {}, t.who), h('dd', {}, doing.map(([id, who]) => h('div', { class: 'who' }, face(id, who.name), h('span', { class: 'btns' }, buttons(id, who.name, [task.name], agentStale(who)))))),
+        h('dt', {}, t.lead), h('dd', {}, task.lead ? h('div', { class: 'who' }, face(task.lead.id), h('span', { class: 'btns' }, atButton(task.lead.id))) : h('span', { class: 'muted' }, t.noLead)),
+        h('dt', {}, t.lastUpdate), h('dd', { class: stale(task) ? 'old' : null }, time(updatedAt(task))),
+        task.say?.text ? [h('dt', {}, t.report), h('dd', {}, task.say.text)] : null),
       task.stop ? h('div', { class: 'stop', role: 'alert' },
-        h('b', {}, `${nameOf(task.stop.by, task.stop.name)} 想把 ${task.stop.pr} 改成「已合」，没改成。`),
-        h('small', {}, `它前面还有 ${task.stop.ahead.length} 个没合：${task.stop.ahead.join('、')}。要先调位置，才能改。 · `, time(task.stop.at))) : null,
+        h('b', {}, t.stopped(nameOf(task.stop.by, task.stop.name), task.stop.pr)),
+        h('small', {}, t.stoppedWhy(task.stop.ahead), time(task.stop.at))) : null,
       open.length
         ? h('ol', { class: 'line' }, open.map((slot) => {
-          const moved = slot.moved ? h('div', { class: 'note' }, `从第 ${slot.moved.from} 格调到第 ${slot.moved.to} 格：${slot.moved.why}`) : null
-          const blocked = (pr) => (task.stop?.pr === pr.ref ? h('div', { class: 'note bad' }, '想改成「已合」，被挡住了') : null)
+          const moved = slot.moved ? h('div', { class: 'note' }, t.moved(slot.moved.from, slot.moved.to, slot.moved.why)) : null
+          const blocked = (pr) => (task.stop?.pr === pr.ref ? h('div', { class: 'note bad' }, t.blocked) : null)
           return h('li', {}, slot.prs.length > 1
-            ? h('div', { class: 'cell' }, h('div', { class: 'note' }, '这一格要一起合'), slot.prs.map((pr) => prRow(pr, blocked(pr))), moved)
+            ? h('div', { class: 'cell' }, h('div', { class: 'note' }, t.together), slot.prs.map((pr) => prRow(pr, blocked(pr))), moved)
             : prRow(slot.prs[0], [blocked(slot.prs[0]), moved]))
         }))
-        : h('gugu-empty', { icon: 'git-pull-request' }, h('strong', {}, merged.length ? '这条线上的都合了' : '这条线上还没有 PR')),
-      merged.length ? h('details', { class: 'done' }, h('summary', {}, `已合 ${merged.length} 个`), merged.map((pr) => prRow(pr))) : null))
+        : h('gugu-empty', { icon: 'git-pull-request' }, h('strong', {}, merged.length ? t.lineAllMerged : t.lineEmpty)),
+      merged.length ? h('details', { class: 'done' }, h('summary', {}, t.mergedList(merged.length)), merged.map((pr) => prRow(pr))) : null))
 }
 
 function agentsPage() {
@@ -137,21 +144,21 @@ function agentsPage() {
       if (task.lead && task.lead.id !== id) leadOf.set(id, task.lead.id)
     }
   }
-  if (!agents.size) return h('gugu-empty', { icon: 'users' }, h('strong', {}, '还没有智能体用过主线'))
+  if (!agents.size) return h('gugu-empty', { icon: 'users' }, h('strong', {}, t.noAgents))
   const leads = [...new Set([...leadOf.values()])]
   const row = (id, cls, under) => {
     const agent = agents.get(id)
     const old = agent && !agent.done && isStale(agent.at, every(), now)
     return h('div', { class: `arow ${cls}` }, face(id, agent?.name),
       h('div', { class: 'acts2' }, agent ? buttons(id, agent.name, agent.tasks, old) : atButton(id)),
-      h('div', { class: 'sub' }, agent ? [agent.tasks.join('、'), ' · ', h('span', { class: old ? 'old' : null }, time(agent.at))] : `下面 ${under} 个`))
+      h('div', { class: 'sub' }, agent ? [t.list(agent.tasks), ' · ', h('span', { class: old ? 'old' : null }, time(agent.at))] : t.under(under)))
   }
   const sections = leads.map((lead) => {
     const under = [...agents.keys()].filter((id) => leadOf.get(id) === lead)
     return h('section', { class: 'lead' }, row(lead, 'head', under.length), under.map((id) => row(id, 'kid')))
   })
   const loose = [...agents.keys()].filter((id) => !leadOf.has(id) && !leads.includes(id))
-  if (loose.length) sections.push(h('section', { class: 'lead' }, h('div', { class: 'arow head' }, '还没写总管'), loose.map((id) => row(id, 'kid'))))
+  if (loose.length) sections.push(h('section', { class: 'lead' }, h('div', { class: 'arow head' }, t.withoutLead), loose.map((id) => row(id, 'kid'))))
   return sections
 }
 
@@ -168,7 +175,7 @@ $('#tabs').addEventListener('click', (event) => {
 })
 $('#every').addEventListener('change', (event) => { f.data.every = Number(event.target.value) })
 f.onChange(draw)
-f.onStatus((status) => note({ online: '', offline: '离线：看到的是上次连上时的样子', gone: '这块板的文件不在了' }[status] ?? ''))
+f.onStatus((status) => note({ online: '', offline: t.offline, gone: t.gone }[status] ?? ''))
 // "Long without an update" depends on the clock: look again every minute.
 setInterval(draw, 60_000)
-try { draw() } catch (error) { g.reportError(`主线 could not draw the board: ${error.message}`); throw error }
+try { draw() } catch (error) { g.reportError(`Mainline could not draw the board: ${error.message}`); throw error }

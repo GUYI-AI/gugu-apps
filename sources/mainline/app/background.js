@@ -4,7 +4,8 @@
 // first changes a board on this computer, and a page says so when it opens one. Several computers may run this page
 // for the same board; before reminding, each writes its claim on the slot into the board's `asked`, waits a moment,
 // and sends only where its own claim is the one that stayed. A reminder is a whisper in the chat, so it reaches any member's agent.
-import { dueReminders, reminderText } from './lib/core.js'
+import { dueReminders } from './lib/core.js'
+import { wordsFor } from './lib/words.js'
 import { findBoard } from './lib/board-file.js'
 
 const g = window.gugu
@@ -41,17 +42,18 @@ async function tick() {
         for (const { agent } of reminders) if ((f.data.asked[agent]?.slot ?? '') < slot) f.data.asked[agent] = { slot, by: ME }
       })
       await sleep(CLAIM_MS)
+      const t = wordsFor((await g.getContext()).locale)
       for (const { agent, tasks } of reminders) {
         if (f.data.asked?.[agent]?.by !== ME) continue
         try {
-          await g.dispatch(reminderText(tasks), { to: { chat, member: agent }, refs: [{ file: f.entry, label: '主线' }] })
+          await g.dispatch(t.reminder(tasks), { to: { chat, member: agent }, refs: [{ file: f.entry, label: t.app }] })
         } catch (error) {
           // Gone from the chat: nothing to remind. Anything else is said, not swallowed.
-          if (error?.code !== 'not-found') g.reportError(`主线 could not remind ${agent} in ${chat}: ${error?.message ?? error}`)
+          if (error?.code !== 'not-found') g.reportError(`Mainline could not remind ${agent} in ${chat}: ${error?.message ?? error}`)
         }
       }
     } catch (error) {
-      g.reportError(`主线 could not read the board of ${chat}: ${error?.message ?? error}`)
+      g.reportError(`Mainline could not read the board of ${chat}: ${error?.message ?? error}`)
     }
   }
 }
@@ -63,7 +65,7 @@ g.onViewMessage((message) => {
   if (message?.type !== 'chat' || typeof message.chat !== 'string') return
   g.writeData(`chats/${encodeURIComponent(message.chat)}`, '')
     .then(run)
-    .catch((error) => g.reportError(`主线 could not remember the chat ${message.chat}: ${error?.message ?? error}`))
+    .catch((error) => g.reportError(`Mainline could not remember the chat ${message.chat}: ${error?.message ?? error}`))
 })
 setInterval(run, TICK_MS)
 run()
