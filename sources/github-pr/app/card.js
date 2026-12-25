@@ -155,9 +155,9 @@ function draw({ pr }, state, you) {
       button(t().viewChanges, { onclick: () => openDiff(pr) }),
       button('', { 'aria-label': t().openOnGithub, onclick: openOnGithub }, icon('external-link')),
       button('', { 'aria-label': t().refresh, onclick: () => load() }, icon('refresh')),
-      state.merge ? (reason ? h('small', { class: 'reason', text: reason }) : h('span', { class: 'spacer' })) : h('span', { class: 'spacer' }),
+      state.merge ? (reason ? h('small', { class: 'reason', text: reason, title: reason }) : h('span', { class: 'spacer' })) : h('span', { class: 'spacer' }),
       you?.canReview && !byAgent ? button(t().review, { ...(busy ? { disabled: '' } : {}), onclick: () => review() }, icon('circle-check')) : null,
-      state.merge ? button(t().merge, { class: 'primary', ...(reason ? { disabled: '' } : {}), onclick: () => merge() }, icon('git-merge')) : null,
+      state.merge ? button(t().merge, { class: 'primary', ...(reason ? { disabled: '', title: reason } : {}), onclick: () => merge() }, icon('git-merge')) : null,
       fromTab ? another() : null))
 }
 
