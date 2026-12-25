@@ -519,7 +519,7 @@ test('experts: a picture holds nothing but the picture', () => {
   const chunk = (name, data) => { const size = Buffer.alloc(4); size.writeUInt32BE(data.length); return Buffer.concat([size, Buffer.from(name), data, Buffer.alloc(4)]); };
   const riff = (...parts) => Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBP'), ...parts.map(([name, data]) => { const size = Buffer.alloc(4); size.writeUInt32LE(data.length); return Buffer.concat([Buffer.from(name), size, data, Buffer.alloc(data.length % 2)]); })]);
   const segment = (marker, data) => { const size = Buffer.alloc(2); size.writeUInt16BE(data.length + 2); return Buffer.concat([Buffer.from([0xff, marker]), size, data]); };
-  const jpeg = (...segments) => Buffer.concat([Buffer.from('ffd8', 'hex'), segment(0xe0, Buffer.from('JFIF\0')), ...segments, segment(0xda, Buffer.from('000000', 'hex')), Buffer.from('12ff0034ffd056', 'hex'), Buffer.from('ffd9', 'hex')]);
+  const jpeg = (...segments) => Buffer.concat([Buffer.from('ffd8', 'hex'), segment(0xe0, Buffer.from('4a46494600010100000100010000', 'hex')), ...segments, segment(0xda, Buffer.from('000000', 'hex')), Buffer.from('12ff0034ffd056', 'hex'), Buffer.from('ffd9', 'hex')]);
   const image = Buffer.from('abc');
   assert.deepEqual(pictureExtras(PNG, '.png'), []);
   assert.deepEqual(pictureExtras(Buffer.concat([PNG.subarray(0, 33), chunk('eXIf', image), chunk('tEXt', image), PNG.subarray(33)]), '.png'), ['eXIf', 'tEXt']);
@@ -530,6 +530,11 @@ test('experts: a picture holds nothing but the picture', () => {
   assert.deepEqual(pictureExtras(jpeg(segment(0xe2, Buffer.from('ICC_PROFILE\0'))), '.jpg'), []);
   assert.deepEqual(pictureExtras(jpeg(segment(0xe1, Buffer.from('Exif\0\0')), segment(0xfe, image)), '.jpg'), ['APP1', 'comment']);
   assert.deepEqual(pictureExtras(Buffer.concat([jpeg(), image]), '.jpg'), ['data after the picture']);
+  const adobe = Buffer.from('41646f6265006400000000', 'hex');
+  assert.deepEqual(pictureExtras(jpeg(segment(0xee, Buffer.concat([adobe, Buffer.from([1])]))), '.jpg'), []);
+  assert.deepEqual(pictureExtras(jpeg(segment(0xee, Buffer.concat([adobe, image])), segment(0xe0, Buffer.from('private\0text'))), '.jpg'), ['APP14', 'APP0']);
+  const padded = jpeg(Buffer.from('ffff', 'hex'));
+  assert.deepEqual(pictureExtras(Buffer.concat([padded.subarray(0, -2), Buffer.from('ffffffd9', 'hex')]), '.jpg'), []);
 });
 
 test('verify: a changed expert needs a newer version and says what is new', () => {

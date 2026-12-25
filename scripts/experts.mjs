@@ -61,15 +61,22 @@ export function pictureExtras(bytes, ext) {
   if (ext === '.jpg') {
     let at = 2;
     while (at + 4 <= bytes.length && bytes[at] === 0xff) {
+      if (bytes[at + 1] === 0xff) { // a marker may be padded with more FF
+        at += 1;
+        continue;
+      }
       const marker = bytes[at + 1];
       const size = bytes.readUInt16BE(at + 2);
       const label = bytes.subarray(at + 4, at + 4 + 11).toString('latin1');
-      const known = marker === 0xe0 || marker === 0xee || (marker === 0xe2 && label === 'ICC_PROFILE');
+      // JFIF without a thumbnail and Adobe's colour transform are of one size each; with any other they hold something else.
+      const known = (marker === 0xe0 && label.startsWith('JFIF\0') && size === 16) || (marker === 0xee && label.startsWith('Adobe') && size === 14)
+        || (marker === 0xe2 && label === 'ICC_PROFILE');
       if ((marker >= 0xe0 && marker <= 0xef && !known) || marker === 0xfe) extras.push(marker === 0xfe ? 'comment' : `APP${marker - 0xe0}`);
       at += 2 + size;
       if (marker !== 0xda) continue;
       // The scan runs to the next marker that is not a restart or a stuffed byte.
       while (at + 1 < bytes.length && !(bytes[at] === 0xff && bytes[at + 1] !== 0 && !(bytes[at + 1] >= 0xd0 && bytes[at + 1] <= 0xd7))) at += 1;
+      while (bytes[at] === 0xff && bytes[at + 1] === 0xff) at += 1;
       if (bytes[at] === 0xff && bytes[at + 1] === 0xd9) {
         if (at + 2 !== bytes.length) extras.push('data after the picture');
         return extras;
