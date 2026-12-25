@@ -509,7 +509,9 @@ test('experts: a text is all visible and only text', () => {
     assert.match(problems({}, skill(path)), /skills\/house-style\.body: "@"/, path);
     assert.match(problems({ quickPrompts: ['看这段', path, '哪里不顺'] }), /quickPrompts\.1: "@"/, path);
   }
-  for (const code of ['!`date`', '```!\ndate\n```']) assert.match(problems({}, skill(`# x\n${code}`)), /"!" straight before code/, code);
+  for (const code of ['!`date`', '```!\ndate\n```', '- ```! date\n```', 'see ```! date\n```', '> ```!\n> date\n> ```', '~~~ !\ndate\n~~~']) assert.match(problems({}, skill(`# x\n${code}`)), /"!" straight before code/, code);
+  assert.match(problems({ quickPrompts: ['看这段', '看 @notes', '哪里不顺'] }), /expert\.json\.quickPrompts: no "@"/);
+  assert.match(problems({ localized: { 'en-US': { ...TEXTS, quickPrompts: ['a', 'b', 'see @notes'] } } }), /localized\.en-US\.quickPrompts: no "@"/);
   // Ordinary writing.
   const fine = '# 校对 👩‍💻 ❤️ 1️⃣\r\n\t写给 a@b.com，用 @types/node 和 @media；真好! `date`\n```sh\ndate\n```';
   assert.equal(problems({}, { 'EXPERT.md': fine, ...skill(fine) }), '');

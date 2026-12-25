@@ -147,8 +147,9 @@ experts/<id>/
   `finance`, `legal_compliance`, `education`, `game_dev` or `consulting`. `localized` is optional; a language in it has all six texts.
 - Check it with `npm ci && node scripts/verify.mjs --base origin/main`, then open a pull request. A maintainer reads the
   whole text: it becomes the instructions of other people's agents.
-- Texts are plain and all visible: no invisible characters, no `@` straight before a path, and in a skill a space between
-  `!` and code. Save the picture without metadata (EXIF, comments).
+- Texts are plain and all visible: no invisible characters, no `@` straight before `/`, `\`, `~`, `.` or a drive letter, no
+  `@` at all in `quickPrompts`, and in a skill a space between `!` and code. Save the picture without metadata (EXIF, comments).
+- Leave out other `@name` mentions of files too: write the name without the `@`.
 - Everything in the folder is public and a published version stays readable. Leave out private names, addresses and keys,
   and use only text and pictures you may publish.
 - **Update**: change the folder, raise `version`, say what is new in `whats-new.md`. People who installed it see an update

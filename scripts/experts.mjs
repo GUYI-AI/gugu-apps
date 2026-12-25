@@ -31,7 +31,7 @@ const length = (text) => [...text].length;
 const EMOJI_JOINS = /(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F])\u200D(?=\p{Extended_Pictographic})|(?<=\p{Emoji})\uFE0F/gu;
 const HIDDEN = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Co}\p{Zl}\p{Zp}\u2800]|(?![\t\n])\p{Cc}/u;
 const FILE_MENTION = /@["'`]?(?:[/\\~.]|[A-Za-z]:[/\\])/;
-const SHELL_IN_SKILL = /!`|^[ \t]*(?:`{3,}|~{3,})[ \t]*!/m;
+const SHELL_IN_SKILL = /!`|(?:`{3,}|~{3,})[ \t]*!/;
 
 /** Every string in `value`, with where it is. */
 function* stringsOf(value, where) {
@@ -161,6 +161,9 @@ export function inspectExpertDir(dir, id) {
   for (const [locale, translated] of Object.entries(localized)) {
     if (!LOCALE.test(locale) || locale === defaultLocale) problems.push(`localized.${locale}: another language's tag`);
     problems.push(...textProblems(translated, `localized.${locale}`));
+  }
+  for (const [where, { quickPrompts }] of [['expert.json', texts], ...Object.entries(localized).map(([locale, translated]) => [`localized.${locale}`, translated])]) {
+    if (JSON.stringify(quickPrompts ?? '').includes('@')) problems.push(`${where}.quickPrompts: no "@"; it is what a person sends`);
   }
   const body = readFileSync(join(dir, 'EXPERT.md'), 'utf8').trim();
   if (!body || length(body) > BODY_LIMIT) problems.push(`EXPERT.md: 1–${BODY_LIMIT} characters`);
