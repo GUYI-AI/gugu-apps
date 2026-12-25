@@ -196,6 +196,3 @@ export function dueReminders(board, now) {
   }
   return { slot, reminders: [...byAgent].map(([agent, tasks]) => ({ agent, tasks })) }
 }
-
-export const reminderText = (tasks) =>
-  `主线面板提醒：请用 mainline__line 更新「${tasks.join('」「')}」这条线。PR 有变化就 put / move / set；没变化就对任意一个 PR 再 set 一次原来的状态，并带上 say 写一句现在做到哪。`
