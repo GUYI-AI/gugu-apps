@@ -1,0 +1,31 @@
+name: sync-emoji
+# Puts the animated emoji pinned in scripts/emoji.json on the download site, by hand. A dry run (the default) lists what would be written.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List the files only; write nothing
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment: mirror
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - name: Sync the emoji
+        env:
+          ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+          ALIYUN_OSS_BUCKET: ${{ secrets.ALIYUN_OSS_BUCKET }}
+          ALIYUN_OSS_REGION: ${{ secrets.ALIYUN_OSS_REGION }}
+        run: node scripts/sync-emoji.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
