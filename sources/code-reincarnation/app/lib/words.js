@@ -1,0 +1,46 @@
+// The page's own words, in the person's language (zh or en). Cards, category names and descriptions are the chat's own
+// content and stay as they were written; so do the folder and file names, which the loop agent looks up by name.
+export const WORDS = {
+  zh: {
+    status: { new: '未处理', proposed: '未处理', stale: '失效', doing: '在做', closed: '已超度', wontfix: '不做' },
+    filter: { open: '未处理', doing: '在做', closed: '已超度', wontfix: '不做' },
+    none: { open: '这里没有未处理的卡', doing: '这里没有在做的卡', closed: '这里没有已超度的卡', wontfix: '这里没有不做的卡' },
+    choice: { do: '做', skip: '不做' },
+    signal: { knip: '工具信号 · knip', depcruise: '工具信号 · 依赖环', agent: '语义扫描', report: '报告' },
+    app: '輪廻転生', membersFailed: (reason) => `读不到群成员：${reason}`, mention: (name) => `在聊天里 @${name}`, mentionFailed: (reason) => `没能放进输入框：${reason}`,
+    categories: '分类', settingsOf: (name) => `${name} 的配置`, settings: '配置', newCategory: '新分类', hidden: (count) => `已隐藏 ${count}`, unhide: '恢复',
+    statuses: '状态', readingArchive: '正在读取归档…', retryArchive: '重试归档', pickCard: '选一张卡看详情', backToList: '返回列表',
+    owner: '在跟', creator: '建卡', location: '位置', evidence: '证据级别', closing: '超度',
+    closed: (deleted, added, mutation) => `删 ${deleted} 行 · 增 ${added} 行 · 变异测试 ${mutation}`, chose: (choice) => `选了「${choice}」`,
+    drawFailed: (what, reason) => `画不出 ${what}：${reason}`, readFailed: (what, reason) => `读不到 ${what}：${reason}`,
+    noArchive: '找不到归档文件。', archiveUnread: '读不到已超度卡的归档。', archiveFailed: (reason) => `打不开已超度卡的归档：${reason}`,
+    back: '返回', closeSettings: '关闭配置', categorySettings: '分类配置', aboutDescription: '这一类的说明：loop 每一轮按它找问题，改了下一轮生效。',
+    edit: '编辑说明', rename: '改名', up: '上移', down: '下移', hide: '隐藏分类', noDescription: '还没有说明。', descriptionFailed: (reason) => `打不开说明：${reason}`,
+    done: '完成', newName: '新名字', ok: '确定', renameFailed: (reason) => `改名没成：${reason}`,
+    name: '名字', nameExample: '比如：重复的状态源', whatToWrite: '说明：这一类问题是什么、去哪里找、什么不算。loop 下一轮按它找。', save: '保存', cancel: '取消',
+    createFailed: (reason) => `没能建这个分类：${reason}`, startFailed: '无法读取輪廻転生的数据。', retry: '重试',
+    template: (name) => `# ${name}\n\n**这类问题是什么**：\n\n## 去哪里找\n- \n\n## 正例\n- \n\n## 反例（不算）\n- \n\n## 怎么核到行号才算数\n- 每一条写 \`文件:行\`，并从这几行原样复制一段引文；verifier 找不到就拒。\n\n## 怎么判断不是凑数\n- 0 条是合法的好结果；否掉的候选列进 rejected，每条一句理由。\n\n## 修根的方向\n`,
+  },
+  en: {
+    status: { new: 'Open', proposed: 'Open', stale: 'Stale', doing: 'In progress', closed: 'Closed', wontfix: 'Won’t fix' },
+    filter: { open: 'Open', doing: 'In progress', closed: 'Closed', wontfix: 'Won’t fix' },
+    none: { open: 'No open cards here', doing: 'No cards in progress here', closed: 'No closed cards here', wontfix: 'No cards marked “Won’t fix” here' },
+    choice: { do: 'Fix', skip: 'Won’t fix' },
+    signal: { knip: 'Tool · knip', depcruise: 'Tool · dependency cycle', agent: 'Code reading', report: 'Report' },
+    app: 'Reincarnation', membersFailed: (reason) => `Could not load the chat’s members: ${reason}`, mention: (name) => `Mention @${name} in the chat`, mentionFailed: (reason) => `Could not add the mention: ${reason}`,
+    categories: 'Categories', settingsOf: (name) => `Settings for ${name}`, settings: 'Settings', newCategory: 'New category', hidden: (count) => `${count} hidden`, unhide: 'Show',
+    statuses: 'Status', readingArchive: 'Loading closed cards…', retryArchive: 'Try again', pickCard: 'Choose a card to see its details', backToList: 'Back to list',
+    owner: 'working on it', creator: 'added it', location: 'Location', evidence: 'Evidence level', closing: 'Closed with',
+    closed: (deleted, added, mutation) => `Lines removed: ${deleted} · added: ${added} · mutation test: ${mutation}`, chose: (choice) => `chose “${choice}”`,
+    drawFailed: (what, reason) => `Could not show ${what}: ${reason}`, readFailed: (what, reason) => `Could not read ${what}: ${reason}`,
+    noArchive: 'The file of closed cards was not found.', archiveUnread: 'Could not load the closed cards.', archiveFailed: (reason) => `Could not open the closed cards: ${reason}`,
+    back: 'Back', closeSettings: 'Close settings', categorySettings: 'Category settings', aboutDescription: 'The agent looks for problems by this description. Changes apply from its next round.',
+    edit: 'Edit description', rename: 'Rename', up: 'Move up', down: 'Move down', hide: 'Hide category', noDescription: 'No description yet.', descriptionFailed: (reason) => `Could not open the description: ${reason}`,
+    done: 'Done', newName: 'New name', ok: 'OK', renameFailed: (reason) => `Could not rename: ${reason}`,
+    name: 'Name', nameExample: 'For example: Duplicate state', whatToWrite: 'Describe the problem, where to look, and what does not count. The agent uses this from its next round.', save: 'Save', cancel: 'Cancel',
+    createFailed: (reason) => `Could not create the category: ${reason}`, startFailed: 'Could not load the data for Reincarnation.', retry: 'Try again',
+    template: (name) => `# ${name}\n\n**What this problem is**:\n\n## Where to look\n- \n\n## Examples\n- \n\n## What does not count\n- \n\n## Proof down to the line\n- Give \`file:line\` for each finding and copy a quote from those lines exactly. The verifier rejects it if the quote is not there.\n\n## No padding\n- Finding nothing is a good result. List dropped candidates under rejected, with one sentence of reason each.\n\n## How to fix the cause\n`,
+  },
+}
+
+export const wordsFor = (locale) => /^zh/i.test(locale ?? '') ? WORDS.zh : WORDS.en

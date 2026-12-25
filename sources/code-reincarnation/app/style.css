@@ -43,8 +43,8 @@ body { margin: 0; }
 #list { border-right: 1px solid var(--em-border); min-width: 0; }
 .list-head { position: sticky; top: 0; z-index: 1; background: var(--em-background); padding: var(--em-spacing-xl) var(--em-spacing-xl) var(--em-spacing-md); }
 .list-head h2 { margin-bottom: var(--em-spacing-md); }
-/* the four status filters: plain text tabs on one line, the chosen one bold and underlined */
-.list-head [role="tablist"] { display: flex; flex-wrap: nowrap; gap: var(--em-spacing-md); border: 0; background: none; padding: 0; box-shadow: none; }
+/* the four status filters: plain text tabs, wrapping when the column is narrow, the chosen one bold and underlined */
+.list-head [role="tablist"] { display: flex; flex-wrap: wrap; gap: 0 var(--em-spacing-md); border: 0; background: none; padding: 0; box-shadow: none; }
 .list-head [role="tab"] { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 2px 0; min-height: 0; height: auto;
   white-space: nowrap; color: var(--em-foreground-muted); font-weight: 400; border-bottom: 2px solid transparent; }
 .list-head [role="tab"][aria-selected="true"] { color: var(--em-foreground); font-weight: 600; border-bottom-color: var(--em-foreground); }
