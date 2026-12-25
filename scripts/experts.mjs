@@ -26,6 +26,72 @@ const PICTURES = {
 
 const length = (text) => [...text].length;
 
+// @@@expert-text - these texts are put in front of other people's agents, and the prompts into their message box. What a
+// maintainer reads in the pull request has to be all of it, and only text.
+const EMOJI_JOINS = /(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F])\u200D(?=\p{Extended_Pictographic})|(?<=\p{Emoji})\uFE0F/gu;
+const HIDDEN = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Co}\p{Zl}\p{Zp}\u2800]|(?![\t\n])\p{Cc}/u;
+const FILE_MENTION = /@["'`]?(?:[/\\~.]|[A-Za-z]:[/\\])/;
+const SHELL_IN_SKILL = /!`|^[ \t]*(?:`{3,}|~{3,})[ \t]*!/m;
+
+/** Every string in `value`, with where it is. */
+function* stringsOf(value, where) {
+  if (typeof value === 'string') yield [where, value];
+  else if (value && typeof value === 'object') for (const [key, inner] of Object.entries(value)) yield* stringsOf(inner, `${where}.${key}`);
+}
+
+function plainTextProblems(value, where) {
+  return [...stringsOf(value, where)].flatMap(([at, text]) => {
+    const hidden = HIDDEN.exec(text.replaceAll('\r\n', '\n').replace(EMOJI_JOINS, ''));
+    return [
+      ...(hidden ? [`${at}: holds a character nobody sees, U+${hidden[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`] : []),
+      ...(FILE_MENTION.test(text) ? [`${at}: "@" straight before a path; write the path without it`] : []),
+    ];
+  });
+}
+
+// A picture carries what it shows and nothing about who made it or where. These are the parts that make up the image.
+const PICTURE_PARTS = {
+  '.png': ['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP', 'cICP', 'sBIT', 'bKGD', 'pHYs'],
+  '.webp': ['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ICCP'],
+};
+
+/** The parts of a picture that are not the image, by name; null when the file is not laid out as its kind is. */
+export function pictureExtras(bytes, ext) {
+  const extras = [];
+  if (ext === '.jpg') {
+    let at = 2;
+    while (at + 4 <= bytes.length && bytes[at] === 0xff) {
+      const marker = bytes[at + 1];
+      const size = bytes.readUInt16BE(at + 2);
+      const label = bytes.subarray(at + 4, at + 4 + 11).toString('latin1');
+      const known = marker === 0xe0 || marker === 0xee || (marker === 0xe2 && label === 'ICC_PROFILE');
+      if ((marker >= 0xe0 && marker <= 0xef && !known) || marker === 0xfe) extras.push(marker === 0xfe ? 'comment' : `APP${marker - 0xe0}`);
+      at += 2 + size;
+      if (marker !== 0xda) continue;
+      // The scan runs to the next marker that is not a restart or a stuffed byte.
+      while (at + 1 < bytes.length && !(bytes[at] === 0xff && bytes[at + 1] !== 0 && !(bytes[at + 1] >= 0xd0 && bytes[at + 1] <= 0xd7))) at += 1;
+      if (bytes[at] === 0xff && bytes[at + 1] === 0xd9) {
+        if (at + 2 !== bytes.length) extras.push('data after the picture');
+        return extras;
+      }
+    }
+    return null;
+  }
+  const png = ext === '.png';
+  let at = png ? 8 : 12;
+  let last = null;
+  while (at + 8 <= bytes.length && last !== 'IEND') {
+    const name = bytes.subarray(png ? at + 4 : at, png ? at + 8 : at + 4).toString('latin1');
+    const size = png ? bytes.readUInt32BE(at) : bytes.readUInt32LE(at + 4);
+    if (!PICTURE_PARTS[ext].includes(name)) extras.push(name.trim());
+    at += png ? size + 12 : 8 + size + (size % 2);
+    last = name;
+  }
+  if (last === null || at > bytes.length || (png && last !== 'IEND')) return null;
+  if (at !== bytes.length) extras.push('data after the picture');
+  return extras;
+}
+
 function textProblems(texts, where) {
   const problems = [];
   const extra = Object.keys(texts).filter((key) => !TEXT_KEYS.includes(key));
@@ -56,6 +122,7 @@ function readSkill(dir, name) {
   const problems = [];
   if (front.name !== name || !SKILL_NAME.test(name)) problems.push(`${path}: name is its folder's, lower-case letters, digits and hyphens`);
   if (!front.description || length(front.description) > 1024) problems.push(`${path}: description, on one line, 1–1024 characters`);
+  if (SHELL_IN_SKILL.test(body)) problems.push(`${path}: "!" straight before code; put a space between them`);
   if (!body || Buffer.byteLength(body) > SKILL_BYTES) problems.push(`${path}: 1–${SKILL_BYTES} bytes of text`);
   return { problems, skill: { name, description: front.description, body } };
 }
@@ -93,10 +160,17 @@ export function inspectExpertDir(dir, id) {
   const ext = extname(avatars[0]);
   const picture = readFileSync(join(dir, avatars[0]));
   if (!PICTURES[ext]?.[1](picture) || picture.byteLength > AVATAR_BYTES) problems.push(`${avatars[0]}: a PNG, JPEG or WebP picture of up to ${AVATAR_BYTES / 1024} KiB`);
+  else {
+    const extras = pictureExtras(picture, ext);
+    if (extras === null) problems.push(`${avatars[0]}: cannot be read to its end`);
+    else if (extras.length) problems.push(`${avatars[0]}: holds more than the picture (${[...new Set(extras)].join(', ')}); save it again as a still picture without metadata`);
+  }
   const whatsNew = files.includes('whats-new.md') ? readFileSync(join(dir, 'whats-new.md'), 'utf8').trim() : '';
   if (length(whatsNew) > WHATS_NEW_LIMIT) problems.push(`whats-new.md: up to ${WHATS_NEW_LIMIT} characters`);
   const skills = (files.includes('skills') ? readdirSync(join(dir, 'skills')).sort() : []).map((name) => readSkill(dir, name));
   problems.push(...skills.flatMap((entry) => entry.problems));
+  problems.push(...plainTextProblems({ author, ...texts, localized }, 'expert.json'), ...plainTextProblems(body, 'EXPERT.md'), ...plainTextProblems(whatsNew, 'whats-new.md'));
+  for (const { skill } of skills) if (skill) problems.push(...plainTextProblems({ description: skill.description, body: skill.body }, `skills/${skill.name}`));
   if (problems.length) fail(`experts/${id}: ${problems.join('; ')}`);
   return {
     id, version, author, category, defaultLocale, texts, localized, featured, body, whatsNew: whatsNew || null,
