@@ -1,4 +1,5 @@
 import { f, me, myName, $, html, render } from '/_gugu/1/glue.js'
+import { wordsFor } from './lib/words.js'
 
 // 輪廻転生 — the human side of the quality loop. The loop agent writes problem cards into this file; people read them
 // by category and decide on a card (做 / 不做). A decision is recorded on the card under the person's id with the time;
@@ -18,16 +19,13 @@ import { f, me, myName, $, html, render } from '/_gugu/1/glue.js'
 // (the folder listed afresh, then gugu.files.open); until then that tab shows no count.
 
 const SKILLS = '代码问题/skills'
-const STATUS = { new: '未处理', proposed: '未处理', stale: '失效', doing: '在做', closed: '已超度', wontfix: '不做' }
 const UNSETTLED = ['new', 'proposed', 'stale']
-const FILTERS = [
-  ['open', '未处理', (c) => UNSETTLED.includes(c.status)],
-  ['doing', '在做', (c) => c.status === 'doing'],
-  ['closed', '已超度', (c) => c.status === 'closed'],
-  ['wontfix', '不做', (c) => c.status === 'wontfix'],
-]
-const CHOICE = { do: '做', skip: '不做' }
-const SIGNAL = { knip: '工具信号 · knip', depcruise: '工具信号 · 依赖环', agent: '语义扫描', report: '报告' }
+const FILTERS = {
+  open: (c) => UNSETTLED.includes(c.status),
+  doing: (c) => c.status === 'doing',
+  closed: (c) => c.status === 'closed',
+  wontfix: (c) => c.status === 'wontfix',
+}
 
 let archive = null      // { handle, cards }, after the archive opens
 let archiveLoading = false
@@ -36,7 +34,7 @@ const cards = () => [...Object.values(f.data.cards ?? {}), ...Object.values(arch
 const cardOf = (id) => f.data.cards?.[id] ?? archive?.cards?.[id]
 const categoryList = () => Object.entries(f.data.categories ?? {}).map(([key, c]) => ({ key, ...c })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 const visible = () => categoryList().filter((c) => !c.hidden)
-const inFilter = (c, key) => FILTERS.find(([k]) => k === key)[2](c)
+const inFilter = (c, key) => FILTERS[key](c)
 
 let category = null     // the category shown; null: the first visible one
 let filter = 'open'
@@ -45,6 +43,7 @@ let config = null       // the right column shows a category's configuration (or
 let wide = false        // three columns (else the detail replaces the list); set by the size observer below
 
 const context = await window.gugu.getContext()
+const words = wordsFor(context.locale)
 const place = { chat: context.chat.id }
 const md = await window.gugu.markdown()
 
@@ -52,7 +51,7 @@ const md = await window.gugu.markdown()
 // recorded in data.people. The member list is read once.
 let members = new Map()
 try { members = new Map((await window.gugu.chats.members(place)).members.map((m) => [m.id, m])) }
-catch (error) { window.gugu.reportError(`读不到群成员：${error.message ?? error}`) }
+catch (error) { window.gugu.reportError(words.membersFailed(error.message ?? error)) }
 const nameOf = (id) => members.get(id)?.name ?? f.data.people?.[id]?.name ?? id
 
 // face, name, what they did, and an @ that puts a mention of them into the composer beside the App (members only:
@@ -60,11 +59,11 @@ const nameOf = (id) => members.get(id)?.name ?? f.data.people?.[id]?.name ?? id
 function person(id, role, size = 'sm') {
   const name = nameOf(id)
   return html`<span class="person" data-key=${id + role}><gugu-avatar user=${id} label=${name} size=${size}></gugu-avatar><span class="pname" title=${name}>${name}</span>${
-    members.has(id) ? html`<button class="at" data-at=${id} aria-label=${'在聊天里 @' + name} title=${'@' + name}>@</button>` : ''}<small class="role">${role}</small></span>`
+    members.has(id) ? html`<button class="at" data-at=${id} aria-label=${words.mention(name)} title=${'@' + name}>@</button>` : ''}<small class="role">${role}</small></span>`
 }
 async function mention(id) {
   try { await window.gugu.dispatch(`@${nameOf(id)} `, { to: { chat: context.chat.id }, draft: true }) }
-  catch (error) { window.gugu.reportError(`没能放进输入框：${error.message ?? error}`) }
+  catch (error) { window.gugu.reportError(words.mentionFailed(error.message ?? error)) }
 }
 function decide(id, choice) {
   const card = f.data.cards[id]
@@ -77,16 +76,16 @@ const short = (l) => l ? `${l.file.split('/').slice(-2).join('/')}${l.line ? ':'
 // ── left: categories, each with its unhandled count; the gear opens its configuration ──
 function categoryNav() {
   const hidden = categoryList().filter((c) => c.hidden)
-  return html`<p class="brand">輪廻転生</p>
-  <ul class="cats" aria-label="分类">${visible().map(({ key, name }) => {
+  return html`<p class="brand">${words.app}</p>
+  <ul class="cats" aria-label=${words.categories}>${visible().map(({ key, name }) => {
     const n = cards().filter((c) => c.category === key && inFilter(c, 'open')).length
     return html`<li data-key=${key} class="cat" aria-selected=${String(category === key)}>
       <button class="cat-pick" data-category=${key} title=${name}><span class="cat-name">${name}</span><small class="n">${n}</small></button>
-      <button class="gear" data-config=${key} aria-label=${name + ' 的配置'} title="配置"><gugu-icon name="settings"></gugu-icon></button></li>`
+      <button class="gear" data-config=${key} aria-label=${words.settingsOf(name)} title=${words.settings}><gugu-icon name="settings"></gugu-icon></button></li>`
   })}</ul>
-  <button class="new-cat" data-new-category><gugu-icon name="plus"></gugu-icon> 新分类</button>
-  ${hidden.length ? html`<details class="hidden-cats"><summary><small>已隐藏 ${hidden.length}</small></summary>
-    <ul>${hidden.map(({ key, name }) => html`<li data-key=${key}><span>${name}</span><button data-unhide=${key}>恢复</button></li>`)}</ul></details>` : ''}`
+  <button class="new-cat" data-new-category><gugu-icon name="plus"></gugu-icon> ${words.newCategory}</button>
+  ${hidden.length ? html`<details class="hidden-cats"><summary><small>${words.hidden(hidden.length)}</small></summary>
+    <ul>${hidden.map(({ key, name }) => html`<li data-key=${key}><span>${name}</span><button data-unhide=${key}>${words.unhide}</button></li>`)}</ul></details>` : ''}`
 }
 
 // ── middle: the category's cards, one line each ──
@@ -94,45 +93,45 @@ function cardList() {
   const pool = cards().filter((c) => c.category === category)
   const list = pool.filter((c) => inFilter(c, filter)).sort((a, b) => a.id.localeCompare(b.id))
   return html`<header class="list-head"><h2>${f.data.categories?.[category]?.name ?? ''}</h2>
-    <div role="tablist" aria-label="状态">${FILTERS.map(([key, label]) =>
-      html`<button role="tab" data-filter=${key} aria-selected=${String(filter === key)}>${label} <small>${key === 'closed' && f.data.archive && !archive?.handle ? '' : pool.filter((c) => inFilter(c, key)).length}</small></button>`)}</div></header>
-  ${filter === 'closed' && archiveLoading ? html`<p class="archive-note muted" role="status">正在读取归档…</p>` : ''}
-  ${filter === 'closed' && archiveError ? html`<div class="archive-note"><p role="alert">${archiveError}</p><button type="button" data-retry-archive>重试归档</button></div>` : ''}
+    <div role="tablist" aria-label=${words.statuses}>${Object.keys(FILTERS).map((key) =>
+      html`<button role="tab" data-filter=${key} aria-selected=${String(filter === key)}>${words.filter[key]} <small>${key === 'closed' && f.data.archive && !archive?.handle ? '' : pool.filter((c) => inFilter(c, key)).length}</small></button>`)}</div></header>
+  ${filter === 'closed' && archiveLoading ? html`<p class="archive-note muted" role="status">${words.readingArchive}</p>` : ''}
+  ${filter === 'closed' && archiveError ? html`<div class="archive-note"><p role="alert">${archiveError}</p><button type="button" data-retry-archive>${words.retryArchive}</button></div>` : ''}
   ${list.length ? html`<ul class="rows">${list.map((c) => {
     const who = c.owner ?? c.createdBy
     return html`<li data-key=${c.id}><button class="row" data-card=${c.id} aria-current=${String(chosen === c.id)}>
       <span class=${'dot ' + c.status}></span><span class="t">${c.title}</span>
       <gugu-avatar user=${who} label=${nameOf(who)} size="xs"></gugu-avatar><code class="w">${short(c.location?.[0])}</code></button></li>`
   })}</ul>` : filter === 'closed' && (archiveLoading || archiveError) ? ''
-    : html`<gugu-empty icon="check"><strong>这里没有${FILTERS.find(([k]) => k === filter)[1]}的卡</strong></gugu-empty>`}`
+    : html`<gugu-empty icon="check"><strong>${words.none[filter]}</strong></gugu-empty>`}`
 }
 
 // ── right: the chosen card ──
 const sectionText = new Map()   // "<card>#<n>" -> markdown, drawn after render by gugu.markdown()
 function detail() {
   const c = chosen && cardOf(chosen)
-  if (!c) return html`<gugu-empty icon="mouse-pointer-click"><strong>选一张卡看详情</strong></gugu-empty>`
+  if (!c) return html`<gugu-empty icon="mouse-pointer-click"><strong>${words.pickCard}</strong></gugu-empty>`
   const mine = c.decisions?.[me]?.choice
-  return html`${wide ? '' : html`<button class="back" data-back><gugu-icon name="chevron-left"></gugu-icon> 返回列表</button>`}
-  <p class="crumb muted"><small>${c.id} · ${SIGNAL[c.signal] ?? c.signal} · ${c.introducedBy}</small></p>
+  return html`${wide ? '' : html`<button class="back" data-back><gugu-icon name="chevron-left"></gugu-icon> ${words.backToList}</button>`}
+  <p class="crumb muted"><small>${c.id} · ${words.signal[c.signal] ?? c.signal} · ${c.introducedBy}</small></p>
   <h1>${c.title}</h1>
-  <div class="meta"><span class=${'status ' + c.status}>${STATUS[c.status] ?? c.status}</span>${c.owner ? person(c.owner, '在跟') : ''}${c.createdBy ? person(c.createdBy, '建卡') : ''}</div>
+  <div class="meta"><span class=${'status ' + c.status}>${words.status[c.status] ?? c.status}</span>${c.owner ? person(c.owner, words.owner) : ''}${c.createdBy ? person(c.createdBy, words.creator) : ''}</div>
   <dl class="fields">
-    <dt>位置</dt><dd><ul class="locs">${(c.location ?? []).map((l) => html`<li><code>${l.file}${l.line ? ':' + l.line : ''}</code>${l.symbol ? html` <small class="muted">${l.symbol}</small>` : ''}</li>`)}</ul></dd>
+    <dt>${words.location}</dt><dd><ul class="locs">${(c.location ?? []).map((l) => html`<li><code>${l.file}${l.line ? ':' + l.line : ''}</code>${l.symbol ? html` <small class="muted">${l.symbol}</small>` : ''}</li>`)}</ul></dd>
     ${(c.sections ?? []).map((p, i) => { sectionText.set(`${c.id}#${i}`, p.md); return html`<dt>${p.label}</dt><dd class="md" data-md=${`${c.id}#${i}`}></dd>` })}
-    <dt>证据级别</dt><dd>${c.evidence ?? '—'}</dd>
-    ${c.closed ? html`<dt>超度</dt><dd>删 ${c.closed.linesDeleted ?? '—'} 行 · 增 ${c.closed.linesAdded ?? 0} 行 · 变异测试 ${c.closed.mutation ?? '—'} ${c.closed.pr ?? ''}</dd>` : ''}
+    <dt>${words.evidence}</dt><dd>${c.evidence ?? '—'}</dd>
+    ${c.closed ? html`<dt>${words.closing}</dt><dd>${words.closed(c.closed.linesDeleted ?? '—', c.closed.linesAdded ?? 0, c.closed.mutation ?? '—')} ${c.closed.pr ?? ''}</dd>` : ''}
   </dl>
-  ${['closed', 'wontfix'].includes(c.status) ? '' : html`<div class="acts">${Object.entries(CHOICE).map(([k, label]) =>
+  ${['closed', 'wontfix'].includes(c.status) ? '' : html`<div class="acts">${Object.entries(words.choice).map(([k, label]) =>
     html`<button data-choice=${k} data-for=${c.id} aria-pressed=${String(mine === k)} class=${k === 'do' ? 'primary' : 'choice'}>${label}</button>`)}</div>`}
   ${Object.keys(c.decisions ?? {}).length ? html`<div class="decided">${Object.entries(c.decisions).map(([who, d]) =>
-    html`<p data-key=${who}>${person(who, `选了「${CHOICE[d.choice] ?? d.choice}」`, 'xs')}<gugu-time datetime=${d.at}></gugu-time></p>`)}</div>` : ''}`
+    html`<p data-key=${who}>${person(who, words.chose(words.choice[d.choice] ?? d.choice), 'xs')}<gugu-time datetime=${d.at}></gugu-time></p>`)}</div>` : ''}`
 }
 function drawText() {
   for (const el of $('#detail').querySelectorAll('[data-md]')) {
     const text = sectionText.get(el.dataset.md) ?? ''
     if (el.dataset.drawn === text) continue
-    try { md.render(el, text) } catch (error) { window.gugu.reportError(`画不出 ${el.dataset.md}：${error.message ?? error}`) }
+    try { md.render(el, text) } catch (error) { window.gugu.reportError(words.drawFailed(el.dataset.md, error.message ?? error)) }
     el.dataset.drawn = text
   }
 }
@@ -146,7 +145,7 @@ async function folderEntry(folder, name) {
     const entries = await window.gugu.files.list({ ...place, folder })
     return entries.find((e) => e.name === name) ?? null
   } catch (error) {
-    if (error.code !== 'not-found') window.gugu.reportError(`读不到 ${folder}：${error.message ?? error}`)
+    if (error.code !== 'not-found') window.gugu.reportError(words.readFailed(folder, error.message ?? error))
     return null
   }
 }
@@ -162,15 +161,15 @@ async function openArchive(retry = false) {
   try {
     const entries = await window.gugu.files.list({ ...place, folder: where.folder })
     const entry = entries.find((e) => e.name === where.name)
-    if (!entry) throw new Error('找不到归档文件。')
+    if (!entry) throw new Error(words.noArchive)
     handle = await window.gugu.files.open(entry)
     const loaded = { handle, cards: handle.data.cards ?? {} }
     handle.onChange(() => { loaded.cards = handle.data.cards ?? {}; draw() })
     archive = loaded
   } catch (error) {
     handle?.close()
-    archiveError = '读不到已超度卡的归档。'
-    window.gugu.reportError(`打不开已超度卡的归档：${error?.message ?? error}`)
+    archiveError = words.archiveUnread
+    window.gugu.reportError(words.archiveFailed(error?.message ?? error))
   } finally {
     archiveLoading = false
     draw()
@@ -187,7 +186,9 @@ function configShell(title) {
   config = true
   draw()
   const box = $('#config')
-  box.innerHTML = '<header><button class="back" data-close-config><gugu-icon name="chevron-left"></gugu-icon> 返回</button><h2></h2><button class="x" data-close-config aria-label="关闭配置"><gugu-icon name="x"></gugu-icon></button></header><p class="note muted"></p><div class="body"></div><footer></footer>'
+  box.innerHTML = '<header><button class="back" data-close-config><gugu-icon name="chevron-left"></gugu-icon> <span></span></button><h2></h2><button class="x" data-close-config><gugu-icon name="x"></gugu-icon></button></header><p class="note muted"></p><div class="body"></div><footer></footer>'
+  box.querySelector('.back span').textContent = words.back
+  box.querySelector('.x').setAttribute('aria-label', words.closeSettings)
   box.querySelector('h2').textContent = title
   return { body: box.querySelector('.body'), foot: box.querySelector('footer'), note: box.querySelector('.note') }
 }
@@ -203,32 +204,32 @@ async function openConfig(key) {
   const cat = f.data.categories[key]
   panel = { key }
   // the header says only what this is; the category's name is the 说明's own title just below
-  const { body, foot, note } = configShell('分类配置')
-  note.textContent = '这一类的说明：loop 每一轮按它找问题，改了下一轮生效。'
+  const { body, foot, note } = configShell(words.categorySettings)
+  note.textContent = words.aboutDescription
   const text = Object.assign(document.createElement('div'), { className: 'skill' })
   body.append(text)
-  foot.append(btn('编辑说明', { act: 'edit' }, true), btn('改名', { act: 'rename' }), btn('上移', { act: 'up' }), btn('下移', { act: 'down' }), btn('隐藏分类', { act: 'hide' }))
+  foot.append(btn(words.edit, { act: 'edit' }, true), btn(words.rename, { act: 'rename' }), btn(words.up, { act: 'up' }), btn(words.down, { act: 'down' }), btn(words.hide, { act: 'hide' }))
   const entry = cat.skill ? await skillEntry(cat.skill.name) : null
-  if (!entry) { text.textContent = '还没有说明。'; return }
+  if (!entry) { text.textContent = words.noDescription; return }
   try {
     const shown = panel
     shown.handle = await window.gugu.files.open(entry)
     const paint = () => { if (panel === shown && !shown.view) md.render(text, shown.handle.text, { file: entry }) }
     paint(); shown.handle.onChange(paint)
-  } catch (error) { window.gugu.reportError(`打不开说明：${error.message ?? error}`) }
+  } catch (error) { window.gugu.reportError(words.descriptionFailed(error.message ?? error)) }
 }
 async function configAction(act, button) {
   const key = panel?.key, cats = f.data.categories
   if (!key) return
   if (act === 'edit') {
     const text = $('#config .skill')
-    if (panel.view) { panel.view.destroy(); panel.view = null; button.textContent = '编辑说明'; md.render(text, panel.handle.text); return }
+    if (panel.view) { panel.view.destroy(); panel.view = null; button.textContent = words.edit; md.render(text, panel.handle.text); return }
     if (!panel.handle) return
     const { EditorView, basicSetup, markdown } = await window.gugu.codemirror()
     text.replaceChildren()
     panel.view = new EditorView({ parent: text, extensions: [basicSetup, markdown(), EditorView.lineWrapping] })
     window.gugu.bind.codemirror(panel.view, panel.handle)
-    button.textContent = '完成'
+    button.textContent = words.done
     return
   }
   if (act === 'hide') { cats[key].hidden = true; if (category === key) category = null; closeConfig(); return }
@@ -242,8 +243,8 @@ async function configAction(act, button) {
     const foot = $('#config footer')
     if (foot.querySelector('input')) return
     const input = Object.assign(document.createElement('input'), { value: cats[key].name })
-    input.setAttribute('aria-label', '新名字')
-    foot.prepend(input, btn('确定', { act: 'rename-ok' }, true)); input.focus()
+    input.setAttribute('aria-label', words.newName)
+    foot.prepend(input, btn(words.ok, { act: 'rename-ok' }, true)); input.focus()
     return
   }
   if (act === 'rename-ok') {
@@ -254,42 +255,42 @@ async function configAction(act, button) {
       if (entry) await window.gugu.files.rename(entry, `${name}.md`)
       f.transact(() => { cats[key].name = name; if (cats[key].skill) cats[key].skill.name = `${name}.md` })
       openConfig(key)
-    } catch (error) { window.gugu.reportError(`改名没成：${error.message ?? error}`) }
+    } catch (error) { window.gugu.reportError(words.renameFailed(error.message ?? error)) }
   }
 }
 
 // 「+ 新分类」: a name and a 说明 (CodeMirror, from a template); saving writes the 说明 into the group folder and adds
 // the category. The loop starts finding cards for it on its next run.
-const TEMPLATE = `# 新分类\n\n**这类问题是什么**：\n\n## 去哪里找\n- \n\n## 正例\n- \n\n## 反例（不算）\n- \n\n## 怎么核到行号才算数\n- 每一条写 \`文件:行\`，并从这几行原样复制一段引文；verifier 找不到就拒。\n\n## 怎么判断不是凑数\n- 0 条是合法的好结果；否掉的候选列进 rejected，每条一句理由。\n\n## 修根的方向\n`
 async function openCreate() {
   panel?.view?.destroy(); panel?.handle?.close()
   panel = { key: null }
-  const { body, foot } = configShell('新分类')
-  const label = document.createElement('label'); label.textContent = '名字 '
-  const input = Object.assign(document.createElement('input'), { name: 'name', placeholder: '比如：重复的状态源' })
+  const { body, foot } = configShell(words.newCategory)
+  const label = document.createElement('label'); label.textContent = words.name + ' '
+  const input = Object.assign(document.createElement('input'), { name: 'name', placeholder: words.nameExample })
   label.append(input)
-  const note = Object.assign(document.createElement('p'), { className: 'muted note', textContent: '说明：这一类问题是什么、去哪里找、什么不算。loop 下一轮按它找。' })
+  const note = Object.assign(document.createElement('p'), { className: 'muted note', textContent: words.whatToWrite })
   const ed = Object.assign(document.createElement('div'), { className: 'skill' })
   body.append(label, note, ed)
-  foot.append(btn('保存', { act: 'create' }, true), btn('取消', { closeConfig: '' }))
+  foot.append(btn(words.save, { act: 'create' }, true), btn(words.cancel, { closeConfig: '' }))
   const { EditorView, basicSetup, markdown } = await window.gugu.codemirror()
-  panel.view = new EditorView({ parent: ed, doc: TEMPLATE, extensions: [basicSetup, markdown(), EditorView.lineWrapping] })
+  panel.view = new EditorView({ parent: ed, doc: words.template(words.newCategory), extensions: [basicSetup, markdown(), EditorView.lineWrapping] })
   input.focus()
 }
 async function create() {
   const input = $('#config input[name=name]'), name = input.value.trim()
   if (!name || categoryList().some((c) => c.name === name)) { input.setAttribute('aria-invalid', 'true'); return }
   try {
-    await window.gugu.files.create({ ...place, folder: SKILLS, name: `${name}.md` }, panel.view.state.doc.toString().replace(/^# 新分类$/m, `# ${name}`))
+    await window.gugu.files.create({ ...place, folder: SKILLS, name: `${name}.md` }, panel.view.state.doc.toString().replace(new RegExp(`^# ${words.newCategory}$`, 'm'), () => `# ${name}`))
     const key = 'c-' + crypto.randomUUID().slice(0, 8)
     const order = Math.max(0, ...categoryList().map((c) => c.order ?? 0)) + 1
     f.data.categories[key] = { name, order, skill: { folder: SKILLS, name: `${name}.md` }, hidden: false, createdBy: me }
     category = key; chosen = null; closeConfig()
-  } catch (error) { window.gugu.reportError(`没能建这个分类：${error.message ?? error}`) }
+  } catch (error) { window.gugu.reportError(words.createFailed(error.message ?? error)) }
 }
 
 // ── layout, built once; render() fills the three columns ──
-$('#shared').innerHTML = '<div class="app"><nav id="cats"></nav><section id="list"></section><article id="detail"></article><section id="config" aria-label="分类配置"></section></div>'
+$('#shared').innerHTML = '<div class="app"><nav id="cats"></nav><section id="list"></section><article id="detail"></article><section id="config"></section></div>'
+$('#config').setAttribute('aria-label', words.categorySettings)
 const app = $('#shared .app')
 new ResizeObserver(() => {
   const was = wide
