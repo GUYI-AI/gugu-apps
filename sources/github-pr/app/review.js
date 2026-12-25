@@ -3,17 +3,20 @@
 import { githubProblem } from './lib/pr.js'
 import { API, HEADERS, SITE } from './lib/github.js'
 import { h } from './lib/dom.js'
+import { setLocale, t } from './lib/words.js'
 
 const g = window.gugu
-const { data } = (await g.getContext()).modal ?? {}
+const ctx = await g.getContext()
+const { data } = ctx.modal ?? {}
+setLocale(ctx.locale)
 const root = document.getElementById('dlg')
-const EVENTS = [['APPROVE', '批准', '可以合并'], ['REQUEST_CHANGES', '请求修改', '合并前要先改'], ['COMMENT', '评论', '只说说看法，不表态']]
+const EVENTS = [['APPROVE', t().approve, t().approveHelp], ['REQUEST_CHANGES', t().requestChanges, t().requestChangesHelp], ['COMMENT', t().comment, t().commentHelp]]
 const say = h('p', { role: 'status', class: 'muted' })
-const body = h('textarea', { rows: 4, 'aria-label': '说明', placeholder: '说明（批准时可以不写）' })
+const body = h('textarea', { rows: 4, 'aria-label': t().summary, placeholder: t().summaryHint })
 const choices = EVENTS.map(([value, label, help], index) => h('label', { class: 'choice' },
   h('input', { type: 'radio', name: 'event', value, ...(index === 0 ? { checked: '' } : {}) }), h('strong', { text: label }), h('small', { class: 'muted', text: ` ${help}` })))
-const cancel = h('button', { onclick: () => g.modal.close(null) }, '取消')
-const go = h('button', { class: 'primary', onclick: () => submit() }, h('gugu-icon', { name: 'circle-check' }), '提交评审')
+const cancel = h('button', { onclick: () => g.modal.close(null) }, t().cancel)
+const go = h('button', { class: 'primary', onclick: () => submit() }, h('gugu-icon', { name: 'circle-check' }), t().submitReview)
 const picked = () => root.querySelector('input[name=event]:checked')?.value ?? 'APPROVE'
 
 function fail(text) {
@@ -26,29 +29,29 @@ function fail(text) {
 async function submit() {
   const event = picked()
   const text = body.value.trim()
-  if (event !== 'APPROVE' && !text) return fail(event === 'COMMENT' ? '评论要写点内容' : '请求修改要写明要改什么')
+  if (event !== 'APPROVE' && !text) return fail(event === 'COMMENT' ? t().commentEmpty : t().requestEmpty)
   go.disabled = cancel.disabled = true
   say.className = 'muted'
-  say.textContent = '正在提交…'
+  say.textContent = t().submitting
   try {
     const answer = await g.credentials.write(SITE, 'POST', `${API}/repos/${data.repo}/pulls/${data.number}/reviews`,
       { commit_id: data.head, event, ...(text ? { body: text } : {}) }, { headers: HEADERS })
     // A page an agent works gets `null`: the host did not send it, the person has to.
-    if (answer === null) return fail('评审要由人来提交')
+    if (answer === null) return fail(t().personReviews)
     const { status, data: reply } = answer
-    if (status === 200) return g.modal.close({ notice: { APPROVE: '已批准', REQUEST_CHANGES: '已请求修改', COMMENT: '已评论' }[event] + ` · ${data.head.slice(0, 7)}` })
+    if (status === 200) return g.modal.close({ notice: { APPROVE: t().approved, REQUEST_CHANGES: t().requested, COMMENT: t().commented }[event] + ` · ${data.head.slice(0, 7)}` })
     fail(githubProblem(status, reply))
   } catch (error) { fail(error.message) }
 }
 
-if (!data?.repo) root.replaceChildren(h('p', { role: 'alert', text: '从 PR 卡片打开这里' }))
+if (!data?.repo) root.replaceChildren(h('p', { role: 'alert', text: t().fromCard }))
 else {
   root.replaceChildren(
     h('p', { text: data.title }),
     h('dl', { class: 'kv' },
       h('dt', { text: 'PR' }), h('dd', {}, h('code', { text: `${data.repo}#${data.number}` })),
-      h('dt', { text: 'head' }), h('dd', {}, h('code', { text: String(data.head) }), ' · 刚刚重新核对'),
-      h('dt', { text: '身份' }), h('dd', { text: `你的 GitHub：${data.login}${data.mine === 'APPROVED' ? ' · 你已批准过' : data.mine === 'CHANGES_REQUESTED' ? ' · 你请求过修改' : ''}` })),
+      h('dt', { text: 'head' }), h('dd', {}, h('code', { text: String(data.head) }), t().checkedNow),
+      h('dt', { text: t().account }), h('dd', { text: t().yourGithub(data.login) + (data.mine === 'APPROVED' ? t().approvedBefore : data.mine === 'CHANGES_REQUESTED' ? t().requestedBefore : '') })),
     h('div', { class: 'choices' }, ...choices),
     body,
     say,
