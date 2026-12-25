@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { loadClientContract } from './client-contract.mjs';
-import { inspectExpertDir, readExperts } from './experts.mjs';
+import { inspectExpertDir, pictureExtras, readExperts } from './experts.mjs';
 import { inspectAppDir, packDir, sha256 } from './lib.mjs';
 import { INDEX_KEY, putObject, readBack, sync } from './sync.mjs';
 
@@ -452,7 +452,7 @@ test('readBack:绕过缓存读源站;这一趟写的版本都在才绿,缺一个
 
 // ── experts/ ──
 
-const PNG = Buffer.from('89504e470d0a1a0a00', 'hex');
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const TEXTS = { name: '校对', profession: '文字校对', description: '找出错字', tags: ['错字', '标点', '语气'], quickPrompts: ['看这段', '改标点', '哪里不顺'], summary: '逐句看一遍，标出要改的地方。' };
 const EXPERT = { version: '1.0.0', author: '咕咕', category: 'content', defaultLocale: 'zh-CN', ...TEXTS, localized: { 'en-US': { ...TEXTS, name: 'Proofreader' } } };
 const SKILL = '---\nname: house-style\ndescription: "Use it for: house style"\n---\n\n# House style\n';
@@ -491,6 +491,52 @@ test('experts: a folder is refused for what an account could not install, and sa
   assert.match(problems({}, { 'run.sh': 'x' }), /unknown files run\.sh/);
   assert.match(problems({}, { 'skills/house-style/SKILL.md': '# no front matter' }), /front matter/);
   assert.match(problems({}, { 'skills/house-style/helper.py': 'x' }), /one SKILL\.md and nothing else/);
+});
+
+test('experts: a text is all visible and only text', () => {
+  const problems = (expert, files) => {
+    try { inspectExpertDir(writeExpert(expert, files), 'proofreader'); return ''; } catch (error) { return error.message; } finally { writeExpert(); }
+  };
+  const skill = (body) => ({ 'skills/house-style/SKILL.md': `---\nname: house-style\ndescription: d\n---\n\n${body}\n` });
+  for (const character of ['\u200B', '\u202E', '\u00AD', '\uFEFF', '\u{E0041}', '\u3164', '\u2028', '\u0007', '\uFE01', '\u200D']) {
+    const code = `U+${character.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
+    assert.ok(problems({}, { 'EXPERT.md': `# 校对\n逐句${character}看` }).includes(`EXPERT.md: holds a character nobody sees, ${code}`), code);
+    assert.ok(problems({}, skill(`# 看${character}看`)).includes(code), `skill ${code}`);
+  }
+  assert.match(problems({ localized: { 'en-US': { ...TEXTS, tags: ['a', 'b\u200Bb', 'c'] } } }), /expert\.json\.localized\.en-US\.tags\.1: holds/);
+  for (const path of ['@/etc/hosts', '看@~/notes', '@./a', '@../a', '@.env', '@"/etc/hosts"', '@C:\\a']) {
+    assert.match(problems({}, { 'EXPERT.md': `# 校对\n${path}` }), /EXPERT\.md: "@" straight before a path/, path);
+    assert.match(problems({}, skill(path)), /skills\/house-style\.body: "@"/, path);
+    assert.match(problems({ quickPrompts: ['看这段', path, '哪里不顺'] }), /quickPrompts\.1: "@"/, path);
+  }
+  for (const code of ['!`date`', '```!\ndate\n```', '- ```! date\n```', 'see ```! date\n```', '> ```!\n> date\n> ```', '~~~ !\ndate\n~~~']) assert.match(problems({}, skill(`# x\n${code}`)), /"!" straight before code/, code);
+  assert.match(problems({ quickPrompts: ['看这段', '看 @notes', '哪里不顺'] }), /expert\.json\.quickPrompts: no "@"/);
+  assert.match(problems({ localized: { 'en-US': { ...TEXTS, quickPrompts: ['a', 'b', 'see @notes'] } } }), /localized\.en-US\.quickPrompts: no "@"/);
+  // Ordinary writing.
+  const fine = '# 校对 👩‍💻 ❤️ 1️⃣\r\n\t写给 a@b.com，用 @types/node 和 @media；真好! `date`\n```sh\ndate\n```';
+  assert.equal(problems({}, { 'EXPERT.md': fine, ...skill(fine) }), '');
+});
+
+test('experts: a picture holds nothing but the picture', () => {
+  const chunk = (name, data) => { const size = Buffer.alloc(4); size.writeUInt32BE(data.length); return Buffer.concat([size, Buffer.from(name), data, Buffer.alloc(4)]); };
+  const riff = (...parts) => Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBP'), ...parts.map(([name, data]) => { const size = Buffer.alloc(4); size.writeUInt32LE(data.length); return Buffer.concat([Buffer.from(name), size, data, Buffer.alloc(data.length % 2)]); })]);
+  const segment = (marker, data) => { const size = Buffer.alloc(2); size.writeUInt16BE(data.length + 2); return Buffer.concat([Buffer.from([0xff, marker]), size, data]); };
+  const jpeg = (...segments) => Buffer.concat([Buffer.from('ffd8', 'hex'), segment(0xe0, Buffer.from('4a46494600010100000100010000', 'hex')), ...segments, segment(0xda, Buffer.from('000000', 'hex')), Buffer.from('12ff0034ffd056', 'hex'), Buffer.from('ffd9', 'hex')]);
+  const image = Buffer.from('abc');
+  assert.deepEqual(pictureExtras(PNG, '.png'), []);
+  assert.deepEqual(pictureExtras(Buffer.concat([PNG.subarray(0, 33), chunk('eXIf', image), chunk('tEXt', image), PNG.subarray(33)]), '.png'), ['eXIf', 'tEXt']);
+  assert.deepEqual(pictureExtras(Buffer.concat([PNG, image]), '.png'), ['data after the picture']);
+  assert.equal(pictureExtras(PNG.subarray(0, 50), '.png'), null);
+  assert.deepEqual(pictureExtras(riff(['VP8X', image], ['VP8L', image]), '.webp'), []);
+  assert.deepEqual(pictureExtras(riff(['VP8L', image], ['EXIF', image], ['XMP ', image]), '.webp'), ['EXIF', 'XMP']);
+  assert.deepEqual(pictureExtras(jpeg(segment(0xe2, Buffer.from('ICC_PROFILE\0'))), '.jpg'), []);
+  assert.deepEqual(pictureExtras(jpeg(segment(0xe1, Buffer.from('Exif\0\0')), segment(0xfe, image)), '.jpg'), ['APP1', 'comment']);
+  assert.deepEqual(pictureExtras(Buffer.concat([jpeg(), image]), '.jpg'), ['data after the picture']);
+  const adobe = Buffer.from('41646f6265006400000000', 'hex');
+  assert.deepEqual(pictureExtras(jpeg(segment(0xee, Buffer.concat([adobe, Buffer.from([1])]))), '.jpg'), []);
+  assert.deepEqual(pictureExtras(jpeg(segment(0xee, Buffer.concat([adobe, image])), segment(0xe0, Buffer.from('private\0text'))), '.jpg'), ['APP14', 'APP0']);
+  const padded = jpeg(Buffer.from('ffff', 'hex'));
+  assert.deepEqual(pictureExtras(Buffer.concat([padded.subarray(0, -2), Buffer.from('ffffffd9', 'hex')]), '.jpg'), []);
 });
 
 test('verify: a changed expert needs a newer version and says what is new', () => {
