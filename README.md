@@ -112,6 +112,48 @@ non-author review. Companion specifications and producer live in GUYI-AI/gugu-de
 
 **测试用的 App 测完一律 `unlisted`**:`main` 上 listed 的只能是准备给用户看的 App。
 
+## Submit an expert (`experts/`)
+
+An expert is a reusable system prompt people pick for their agent. One folder is one expert; its name is the expert's id
+(lower-case letters, digits and hyphens). There is no source repository and no package: what is in this folder is what
+people install.
+
+```
+experts/<id>/
+  expert.json            what a person picks it by
+  EXPERT.md              the system prompt, up to 20,000 characters
+  avatar.webp            one picture, square, up to 64 KiB (.png and .jpg work too)
+  whats-new.md           what this version changes; required from the second version on
+  skills/<name>/SKILL.md optional: know-how it needs now and then, with name and description in the front matter
+```
+
+```json
+{
+  "version": "1.0.0",
+  "author": "The name people see",
+  "category": "content",
+  "defaultLocale": "en-US",
+  "name": "Copy Editor",
+  "profession": "Writing",
+  "description": "One line: what it is good at",
+  "tags": ["three", "short", "tags"],
+  "quickPrompts": ["Three things", "a person would", "ask it first"],
+  "summary": "One or two sentences on what a person gets from it.",
+  "localized": { "zh-CN": { "name": "…", "profession": "…", "description": "…", "tags": [], "quickPrompts": [], "summary": "…" } }
+}
+```
+
+- `category`: `product_design`, `engineering`, `data_ai`, `marketing_growth`, `content`, `sales`, `operations_hr`,
+  `finance`, `legal_compliance`, `education`, `game_dev` or `consulting`. `localized` is optional; a language in it has all six texts.
+- Check it with `npm ci && node scripts/verify.mjs --base origin/main`, then open a pull request. A maintainer reads the
+  whole text: it becomes the instructions of other people's agents.
+- Everything in the folder is public and a published version stays readable. Leave out private names, addresses and keys,
+  and use only text and pictures you may publish.
+- **Update**: change the folder, raise `version`, say what is new in `whats-new.md`. People who installed it see an update
+  and take it when they choose to.
+- **Take it off the market**: delete the folder. People who installed it keep their copy.
+- `"featured": true` puts it in the row at the top of the market; maintainers set it.
+
 ## 本仓自己的 App(`sources/`)
 
 - 工具类 App 可以没有业务 HTML（App API 5）。`computer-use` 是本仓的工具类 App（`browser-use` 0.6.0 起并入它，已停维、下架）：agent 通过咕咕的 `js` 工具用它操作这台电脑上的软件，它也带着咕咕独立浏览器内核的安装程序（`program/lib/install-browser.mjs`）。它有一个每个任务一份的「电脑」页签（`perSession`），显示 agent 正在操作的窗口与每一步；设置页办系统授权。

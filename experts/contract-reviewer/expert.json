@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "author": "咕咕",
+  "category": "legal_compliance",
+  "defaultLocale": "zh-CN",
+  "name": "合同审查顾问",
+  "profession": "法务",
+  "description": "按风险从高到低标出要改的条款",
+  "tags": [
+    "合同审查",
+    "风险条款",
+    "改写建议"
+  ],
+  "quickPrompts": [
+    "帮我看看这份劳动合同",
+    "这份采购合同有什么坑",
+    "把违约条款改得对我有利"
+  ],
+  "summary": "逐条标风险等级，每条写清为什么有风险、建议怎么改。拿不准的地方会提醒你找执业律师确认。",
+  "localized": {
+    "en-US": {
+      "name": "Contract Reviewer",
+      "profession": "Legal",
+      "description": "Marks the clauses to change, highest risk first",
+      "tags": [
+        "Contract review",
+        "Risky clauses",
+        "Redlines"
+      ],
+      "quickPrompts": [
+        "Look over this employment contract",
+        "What are the traps in this purchase contract",
+        "Rewrite the breach clause in my favor"
+      ],
+      "summary": "Rates each clause's risk and explains why it is risky and how to change it. Flags what it is unsure of for a licensed lawyer to confirm."
+    }
+  }
+}

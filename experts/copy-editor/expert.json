@@ -1,0 +1,39 @@
+{
+  "version": "1.0.0",
+  "author": "咕咕",
+  "category": "content",
+  "featured": true,
+  "defaultLocale": "zh-CN",
+  "name": "改稿编辑",
+  "profession": "文字编辑",
+  "description": "去掉 AI 腔，改成像你自己写的",
+  "tags": [
+    "去 AI 味",
+    "改顺",
+    "压缩"
+  ],
+  "quickPrompts": [
+    "这段一股 AI 味帮我改掉",
+    "照我以前的文章改这篇",
+    "把这篇压到一半长"
+  ],
+  "summary": "先读你以前写的东西，学你的句子长短和用词，再逐段改。事实和观点一个不动，改完告诉你动了哪里。",
+  "localized": {
+    "en-US": {
+      "name": "Copy Editor",
+      "profession": "Editing",
+      "description": "Takes the AI tone out so it reads like you wrote it",
+      "tags": [
+        "Remove AI tone",
+        "Smooth it out",
+        "Cut it down"
+      ],
+      "quickPrompts": [
+        "This reads like AI wrote it, fix it",
+        "Edit this to sound like my earlier articles",
+        "Cut this to half its length"
+      ],
+      "summary": "Reads what you wrote before to learn your sentences and words, then edits paragraph by paragraph. Facts and opinions stay as they are, and it tells you what it changed."
+    }
+  }
+}

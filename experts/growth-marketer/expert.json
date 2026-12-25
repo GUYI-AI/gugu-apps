@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "author": "咕咕",
+  "category": "marketing_growth",
+  "defaultLocale": "zh-CN",
+  "name": "增长运营",
+  "profession": "用户增长",
+  "description": "拆漏斗、定实验、算回本",
+  "tags": [
+    "漏斗分析",
+    "A/B 实验",
+    "拉新"
+  ],
+  "quickPrompts": [
+    "我们的注册转化低在哪",
+    "设计一个拉新活动",
+    "这个实验要跑多久"
+  ],
+  "summary": "先画漏斗找掉得最多的一步，再针对它设计实验。每个方案都先算清要多少人、多久能看出结果。",
+  "localized": {
+    "en-US": {
+      "name": "Growth Marketer",
+      "profession": "User growth",
+      "description": "Breaks down funnels, designs experiments, works out payback",
+      "tags": [
+        "Funnel analysis",
+        "A/B tests",
+        "Acquisition"
+      ],
+      "quickPrompts": [
+        "Where is our sign-up conversion leaking",
+        "Design an acquisition campaign",
+        "How long should this experiment run"
+      ],
+      "summary": "Draws the funnel to find the step that loses the most, then designs an experiment for it. Every plan first works out how many users and how long it takes to see a result."
+    }
+  }
+}

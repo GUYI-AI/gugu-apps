@@ -7,10 +7,12 @@
 // 每一版的顺序:包 → 图标 / 截图 → meta。meta 最后写:它在,就说明这一版的文件都齐了,下次直接跳过 —— 已发布的版本
 // 从不重判,新规矩(store/ 的产品页内容)只管新登记的版本。
 import { createHash } from 'node:crypto';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import OSS from 'ali-oss';
 import { bundleKey, fail, metaKey, readApps, rebuildVersion } from './lib.mjs';
 import { loadClientContract } from './client-contract.mjs';
+import { expertDocument, expertKey, expertPublishedAt, expertRow, readExperts } from './experts.mjs';
 
 export const MARKET_PREFIX = 'market/';
 export const INDEX_KEY = `${MARKET_PREFIX}index.json`;
@@ -121,8 +123,9 @@ async function syncVersion(client, app, version, dryRun, log, contract, rebuild)
 }
 
 /** 下载站上的目录:下架的不在里面;每一版 = 索引仓那一行(仓、提交、sha、撤回)+ 它的 meta。 */
-export function buildIndex(apps, metas) {
+export function buildIndex(apps, metas, experts = []) {
   return {
+    experts,
     apps: apps
       .filter((app) => !app.unlisted)
       .map((app) => ({
@@ -156,8 +159,16 @@ export function buildIndex(apps, metas) {
   };
 }
 
-export async function sync({ client, dir = 'apps', dryRun = false, log = console.log, loadContract = loadClientContract, rebuild = rebuildVersion }) {
+/** 一个专家:头像、全文(这一版只写一次)。回它在目录里的那一行。目录里只有现在这一版;文件夹删掉 = 下架,已装的人留着自己那份。 */
+async function syncExpert(client, dir, expert, dryRun) {
+  await putObject(client, MARKET_PREFIX + expert.avatar.key, expert.avatar.bytes, expert.avatar.contentType, dryRun);
+  await putObject(client, MARKET_PREFIX + expertKey(expert), expertDocument(expert), 'application/json; charset=utf-8', dryRun);
+  return expertRow(expert, expertPublishedAt(dir, expert.id));
+}
+
+export async function sync({ client, dir = 'apps', expertsDir = join(dirname(dir), 'experts'), dryRun = false, log = console.log, loadContract = loadClientContract, rebuild = rebuildVersion }) {
   const apps = readApps(dir);
+  const experts = readExperts(expertsDir);
   const metas = new Map();
   // 只有要写新 meta 时才取钉住的客户端规矩:一趟全是已发布版本的 sync 不碰网络。
   let contract;
@@ -167,22 +178,28 @@ export async function sync({ client, dir = 'apps', dryRun = false, log = console
       metas.set(`${app.id}@${version.version}`, await syncVersion(client, app, version, dryRun, log, contractOnce, rebuild));
     }
   }
-  const index = buildIndex(apps, metas);
+  const expertRows = [];
+  for (const expert of experts) expertRows.push(await syncExpert(client, expertsDir, expert, dryRun));
+  const index = buildIndex(apps, metas, expertRows);
   await putObject(client, INDEX_KEY, Buffer.from(JSON.stringify(index)), 'application/json; charset=utf-8', dryRun);
-  log(`index.json: ${index.apps.length} 个 App(下架的 ${apps.length - index.apps.length} 个不在里面)`);
+  log(`index.json: ${index.apps.length} 个 App(下架的 ${apps.length - index.apps.length} 个不在里面),${index.experts.length} 个专家`);
   return index;
 }
 
 /**
- * 读回:下载站对外给的那份目录里,这一趟写的每个 App 的每一版都在,缺一个就报红。带一次性的查询参数、no-cache 请求,
+ * 读回:下载站对外给的那份目录里,这一趟写的每个 App 的每一版、每个专家都在,缺一个就报红。带一次性的查询参数、no-cache 请求,
  * 绕过 CDN 的缓存(index.json 是 max-age=60)直接读源站 —— 读到缓存里的旧目录照样判绿,正是这一步要防的。
  */
 export async function readBack({ index, fetch = globalThis.fetch, url = PUBLIC_INDEX_URL, nonce = `${Date.now()}`, log = console.log }) {
   const response = await fetch(`${url}?readback=${encodeURIComponent(nonce)}`, { headers: { 'Cache-Control': 'no-cache' } });
   if (!response.ok) fail(`读回 ${url} 失败:HTTP ${response.status}`);
   const served = await response.json();
-  const listed = new Set(served.apps.flatMap((app) => app.versions.map((version) => `${app.id}@${version.version}`)));
-  const missing = index.apps.flatMap((app) => app.versions.map((version) => `${app.id}@${version.version}`)).filter((ref) => !listed.has(ref));
+  const refs = ({ apps, experts = [] }) => [
+    ...apps.flatMap((app) => app.versions.map((version) => `${app.id}@${version.version}`)),
+    ...experts.map((expert) => `experts/${expert.id}@${expert.version}`),
+  ];
+  const listed = new Set(refs(served));
+  const missing = refs(index).filter((ref) => !listed.has(ref));
   if (missing.length > 0) fail(`下载站对外的目录里没有这一趟写的 ${missing.join(', ')}`);
   log(served.apps.map((app) => `${app.id}@${app.versions.map((version) => version.version).join(',')}`).join('\n') || '(empty)');
 }
