@@ -152,7 +152,7 @@ experts/<id>/
 - **Update**: change the folder, raise `version`, say what is new in `whats-new.md`. People who installed it see an update
   and take it when they choose to.
 - **Take it off the market**: delete the folder. People who installed it keep their copy.
-- `"featured": true` puts it in the row at the top of the market; maintainers set it.
+- `"featured": true` puts it in the row at the top of the market; maintainers set it, and changing it alone needs no new version.
 
 ## 本仓自己的 App(`sources/`)
 

@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fail, sha256 } from './lib.mjs';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -108,9 +109,10 @@ export function readExperts(dir) {
   return existsSync(dir) ? readdirSync(dir).sort().map((id) => inspectExpertDir(join(dir, id), id)) : [];
 }
 
-export const expertKey = (expert) => `experts/${expert.id}/${expert.version}.json`;
+/** Named by its bytes too: an id taken off the market and submitted again may come back at a version it already had. */
+export const expertKey = (expert) => `experts/${expert.id}/${expert.version}-${sha256(expertDocument(expert)).slice(0, 12)}.json`;
 
-/** What an account installs: the whole expert, in one file. Written once per version, so the same version is the same text for everybody. */
+/** What an account installs: the whole expert, in one file. */
 export function expertDocument(expert) {
   const { id, version, category, texts, localized, body, skills } = expert;
   return Buffer.from(JSON.stringify({ id, version, category, ...texts, localized, avatar: expert.avatar.key, body, skills }));
@@ -141,7 +143,8 @@ const newer = (a, b) => {
   return at !== -1 && x[at] > y[at];
 };
 
-/** Against the branch it goes into: whatever changed in a published expert's folder comes with a newer version and says what is new. */
+/** Against the branch it goes into: whatever changed in a published expert's folder comes with a newer version and says what is new.
+ *  `featured` alone does not: it is the market's own, and nobody who installed the expert has anything to update. */
 export function expertChangeProblems(expert, dir, base) {
   const path = join(dir, expert.id);
   const onBase = (file) => {
@@ -154,8 +157,12 @@ export function expertChangeProblems(expert, dir, base) {
   const before = onBase('expert.json');
   if (before === null) return []; // new in this change
   const git = (...args) => execFileSync('git', [...args, '--', path]).toString().trim();
-  if (!git('diff', '--name-only', base) && !git('ls-files', '--others', '--exclude-standard')) return [];
-  const { version } = JSON.parse(before);
+  const changed = [git('diff', '--name-only', base), git('ls-files', '--others', '--exclude-standard')].filter(Boolean).join('\n');
+  if (!changed) return [];
+  const { featured: _before, ...published } = JSON.parse(before);
+  const { featured: _now, ...listing } = JSON.parse(readFileSync(join(path, 'expert.json'), 'utf8'));
+  if (changed === `${path}/expert.json` && isDeepStrictEqual(listing, published)) return [];
+  const { version } = published;
   const problems = [];
   if (!newer(expert.version, version)) problems.push(`experts/${expert.id}: changed, so its version must be newer than ${version}`);
   if (!expert.whatsNew || expert.whatsNew === onBase('whats-new.md')?.trim()) problems.push(`experts/${expert.id}: whats-new.md says what this version changes`);

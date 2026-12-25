@@ -503,6 +503,13 @@ test('verify: a changed expert needs a newer version and says what is new', () =
   assert.match(verify(base).out, /whats-new\.md says/);
   writeExpert({ version: '1.1.0' }, { 'whats-new.md': '也看病句了' });
   assert.doesNotMatch(verify(base).out, /experts\//);
+  // Whether it is featured is the market's own: nothing to update for those who installed it. With anything else, it is a change.
+  writeExpert({ featured: true });
+  assert.doesNotMatch(verify(base).out, /experts\//);
+  writeExpert({ featured: true, author: '别人' });
+  assert.match(verify(base).out, /version must be newer than 1\.0\.0/);
+  writeExpert({ featured: true }, { 'EXPERT.md': '# 别的字' });
+  assert.match(verify(base).out, /version must be newer than 1\.0\.0/);
   writeExpert();
 });
 
@@ -510,8 +517,8 @@ test('sync: an expert\'s picture and document are written once; the index row na
   const oss = publishedOss();
   const run = () => sync({ client: oss, dir: join(index, 'apps'), log: () => {}, loadContract: async () => contract });
   const [row] = (await run()).experts;
-  const document = oss.objects.get('market/experts/proofreader/1.0.0.json');
-  assert.deepEqual([row.document, row.sha256, row.bytes], ['experts/proofreader/1.0.0.json', sha256(document), document.byteLength]);
+  const document = oss.objects.get(`market/${row.document}`);
+  assert.deepEqual([row.document, row.sha256, row.bytes], [`experts/proofreader/1.0.0-${sha256(document).slice(0, 12)}.json`, sha256(document), document.byteLength]);
   assert.ok(oss.objects.has(`market/${row.avatar}`));
   assert.deepEqual(row.skills, [{ name: 'house-style', description: 'Use it for: house style' }]);
   assert.ok(!('body' in row), 'the index stays small: the text is in the document');
@@ -523,12 +530,17 @@ test('sync: an expert\'s picture and document are written once; the index row na
   await run();
   assert.deepEqual(oss.puts, [INDEX_KEY]);
 
-  writeExpert({}, { 'EXPERT.md': '# 别的字' });
-  await assert.rejects(run(), /字节不同/, 'the same version is the same text for everybody');
-
   rmSync(join(index, 'experts'), { recursive: true });
   assert.deepEqual((await run()).experts, []);
-  assert.ok(oss.objects.has('market/experts/proofreader/1.0.0.json'));
+  assert.ok(oss.objects.has(`market/${row.document}`));
+
+  // The id comes back at the version it had, with another text: published beside the old file, and Apps still publish.
+  writeExpert({}, { 'EXPERT.md': '# 别的字' });
+  const [again] = (await run()).experts;
+  assert.notEqual(again.document, row.document);
+  assert.equal(JSON.parse(oss.objects.get(`market/${again.document}`)).body, '# 别的字');
+  assert.deepEqual(oss.objects.get(`market/${row.document}`), document);
+  writeExpert();
 });
 
 test('readBack: an expert written in this run and not served is an error', async () => {
