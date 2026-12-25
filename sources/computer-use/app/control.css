@@ -21,6 +21,7 @@ button.agent:disabled { cursor: default; }
 button:not(.agent) { display: flex; align-items: center; justify-content: center; align-self: end; gap: 4px; height: 28px; min-width: 56px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--button); color: var(--fg); font: 500 12px/1 -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif; cursor: pointer; transition: background 100ms; }
 button:not(.agent):hover { background: var(--button-hover); }
 button:not(.agent):active { background: var(--pressed); }
+button:not(.agent):disabled { opacity: .6; }
 button:not(.agent):focus-visible { outline: 2px solid var(--muted); outline-offset: 1px; }
 button:not(.agent) > * { pointer-events: none; }
 button:not(.agent) gugu-icon { display: block; width: 12px; height: 12px; }

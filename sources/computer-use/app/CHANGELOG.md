@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.7
+
+- Pressing Stop or Continue on the bar over an operated window now shows at once. If it does not get through within three seconds, the bar says so and can be pressed again. Before, nothing changed and nothing was said.
+- 在被操作窗口的提示条上按“停止”或“继续”，按钮现在会马上变化。三秒内没有生效，提示条会说明，可以再按一次。以前没有任何反应，也没有说明。
+
 ## 0.6.6
 
 - On macOS, an agent can now open a right-click menu or a pop-up button menu in a background app when another app's window is above it but nowhere near it. Before, any such window stopped it. A window that overlaps it or sits within about 50 points still does.
