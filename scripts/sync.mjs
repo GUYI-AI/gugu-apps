@@ -30,7 +30,7 @@ function sameObject(key, bytes, head) {
  * - 不存在才 PUT,仍带 forbid-overwrite 防并发写入;撞上同名时再核 ETag。
  * 回 'written' | 'same'。
  */
-export async function putObject(client, key, bytes, contentType, dryRun = false) {
+export async function putObject(client, key, bytes, contentType, dryRun = false, cacheControl = 'public, max-age=2592000, immutable') {
   if (!key.startsWith(MARKET_PREFIX) || key.includes('..')) fail(`拒绝写 market/ 以外的路径: ${key}`);
   const mutable = key === INDEX_KEY;
   if (dryRun) return 'written';
@@ -45,7 +45,7 @@ export async function putObject(client, key, bytes, contentType, dryRun = false)
   }
   const headers = {
     'Content-Type': contentType,
-    'Cache-Control': mutable ? 'public, max-age=60' : 'public, max-age=2592000, immutable',
+    'Cache-Control': mutable ? 'public, max-age=60' : cacheControl,
     ...(mutable ? {} : { 'x-oss-forbid-overwrite': 'true' }),
   };
   try {
