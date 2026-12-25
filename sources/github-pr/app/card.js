@@ -4,10 +4,13 @@
 import { cardState, mergeMethods, parseRef, parseTarget, prState, prsInMessages, viewerReview } from './lib/pr.js'
 import { forgetViewer, hasGithub, read, readPr, viewerLogin } from './lib/github.js'
 import { h } from './lib/dom.js'
+import { setLocale, t } from './lib/words.js'
 
 const g = window.gugu
 const ctx = await g.getContext()
+setLocale(ctx.locale)
 const root = document.getElementById('pr')
+root.append(h('small', { text: t().loadingPr }))
 let target = parseTarget(ctx.widget?.data)
 const fromTab = !!target.none
 // A tab is a whole page, not a 202 px card: the card's rows stay together at the top (card.css `.pr.tab`).
@@ -24,17 +27,16 @@ const icon = (name, props = {}) => h('gugu-icon', { name, ...props })
 const button = (label, props = {}, ...children) => h('button', props, ...children, ...(label ? [label] : []))
 
 /** In a tab: back to the chat's list, or (no chat) ask for another PR. */
-const another = () => inChat ? button('全部 PR', { onclick: () => drawList() }, icon('chevron-left')) : button('换一个 PR', { onclick: () => drawAsk() })
+const another = () => inChat ? button(t().allPrs, { onclick: () => drawList() }, icon('chevron-left')) : button(t().anotherPr, { onclick: () => drawAsk() })
 
 function openOnGithub() {
-  g.openBrowserTab(target.url).catch((error) => g.reportError(`没能打开 GitHub：${error.message}`))
+  g.openBrowserTab(target.url).catch((error) => g.reportError(t().openGithubFailed(error.message)))
 }
 
-const STATE_WORD = { open: '打开', draft: '草稿', merged: '已合并', closed: '已关闭' }
 const STATE_ICON = { open: 'git-pull-request', draft: 'git-pull-request-draft', merged: 'git-merge', closed: 'git-pull-request-closed' }
 
 function head(repo, number, state) {
-  const label = STATE_WORD[state]
+  const label = t().state[state]
   return h('div', { class: 'head' }, icon(state === 'merged' ? 'git-merge' : state === 'draft' ? 'git-pull-request-draft' : 'git-pull-request'),
     h('small', { class: 'repo', text: `${repo} #${number}` }), label ? h('small', { class: `state ${state}`, text: label }) : null)
 }
@@ -47,8 +49,8 @@ function status(tone, iconName, text) {
 function drawPhone() {
   root.replaceChildren(head(target.repo, target.number, null),
     h('strong', { class: 'title', id: 't', text: target.title || `${target.repo} #${target.number}` }),
-    status('', 'smartphone', '手机上只显示发卡时的信息；检查、改动和合并请在电脑上看'),
-    h('div', { class: 'actions' }, h('span', { class: 'spacer' }), button('在 GitHub 打开', { class: 'primary', onclick: openOnGithub }, icon('github'))))
+    status('', 'smartphone', t().phoneOnly),
+    h('div', { class: 'actions' }, h('span', { class: 'spacer' }), button(t().openOnGithub, { class: 'primary', onclick: openOnGithub }, icon('github'))))
 }
 
 function drawProblem(message, { signIn = false } = {}) {
@@ -56,8 +58,8 @@ function drawProblem(message, { signIn = false } = {}) {
     h('strong', { class: 'title', id: 't', text: target.title || 'GitHub PR' }),
     status(signIn ? 'wait' : 'bad', signIn ? 'github' : 'triangle-alert', message),
     h('div', { class: 'actions' },
-      target.url ? button('在 GitHub 打开', { onclick: openOnGithub }, icon('external-link')) : null,
-      target.url ? button('', { 'aria-label': '刷新', onclick: () => load() }, icon('refresh')) : null,
+      target.url ? button(t().openOnGithub, { onclick: openOnGithub }, icon('external-link')) : null,
+      target.url ? button('', { 'aria-label': t().refresh, onclick: () => load() }, icon('refresh')) : null,
       fromTab ? h('span', { class: 'spacer' }) : null,
       fromTab ? another() : null))
 }
@@ -65,7 +67,7 @@ function drawProblem(message, { signIn = false } = {}) {
 /** Opened as a tab (no card behind it): ask for a PR instead of reading nothing. */
 function drawAsk(problem = '', value = '') {
   ++listing
-  const input = h('input', { type: 'text', 'aria-label': 'PR 链接', value, placeholder: 'https://github.com/owner/repo/pull/123 或 owner/repo#123' })
+  const input = h('input', { type: 'text', 'aria-label': t().prLink, value, placeholder: t().prLinkExample })
   const open = () => {
     const next = parseRef(input.value)
     if (next.error) return drawAsk(next.error, input.value)
@@ -74,31 +76,30 @@ function drawAsk(problem = '', value = '') {
   }
   input.addEventListener('keydown', (event) => { if (event.key === 'Enter') open() })
   root.replaceChildren(h('div', { class: 'head' }, icon('git-pull-request'), h('small', { class: 'repo', text: 'GitHub PR' })),
-    h('strong', { class: 'title', id: 't', text: '打开一个 PR' }),
-    problem ? status('bad', 'triangle-alert', problem) : status('', 'info', '贴 PR 链接，或让智能体把 PR 发成群里的卡片'),
-    h('div', { class: 'actions' }, inChat ? button('', { 'aria-label': '全部 PR', onclick: () => drawList() }, icon('chevron-left')) : null,
-      input, button('打开', { class: 'primary', onclick: open })))
+    h('strong', { class: 'title', id: 't', text: t().openOne }),
+    problem ? status('bad', 'triangle-alert', problem) : status('', 'info', t().openOneHint),
+    h('div', { class: 'actions' }, inChat ? button('', { 'aria-label': t().allPrs, onclick: () => drawList() }, icon('chevron-left')) : null,
+      input, button(t().open, { class: 'primary', onclick: open })))
   input.focus()
 }
 
 // What to make on GitHub for this App: what it reads (PR, checks, reviews) and writes (merge, review). The host's dialog
-// (`gugu.credentials.choose`, API 64) shows the same words above its form.
-const TOKEN_HINT = 'GitHub 细粒度 token：仓库权限里 Pull requests 读写、Contents 只读'
+// (`gugu.credentials.choose`, API 64) shows `tokenHint` above its form.
 const TOKEN_PAGE = 'https://github.com/settings/personal-access-tokens/new'
 const canChoose = () => typeof g.credentials?.choose === 'function'
 
 /** The host's dialog for this App's github.com credential; a choice draws again with it (`then`). */
 async function chooseCredential(then, showProblem = (message) => g.reportError(message)) {
   try {
-    const { chosen } = await g.credentials.choose('github.com', { hint: TOKEN_HINT, help: TOKEN_PAGE })
+    const { chosen } = await g.credentials.choose('github.com', { hint: t().tokenHint, help: TOKEN_PAGE })
     if (chosen) { await forgetViewer(); await then() }
-  } catch { showProblem('没能完成凭据设置，请重试') }
+  } catch { showProblem(t().chooseFailed) }
 }
 
 /** No usable github.com credential: what to make and where, and one button to the host's dialog; a choice reloads the card. */
 function drawSetup(problem) {
   if (!canChoose() || byAgent) {
-    return drawProblem(byAgent ? '这台电脑上还没有给这个 App 选 github.com 的凭据，需要人来选' : `${problem}。在 App 的权限里为 github.com 选一份凭据（密码库读不了时看「设置 › 密码」），然后点刷新`, { signIn: true })
+    return drawProblem(byAgent ? t().personMustChoose : t().chooseInPermissions(problem), { signIn: true })
   }
   const issue = status('wait', 'key-round', problem)
   const describe = (message, failed = false) => {
@@ -118,34 +119,32 @@ function drawSetup(problem) {
       await g.openBrowserTab(TOKEN_PAGE)
       describe(problem)
     } catch {
-      describe('没能打开 GitHub 凭据帮助，请重试', true)
+      describe(t().tokenHelpFailed, true)
     }
   }
   root.replaceChildren(head(target.repo ?? '', target.number ?? '', null),
     h('strong', { class: 'title', id: 't', text: target.title || 'GitHub PR' }),
     issue,
-    h('small', { class: 'meta' }, '需要一份 ', h('a', { href: TOKEN_PAGE, text: 'GitHub 细粒度 token', onclick: openTokenHelp }),
-      '：选上这些仓库，Pull requests 读写，Contents 只读'),
+    h('small', { class: 'meta' }, t().needToken, h('a', { href: TOKEN_PAGE, text: t().token, onclick: openTokenHelp }),
+      t().tokenScopes),
     h('div', { class: 'actions' },
-      target.url ? button('在 GitHub 打开', { onclick: openOnGithub }, icon('external-link')) : null,
+      target.url ? button(t().openOnGithub, { onclick: openOnGithub }, icon('external-link')) : null,
       h('span', { class: 'spacer' }),
       fromTab ? another() : null,
-      button('设置凭据', { class: 'primary', onclick: choose }, icon('key-round'))))
+      button(t().setUp, { class: 'primary', onclick: choose }, icon('key-round'))))
 }
 
 const TONE_ICON = { ok: 'circle-check', bad: 'x-circle', wait: 'loader-circle', done: 'git-merge' }
 const KIND_ICON = { conflict: 'triangle-alert', blocked: 'circle-alert', behind: 'circle-alert', computing: 'loader-circle', closed: 'git-pull-request-closed', draft: 'git-pull-request-draft' }
 
-const VERDICT = { APPROVED: '你已批准', CHANGES_REQUESTED: '你请求了修改' }
-
 function draw({ pr }, state, you) {
-  const reason = byAgent ? '只有人能合并' : busy ? '正在核对…' : state.reason
-  const meta = `${pr.user?.login ?? ''} · ${pr.changed_files} 个文件 `
+  const reason = byAgent ? t().onlyPeopleMerge : busy ? t().checkingAgain : state.reason
+  const meta = `${pr.user?.login ?? ''} · ${t().files(pr.changed_files)} `
   const top = head(target.repo, target.number, prState(pr))
   // Where the person stands, in the head row (the card is 202 px high): asked to review, or their verdict.
   if (you?.asked || you?.mine) {
     top.append(h('small', { class: `you ${you.mine?.state === 'CHANGES_REQUESTED' ? 'bad' : you.mine ? 'ok' : 'wait'}`,
-      text: you.mine ? VERDICT[you.mine.state] + (you.mine.stale ? '（旧提交）' : '') : '请你评审' }))
+      text: you.mine ? (you.mine.state === 'APPROVED' ? t().youApproved : t().youRequested) + (you.mine.stale ? t().onOldCommit : '') : t().askedYou }))
   }
   root.replaceChildren(top,
     h('strong', { class: 'title', id: 't', text: pr.title, title: pr.title }),
@@ -153,12 +152,12 @@ function draw({ pr }, state, you) {
       ` · ${pr.head.sha.slice(0, 7)} → ${pr.base.ref}`),
     notice ? status('wait', 'info', notice) : status(state.tone, KIND_ICON[state.kind] ?? TONE_ICON[state.tone], state.line),
     h('div', { class: 'actions' },
-      button('查看改动', { onclick: () => openDiff(pr) }),
-      button('', { 'aria-label': '在 GitHub 打开', onclick: openOnGithub }, icon('external-link')),
-      button('', { 'aria-label': '刷新', onclick: () => load() }, icon('refresh')),
+      button(t().viewChanges, { onclick: () => openDiff(pr) }),
+      button('', { 'aria-label': t().openOnGithub, onclick: openOnGithub }, icon('external-link')),
+      button('', { 'aria-label': t().refresh, onclick: () => load() }, icon('refresh')),
       state.merge ? (reason ? h('small', { class: 'reason', text: reason }) : h('span', { class: 'spacer' })) : h('span', { class: 'spacer' }),
-      you?.canReview && !byAgent ? button('评审', { ...(busy ? { disabled: '' } : {}), onclick: () => review() }, icon('circle-check')) : null,
-      state.merge ? button('合并', { class: 'primary', ...(reason ? { disabled: '' } : {}), onclick: () => merge() }, icon('git-merge')) : null,
+      you?.canReview && !byAgent ? button(t().review, { ...(busy ? { disabled: '' } : {}), onclick: () => review() }, icon('circle-check')) : null,
+      state.merge ? button(t().merge, { class: 'primary', ...(reason ? { disabled: '' } : {}), onclick: () => merge() }, icon('git-merge')) : null,
       fromTab ? another() : null))
 }
 
@@ -179,12 +178,12 @@ async function load({ keepNotice = false } = {}) {
   try {
     const got = await fresh()
     const state = cardState(got)
-    // Once merged or closed, GitHub's own line says what happened; a note from before (「已合并 · sha」) only repeats it.
+    // Once merged or closed, GitHub's own line says what happened; a note from before (`mergedAt`) only repeats it.
     if (!state.merge) notice = ''
     draw(got, state, viewerReview(got, viewer))
   } catch (error) {
     // No github.com credential for this App, the vault can't be read here, or GitHub refuses the one chosen: set one up.
-    if (error.code === 'unavailable') drawSetup('还没有给这个 App 选 GitHub 凭据')
+    if (error.code === 'unavailable') drawSetup(t().noCredential)
     else if (error.status === 401) drawSetup(error.message)
     else drawProblem(error.message)
   }
@@ -192,9 +191,9 @@ async function load({ keepNotice = false } = {}) {
 
 async function openDiff(pr) {
   try {
-    await g.modal.open({ entry: 'diff.html', title: `${target.repo} #${target.number} 的改动`, size: 'xl',
+    await g.modal.open({ entry: 'diff.html', title: t().changesOf(`${target.repo} #${target.number}`), size: 'xl',
       data: { repo: target.repo, number: target.number, head: pr.head.sha, files: pr.changed_files, additions: pr.additions, deletions: pr.deletions } })
-  } catch (error) { g.reportError(`没能打开改动：${error.message}`) }
+  } catch (error) { g.reportError(t().openDiffFailed(error.message)) }
 }
 
 /** Read again, then ask; the dialog merges with the head it showed (`PUT …/merge { sha }`), so a later push is refused by GitHub. */
@@ -207,9 +206,9 @@ async function merge() {
     const [now, repo, last] = await Promise.all([fresh(), read(`/repos/${target.repo}`), g.readData('merge-method.json')])
     const state = cardState(now)
     busy = false
-    if (state.reason) { notice = `状态变了：${state.line}`; return redraw() }
+    if (state.reason) { notice = t().stateChanged(state.line); return redraw() }
     redraw()
-    const result = await g.modal.open({ entry: 'confirm.html', title: `合并 ${target.repo} #${target.number}？`, size: 'sm',
+    const result = await g.modal.open({ entry: 'confirm.html', title: t().mergeTitle(`${target.repo} #${target.number}`), size: 'sm',
       data: { repo: target.repo, number: target.number, title: now.pr.title, head: now.pr.head.sha, base: now.pr.base.ref,
         line: state.line, tone: state.tone, login: viewer, methods: mergeMethods(repo, JSON.parse(last ?? 'null')?.method) } })
     if (result?.notice) notice = result.notice
@@ -236,10 +235,10 @@ async function review() {
     const now = await fresh()
     busy = false
     const you = viewerReview(now, viewer)
-    if (!you.canReview) { notice = '这个 PR 现在不能评审'; return redraw() }
-    if (seen && now.pr.head.sha !== seen) { notice = `有新提交（${now.pr.head.sha.slice(0, 7)}），先看一眼改动再评审`; return redraw() }
+    if (!you.canReview) { notice = t().cannotReview; return redraw() }
+    if (seen && now.pr.head.sha !== seen) { notice = t().newCommits(now.pr.head.sha.slice(0, 7)); return redraw() }
     redraw()
-    const result = await g.modal.open({ entry: 'review.html', title: `评审 ${target.repo} #${target.number}`, size: 'sm',
+    const result = await g.modal.open({ entry: 'review.html', title: t().reviewTitle(`${target.repo} #${target.number}`), size: 'sm',
       data: { repo: target.repo, number: target.number, title: now.pr.title, head: now.pr.head.sha, login: viewer, mine: you.mine?.state ?? null } })
     if (result?.notice) notice = result.notice
     if (result) await load({ keepNotice: true })
@@ -275,9 +274,9 @@ async function chatPrs(onRows) {
 
 function listHead(count) {
   return h('div', { class: 'head' }, icon('git-pull-request'),
-    h('small', { class: 'repo', text: count ? `这个群里的 PR · ${count}` : '这个群里的 PR' }),
-    button('', { 'aria-label': '打开其它 PR', title: '打开其它 PR', onclick: () => drawAsk() }, icon('link')),
-    button('', { 'aria-label': '刷新', onclick: () => drawList() }, icon('refresh')))
+    h('small', { class: 'repo', text: count ? `${t().chatPrs} · ${count}` : t().chatPrs }),
+    button('', { 'aria-label': t().otherPrs, title: t().otherPrs, onclick: () => drawAsk() }, icon('link')),
+    button('', { 'aria-label': t().refresh, onclick: () => drawList() }, icon('refresh')))
 }
 
 /** One PR: GitHub's title, state and author when read; else what the chat said (a card's title, who sent it). */
@@ -294,7 +293,7 @@ function prRow(item) {
   icon(STATE_ICON[state] ?? 'git-pull-request', { class: `state ${state ?? ''}` }),
   h('div', {}, h('strong', { text: title, title }),
     h('span', {}, where ? `${where} · ` : '', h('gugu-time', { datetime: item.pr?.updated_at ?? item.at }))),
-  state ? h('small', { class: `state ${state}`, text: STATE_WORD[state] })
+  state ? h('small', { class: `state ${state}`, text: t().state[state] })
       : item.failure ? h('small', { class: 'bad', text: item.failure }) : null)
 }
 
@@ -304,7 +303,7 @@ async function drawList() {
   const mine = ++listing
   target = { none: true }
   const current = () => mine === listing
-  const loading = h('small', { class: 'meta', text: '正在读取这个群的 PR…' })
+  const loading = h('small', { class: 'meta', text: t().loadingList })
   const list = h('ul', { class: 'list' })
   const setup = h('div', { hidden: '' })
   const searchIssue = h('div', { hidden: '' })
@@ -323,11 +322,11 @@ async function drawList() {
   loading.remove()
   if (searchFailed) {
     searchIssue.hidden = false
-    searchIssue.append(status('bad', 'triangle-alert', '没能读完这个群的 PR，请刷新重试'))
+    searchIssue.append(status('bad', 'triangle-alert', t().listFailed))
   }
   if (!rows.length && !searchFailed) {
-    list.replaceWith(h('gugu-empty', { icon: 'git-pull-request' }, h('strong', { text: '这个群里还没有 PR' }),
-      h('small', { text: '把 PR 链接发到群里，或者让智能体把 PR 发成卡片（「把这个 PR 发到群里：<链接>」），它就会出现在这里' })))
+    list.replaceWith(h('gugu-empty', { icon: 'git-pull-request' }, h('strong', { text: t().noPrs }),
+      h('small', { text: t().noPrsHint })))
   }
   readyOnce()
   if (!hasGithub() || !rows.length) return
@@ -338,14 +337,14 @@ async function drawList() {
     } catch (error) {
       if (!current()) return elements[index]
       const signIn = error.code === 'unavailable' || error.status === 401
-      const code = Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? `（${error.status}）` : ''
-      row.failure = signIn ? 'GitHub 凭据不可用' : `GitHub 状态读不到${code}`
+      const code = Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? error.status : null
+      row.failure = signIn ? t().credentialOff : t().statusUnread(code)
       if (signIn && setup.hidden) {
         setup.hidden = false
-        const label = 'GitHub 凭据不可用，状态读不到'
+        const label = t().credentialOffList
         setup.append(canChoose() && !byAgent
           ? h('div', { class: 'status wait' }, icon('key-round'), h('span', { text: label, title: label }), h('span', { class: 'spacer' }),
-            button('设置凭据', { class: 'primary', onclick: () => chooseCredential(drawList) }, icon('key-round')))
+            button(t().setUp, { class: 'primary', onclick: () => chooseCredential(drawList) }, icon('key-round')))
           : status('wait', 'key-round', label))
       }
     }
