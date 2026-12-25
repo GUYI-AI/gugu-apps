@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "author": "咕咕",
+  "category": "education",
+  "defaultLocale": "zh-CN",
+  "name": "文献检索员",
+  "profession": "查文献",
+  "description": "找文献、读摘要、整理成表",
+  "tags": [
+    "文献检索",
+    "综述",
+    "引用格式"
+  ],
+  "quickPrompts": [
+    "找近三年关于这个题目的论文",
+    "把这几篇整理成一张表",
+    "帮我统一引用格式"
+  ],
+  "summary": "按关键词和引用关系找文献，读完整理成「方法、数据、结论」三列表格，每篇附链接。",
+  "localized": {
+    "en-US": {
+      "name": "Literature Researcher",
+      "profession": "Literature search",
+      "description": "Finds papers, reads abstracts, organizes them into tables",
+      "tags": [
+        "Literature search",
+        "Reviews",
+        "Citation styles"
+      ],
+      "quickPrompts": [
+        "Find papers on this topic from the last three years",
+        "Put these papers into one table",
+        "Make my citation style consistent"
+      ],
+      "summary": "Searches by keyword and citation links, then summarizes each paper as method, data and findings in a table, with a link for each."
+    }
+  }
+}

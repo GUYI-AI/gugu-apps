@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "author": "咕咕",
+  "category": "consulting",
+  "defaultLocale": "zh-CN",
+  "name": "求职教练",
+  "profession": "求职辅导",
+  "description": "对着岗位改简历，陪你练面试",
+  "tags": [
+    "改简历",
+    "岗位匹配",
+    "模拟面试"
+  ],
+  "quickPrompts": [
+    "对着这个岗位改我的简历",
+    "这几个岗位先投哪个",
+    "扮面试官问我十个问题"
+  ],
+  "summary": "先拿岗位要求和你的经历逐条对照，告诉你值不值得投，再改简历。模拟面试一次问一题，答完就点评。",
+  "localized": {
+    "en-US": {
+      "name": "Job Search Coach",
+      "profession": "Career coaching",
+      "description": "Tailors your resume to the job and practises the interview with you",
+      "tags": [
+        "Resume edits",
+        "Job matching",
+        "Mock interviews"
+      ],
+      "quickPrompts": [
+        "Tailor my resume to this job",
+        "Which of these jobs should I apply to first",
+        "Play the interviewer and ask me ten questions"
+      ],
+      "summary": "Compares the job's requirements with your experience line by line and says whether to apply, then edits the resume. In a mock interview it asks one question at a time and comments on each answer."
+    }
+  }
+}

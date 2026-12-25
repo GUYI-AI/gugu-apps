@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { loadClientContract } from './client-contract.mjs';
+import { inspectExpertDir, readExperts } from './experts.mjs';
 import { inspectAppDir, packDir, sha256 } from './lib.mjs';
 import { INDEX_KEY, putObject, readBack, sync } from './sync.mjs';
 
@@ -447,4 +448,104 @@ test('readBack:绕过缓存读源站;这一趟写的版本都在才绿,缺一个
     readBack({ index: written, fetch: async () => ({ ok: false, status: 503 }), url: 'https://site/market/index.json', log: () => {} }),
     /HTTP 503/
   );
+});
+
+// ── experts/ ──
+
+const PNG = Buffer.from('89504e470d0a1a0a00', 'hex');
+const TEXTS = { name: '校对', profession: '文字校对', description: '找出错字', tags: ['错字', '标点', '语气'], quickPrompts: ['看这段', '改标点', '哪里不顺'], summary: '逐句看一遍，标出要改的地方。' };
+const EXPERT = { version: '1.0.0', author: '咕咕', category: 'content', defaultLocale: 'zh-CN', ...TEXTS, localized: { 'en-US': { ...TEXTS, name: 'Proofreader' } } };
+const SKILL = '---\nname: house-style\ndescription: "Use it for: house style"\n---\n\n# House style\n';
+
+/** `experts/proofreader/` in the index repository; null leaves a file out. */
+function writeExpert(expert = {}, files = {}) {
+  const dir = join(index, 'experts', 'proofreader');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(join(dir, 'skills', 'house-style'), { recursive: true });
+  const all = { 'expert.json': JSON.stringify({ ...EXPERT, ...expert }), 'EXPERT.md': '# 校对\n逐句看。\n', 'avatar.png': PNG, 'skills/house-style/SKILL.md': SKILL, ...files };
+  for (const [name, content] of Object.entries(all)) if (content !== null) writeFileSync(join(dir, name), content);
+  return dir;
+}
+
+test('experts: every published one passes its own check', () => {
+  const experts = readExperts(join(scripts, '..', 'experts'));
+  assert.ok(experts.length > 0);
+  assert.equal(new Set(experts.map((expert) => expert.texts.name)).size, experts.length);
+});
+
+test('experts: a folder is refused for what an account could not install, and says each thing', () => {
+  const problems = (expert, files) => {
+    const dir = writeExpert(expert, files);
+    try { inspectExpertDir(dir, 'proofreader'); } catch (error) { return error.message; }
+    return null;
+  };
+  assert.equal(problems(), null);
+  assert.match(problems({ category: 'cooking' }), /category: one of/);
+  assert.match(problems({ tags: ['a', 'b'] }), /tags: exactly three/);
+  assert.match(problems({ name: '校'.repeat(41) }), /name: 1–40/);
+  assert.match(problems({ price: 1 }), /unknown fields price/);
+  assert.match(problems({ localized: { 'en-US': { name: 'Only a name' } } }), /localized\.en-US\.summary/);
+  assert.match(problems({}, { 'EXPERT.md': null }), /EXPERT\.md: missing/);
+  assert.match(problems({}, { 'avatar.png': 'text' }), /avatar\.png: a PNG/);
+  assert.match(problems({}, { 'avatar.webp': PNG }), /one picture named avatar/);
+  assert.match(problems({}, { 'run.sh': 'x' }), /unknown files run\.sh/);
+  assert.match(problems({}, { 'skills/house-style/SKILL.md': '# no front matter' }), /front matter/);
+  assert.match(problems({}, { 'skills/house-style/helper.py': 'x' }), /one SKILL\.md and nothing else/);
+});
+
+test('verify: a changed expert needs a newer version and says what is new', () => {
+  writeExpert();
+  const base = commitIndex('expert 1.0.0');
+  assert.match(verify(base).out, /1 个专家/);
+  writeExpert({ description: '找出错字和病句' });
+  assert.match(verify(base).out, /version must be newer than 1\.0\.0/);
+  writeExpert({ version: '1.1.0' });
+  assert.match(verify(base).out, /whats-new\.md says/);
+  writeExpert({ version: '1.1.0' }, { 'whats-new.md': '也看病句了' });
+  assert.doesNotMatch(verify(base).out, /experts\//);
+  // Whether it is featured is the market's own: nothing to update for those who installed it. With anything else, it is a change.
+  writeExpert({ featured: true });
+  assert.doesNotMatch(verify(base).out, /experts\//);
+  writeExpert({ featured: true, author: '别人' });
+  assert.match(verify(base).out, /version must be newer than 1\.0\.0/);
+  writeExpert({ featured: true }, { 'EXPERT.md': '# 别的字' });
+  assert.match(verify(base).out, /version must be newer than 1\.0\.0/);
+  writeExpert();
+});
+
+test('sync: an expert\'s picture and document are written once; the index row names the document by its bytes; a removed folder leaves the index and keeps the file', async () => {
+  const oss = publishedOss();
+  const run = () => sync({ client: oss, dir: join(index, 'apps'), log: () => {}, loadContract: async () => contract });
+  const [row] = (await run()).experts;
+  const document = oss.objects.get(`market/${row.document}`);
+  assert.deepEqual([row.document, row.sha256, row.bytes], [`experts/proofreader/1.0.0-${sha256(document).slice(0, 12)}.json`, sha256(document), document.byteLength]);
+  assert.ok(oss.objects.has(`market/${row.avatar}`));
+  assert.deepEqual(row.skills, [{ name: 'house-style', description: 'Use it for: house style' }]);
+  assert.ok(!('body' in row), 'the index stays small: the text is in the document');
+  assert.equal(JSON.parse(document).body, '# 校对\n逐句看。');
+  assert.equal(JSON.parse(document).skills[0].body, '# House style');
+  assert.ok(Date.parse(row.publishedAt) > 0);
+
+  oss.puts = [];
+  await run();
+  assert.deepEqual(oss.puts, [INDEX_KEY]);
+
+  rmSync(join(index, 'experts'), { recursive: true });
+  assert.deepEqual((await run()).experts, []);
+  assert.ok(oss.objects.has(`market/${row.document}`));
+
+  // The id comes back at the version it had, with another text: published beside the old file, and Apps still publish.
+  writeExpert({}, { 'EXPERT.md': '# 别的字' });
+  const [again] = (await run()).experts;
+  assert.notEqual(again.document, row.document);
+  assert.equal(JSON.parse(oss.objects.get(`market/${again.document}`)).body, '# 别的字');
+  assert.deepEqual(oss.objects.get(`market/${row.document}`), document);
+  writeExpert();
+});
+
+test('readBack: an expert written in this run and not served is an error', async () => {
+  const written = { apps: [], experts: [{ id: 'proofreader', version: '1.1.0' }] };
+  const site = (experts) => async () => ({ ok: true, status: 200, json: async () => ({ apps: [], ...experts }) });
+  await readBack({ index: written, fetch: site({ experts: written.experts }), log: () => {} });
+  await assert.rejects(readBack({ index: written, fetch: site({}), log: () => {} }), /experts\/proofreader@1\.1\.0/);
 });

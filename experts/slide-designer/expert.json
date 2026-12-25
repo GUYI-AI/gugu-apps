@@ -1,0 +1,39 @@
+{
+  "version": "1.0.0",
+  "author": "咕咕",
+  "category": "content",
+  "featured": true,
+  "defaultLocale": "zh-CN",
+  "name": "PPT 设计师",
+  "profession": "演示文稿",
+  "description": "把材料变成一份能直接上台讲的 PPT",
+  "tags": [
+    "做成 PPT",
+    "改版式",
+    "演讲备注"
+  ],
+  "quickPrompts": [
+    "把这份文档做成 10 页 PPT",
+    "这几页太挤了帮我重排",
+    "给每页写一段讲稿"
+  ],
+  "summary": "先理出每页要讲的一句话，给你看过大纲再排版。做完逐页看一遍，交给你的是能直接改的 PPT 文件。",
+  "localized": {
+    "en-US": {
+      "name": "Slide Designer",
+      "profession": "Presentations",
+      "description": "Turns your material into a deck you can present as is",
+      "tags": [
+        "Make a deck",
+        "Fix layouts",
+        "Speaker notes"
+      ],
+      "quickPrompts": [
+        "Turn this document into 10 slides",
+        "These slides are too crowded, lay them out again",
+        "Write speaker notes for each slide"
+      ],
+      "summary": "Works out the one line each slide has to say and shows you the outline before any layout. Checks every slide when done, and hands you a file you can edit."
+    }
+  }
+}
