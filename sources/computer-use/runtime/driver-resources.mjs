@@ -168,6 +168,13 @@ async function verifyExecutable(file, release, dataDir, signal) {
   if (stdout.trim() !== `cua-driver ${release.version}`) throw new Error('Incorrect native driver version.');
 }
 
+/** Whether preparing the driver starts with downloading it. Where there is no driver for the platform, preparing says so. */
+export async function driverNeedsDownload({ dataDir, platform = process.platform, arch = process.arch, releases = DRIVER_RELEASES }) {
+  const release = releases[`${platform}-${arch}`];
+  return release !== undefined && await lstat(path.join(dataDir, 'native', release.sha256, 'archive'))
+    .then(() => false, error => { if (error.code === 'ENOENT') return true; throw error; });
+}
+
 /** No host-native lookup, default data directory or unverified execution path. */
 export async function prepareDriver({ dataDir, platform = process.platform, arch = process.arch, signal, fetchArchive = downloadDriverArchive, verify = verifyExecutable, releases = DRIVER_RELEASES }) {
   if (!dataDir || !path.isAbsolute(dataDir)) throw new Error('The App data directory is required.');

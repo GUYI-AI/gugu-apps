@@ -41,6 +41,11 @@ export function createComputerProgram({ specs, native, platform = process.platfo
       }
       const signal = extra.signal ? AbortSignal.any([lifetime.signal, extra.signal]) : lifetime.signal;
       if (signal.aborted) return failed('cancelled', 'This operation was cancelled before it was sent.');
+      // Hosts ask what is open before any work, web pages included: that must not wait for a download. Thrown, so that the
+      // host passes the words on without counting a failed call against the App.
+      if (params.name === 'list_windows' && await native.needsDownload()) {
+        throw new Error('The windows open on this computer cannot be listed yet: the Computer Use driver is not downloaded. Web pages do not need it. Opening a program by name downloads it first. If that runs out of time, ask again: the download goes on from where it stopped.');
+      }
       const token = meta.progressToken;
       let finishPreview, outcome;
       let progress = 0;

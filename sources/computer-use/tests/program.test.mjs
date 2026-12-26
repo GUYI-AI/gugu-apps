@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createComputerProgram, createProgramNative } from '../app/program/program-core.mjs';
-import { createComputerControl, prepareDriver, TOOLS } from '../app/program/native-runtime.mjs';
+import { createComputerControl, driverNeedsDownload, prepareDriver, TOOLS } from '../app/program/native-runtime.mjs';
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { mach, tar } from './native-fixtures.mjs';
 const taskA = '11111111-1111-4111-8111-111111111111', taskB = '22222222-2222-4222-8222-222222222222';
 const agent = 'user:33333333-3333-4333-8333-333333333333';
 const meta = session => ({ 'gugu/agent': agent, 'gugu/sessionId': session });
@@ -38,6 +40,49 @@ test('a real driver download failure reaches the caller as one concrete reason w
   assert.equal(result.structuredContent.code, 'unavailable');
   assert.deepEqual(result.content, [{ type: 'text', text: 'Driver download from 127.0.0.1 returned HTTP 404.' }]);
   assert.doesNotMatch(result.content[0].text, /retry|reinstall/i);
+});
+/** The App over a real download, from a server that holds its answer until `serve()`. */
+async function downloading(t, verify = async () => {}) {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'cu-look-'));
+  const archive = tar([{ name: 'cua-driver', bytes: mach() }]);
+  let requests = 0, serve, asked;
+  const served = new Promise(resolve => { serve = resolve; }), requested = new Promise(resolve => { asked = resolve; });
+  const server = createServer(async (_request, response) => { requests++; asked(); await served; response.end(archive); });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const releases = { 'darwin-arm64': { platform: 'darwin', arch: 'arm64', version: '0.36.0', revision: 'test', url: `http://127.0.0.1:${server.address().port}/driver`,
+    member: 'cua-driver', format: 'tar.gz', sha256: createHash('sha256').update(archive).digest('hex') } };
+  const windows = [{ window_id: 3, pid: 44, title: 'Notes' }];
+  const start = () => {
+    const { native } = createProgramNative({ dataDir: directory, bundleDir: directory, platform: 'darwin', arch: 'arm64', settings: () => ({}),
+      prepare: options => prepareDriver({ ...options, releases, verify }), needsDownload: options => driverNeedsDownload({ ...options, releases }),
+      client: () => ({ async callTool(name) { return { content: [], structuredContent: name === 'check_permissions' ? { accessibility: true, screen_recording: true } : { windows } }; }, dispose() {} }) });
+    const { program } = fixture({ native }); t.after(() => program.dispose());
+    return (name, args = {}) => program.call({ name, arguments: args, _meta: meta(taskA) });
+  };
+  t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await rm(directory, { recursive: true, force: true }); });
+  return { start, serve, requested, windows, requests: () => requests };
+}
+test('asking what is open never downloads the driver; opening a program does, once', { timeout: 10_000 }, async t => {
+  const f = await downloading(t), call = f.start();
+  const notYet = () => assert.rejects(call('list_windows'), /cannot be listed yet: .*Opening a program by name downloads it/);
+  await notYet(); assert.equal(f.requests(), 0);
+  const opened = call('launch_app', { name: 'Notes' });
+  await f.requested;
+  await notYet(); assert.equal(f.requests(), 1);
+  f.serve();
+  assert.deepEqual((await opened).structuredContent.windows, f.windows);
+  assert.deepEqual((await call('list_windows')).structuredContent.windows, f.windows);
+  // The program starts again with the driver already there: listing needs nothing first.
+  assert.deepEqual((await f.start()('list_windows')).structuredContent.windows, f.windows);
+  assert.equal(f.requests(), 1);
+});
+test('a driver that is there and does not start is a failure, not one still to download', { timeout: 10_000 }, async t => {
+  const f = await downloading(t, async () => { throw new Error('Incorrect native driver version.'); }), call = f.start();
+  f.serve();
+  assert.equal((await call('launch_app', { name: 'Notes' })).isError, true);
+  const listed = await call('list_windows');
+  assert.equal(listed.isError, true); assert.equal(listed.structuredContent.code, 'unavailable');
+  assert.doesNotMatch(listed.content[0].text, /not downloaded/);
 });
 test('the program connects App-owned Stop and disposal to its executing native call', { timeout: 3_000 }, async t => {
   const errors = [];

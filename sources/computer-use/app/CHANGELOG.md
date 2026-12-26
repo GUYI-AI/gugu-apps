@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.8
+
+- On a new computer, an agent that only opens web pages no longer waits for the Computer Use driver to download. It is downloaded the first time an agent opens a program on this computer. Before, the first web task could run out of time on a slow network.
+- 在新电脑上，智能体只是打开网页时，不用再等 Computer Use 的驱动下载。第一次操作电脑上的程序时才会下载。以前网络慢时，第一次打开网页可能超时。
+
 ## 0.6.7
 
 - Pressing Stop or Continue on the bar over an operated window now shows at once. If it does not get through within three seconds, the bar says so and can be pressed again. Before, nothing changed and nothing was said.
