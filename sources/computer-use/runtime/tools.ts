@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { createAppDirectory } from './app-directory'
 import { TOOLS, checkCall, descriptionOf, stepsOf } from './policy'
 import type { ComputerControl } from './control'
+import type { createCoveredCheck } from './covered'
 import type { CuaClient, CuaToolResult } from './native/cua-client'
 import type { Args, SelfApp } from './types'
 import { resolveCallTargets } from './targets'
@@ -65,6 +66,7 @@ export function createComputerTools(input: {
   display?: { DISPLAY?: string; WAYLAND_DISPLAY?: string }
   protectedHost(): Promise<SelfApp> | SelfApp
   control?: ComputerControl
+  covered?: ReturnType<typeof createCoveredCheck>
   observed?(value: { caller: ToolCaller; owner: string; name: string; args: Args; pid?: number; windowId?: WindowId; result: CuaToolResult }): void
 }) {
   const specs = new Map(input.specs.map(spec => [spec.name, spec]))
@@ -158,8 +160,9 @@ export function createComputerTools(input: {
           forwardArgs.window_id = observedWindowId = currentWindowId
         }
         const forward = object(definition.schema.properties) && 'session' in definition.schema.properties ? { ...forwardArgs, session: lane } : forwardArgs
-        const result = await input.cua.callTool(name, forward, { signal, lane, ...(caller.remainingMs ? { remainingMs: caller.remainingMs } : {}), timeoutMs: caller.preview ? 10_000 : tool.timeoutMs?.(args) ?? 60_000 })
+        let result = await input.cua.callTool(name, forward, { signal, lane, ...(caller.remainingMs ? { remainingMs: caller.remainingMs } : {}), timeoutMs: caller.preview ? 10_000 : tool.timeoutMs?.(args) ?? 60_000 })
         if (handle?.signal.aborted) return failure('revoked', String(handle.signal.reason))
+        if (name === 'get_window_state' && !result.isError && !caller.humanViewer && observedWindowId !== undefined && input.covered) result = await input.covered(result, observedWindowId, signal)
         const failedIndex = result.structuredContent?.failed_step
         let refreshTarget = name === 'run_steps'
           ? typeof failedIndex === 'number' && Number.isSafeInteger(failedIndex) && failedIndex >= 0
