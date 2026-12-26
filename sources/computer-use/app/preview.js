@@ -16,6 +16,7 @@ const TEXT = {
     unseen: '暂时看不到画面',
     stale: '没有新画面：',
     waiting: '正在获取这个窗口的画面…',
+    covered: '窗口被挡住了，画面可能不是最新的',
     cursorStale: '光标暂不可用：',
     failed: '没能',
     verbs: { click: '点击', double_click: '双击', right_click: '右键点击', drag: '拖动', scroll: '滚动', type_text: '输入',
@@ -32,6 +33,7 @@ const TEXT = {
     unseen: 'Cannot see the screen right now',
     stale: 'No fresh picture: ',
     waiting: 'Getting this window’s picture…',
+    covered: 'This window is covered, so the picture may be out of date.',
     cursorStale: 'Cursor unavailable: ',
     failed: 'Could not',
     verbs: { click: 'Click', double_click: 'Double-click', right_click: 'Right-click', drag: 'Drag', scroll: 'Scroll', type_text: 'Type',
@@ -103,7 +105,7 @@ async function apply(state) {
   if (!state.session) { reset(); empty(text.outside); return; }
   const latest = state.actions.at(-1);
   if (local() && latest?.status === 'failed' && permit.status !== 'missing') void permit.check();
-  const said = [state.target?.app, latest && describe(latest), state.liveProblem ? `${text.stale}${state.liveProblem}` : state.waiting && text.waiting].filter(Boolean).join(' ');
+  const said = [state.target?.app, latest && describe(latest), state.liveProblem ? `${text.stale}${state.liveProblem}` : state.waiting ? text.waiting : state.covered && !state.paused && text.covered].filter(Boolean).join(' ');
   ui.what.textContent = said;
   await mount(state.projection);
   controlTask = state.target?.pid && state.projection ? sessionId() : null;

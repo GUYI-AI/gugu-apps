@@ -297,3 +297,18 @@ test('a missing macOS permission opens the page beside the task, where the perso
   f.preview.begin(caller(a), 'click', {})({ isError: true, structuredContent: { code: 'os_permission', message: 'again' } });
   assert.equal(opens, 1, 'once per task');
 });
+test('says that the window is covered from the picture that says so until one that does not, or another window', async t => {
+  let covered = true;
+  const said = () => { const result = shot(); if (covered) result.structuredContent.covered_note = 'covered'; return result; };
+  const f = fixture({ tools: { async call() { return said(); } } }); t.after(() => f.preview.dispose());
+  f.preview.begin(caller(a), 'get_window_state', {})(shot()); f.observe(a, said());
+  for (let i = 0; i < 4; i++) await tick();
+  assert.equal((await f.preview.read(a)).covered, true, 'the agent’s own look');
+  covered = false; f.time(5000);
+  assert.equal((await f.preview.read(a, { live: true })).covered, false, 'uncovered: gone at the next live picture');
+  covered = true; f.time(9000);
+  assert.equal((await f.preview.read(a, { live: true })).covered, true);
+  f.preview.observed({ caller: caller(a), owner: 'native', name: 'click', args: { pid: 45, window_id: 78 }, pid: 45, windowId: 78, result: { content: [], structuredContent: {} } });
+  assert.equal((await f.preview.read(a)).covered, false, 'another window');
+  assert.equal((await f.preview.read(b)).covered, false);
+});

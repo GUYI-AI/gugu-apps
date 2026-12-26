@@ -1,1 +1,1 @@
-Pressing Stop or Continue on the bar over an operated window shows at once, and the bar says so if it did not work.
+Pressing Stop or Continue on the bar over an operated window shows at once, and the bar says so if it did not work. When other windows cover the operated window, the page and the agent are told that the picture may be out of date.

@@ -331,8 +331,8 @@ async function settleWindow(input) {
   if (!frame(latest, input.sampleImage) || !matches) {
     return { isError: true, content: [{ type: "text", text: "The window did not produce a screenshot matching its current geometry before the observation deadline. Read the window again before acting." }], structuredContent: { observation_stability: observation } };
   }
-  const shown = stable && args.display_only !== true ? grounded : displayOnlyObservation(stable ? grounded : latest);
-  return { ...shown, ...!stable ? { content: [{ type: "text", text: "Post-action sampling timed out. This is the last picture checked against window geometry, for display only; stability was not confirmed. Read the window again before acting." }, ...shown.content ?? []] } : {}, structuredContent: { ...shown.structuredContent, observation_stability: observation } };
+  const shown2 = stable && args.display_only !== true ? grounded : displayOnlyObservation(stable ? grounded : latest);
+  return { ...shown2, ...!stable ? { content: [{ type: "text", text: "Post-action sampling timed out. This is the last picture checked against window geometry, for display only; stability was not confirmed. Read the window again before acting." }, ...shown2.content ?? []] } : {}, structuredContent: { ...shown2.structuredContent, observation_stability: observation } };
 }
 function batchObservation(result) {
   const observation = result.structuredContent?.observation;
@@ -936,7 +936,7 @@ function createComputerControl(input) {
   const lingerMs = input.lingerMs ?? LINGER_MS;
   const paused = /* @__PURE__ */ new Map();
   const inFlight = /* @__PURE__ */ new Map();
-  let shown = null;
+  let shown2 = null;
   let hideTimer = null;
   const reportViewError = (error) => {
     try {
@@ -960,13 +960,13 @@ function createComputerControl(input) {
   const hideAfter = (ms) => {
     clearHide();
     hideTimer = setTimeout(() => {
-      shown = null;
+      shown2 = null;
       hide();
     }, ms);
     hideTimer.unref?.();
   };
   const show = (next) => {
-    shown = next;
+    shown2 = next;
     clearHide();
     display(() => input.view.show({
       state: next.state,
@@ -1011,7 +1011,7 @@ function createComputerControl(input) {
             set.delete(controller);
             if (set.size === 0 && inFlight.get(target) === set) inFlight.delete(target);
           }
-          if (!busy() && shown?.state === "driving") hideAfter(lingerMs);
+          if (!busy() && shown2?.state === "driving") hideAfter(lingerMs);
         }
       };
     },
@@ -1026,8 +1026,8 @@ function createComputerControl(input) {
       if (paused.has("computer")) return COMPUTER_STOPPED;
       if (!pause) {
         paused.delete(call.pid);
-        if (shown?.subject === call.pid && shown.state === "paused") {
-          shown = null;
+        if (shown2?.subject === call.pid && shown2.state === "paused") {
+          shown2 = null;
           clearHide();
           hide();
         }
@@ -1051,9 +1051,9 @@ function createComputerControl(input) {
     },
     stop() {
       if (disposed) return;
-      if (!shown || shown.state !== "driving") return;
-      const prior = shown;
-      const { subject, appName, windowId } = shown;
+      if (!shown2 || shown2.state !== "driving") return;
+      const prior = shown2;
+      const { subject, appName, windowId } = shown2;
       paused.set(subject, { ...appName ? { appName } : {}, ...windowId !== void 0 ? { windowId } : {} });
       const reason = subject === "computer" ? COMPUTER_STOPPED : appStopped(appName);
       for (const [s, set] of inFlight) {
@@ -1065,9 +1065,9 @@ function createComputerControl(input) {
     },
     resume() {
       if (disposed) return;
-      if (!shown || shown.state !== "paused") return;
-      paused.delete(shown.subject);
-      shown = null;
+      if (!shown2 || shown2.state !== "paused") return;
+      paused.delete(shown2.subject);
+      shown2 = null;
       clearHide();
       hide();
     },
@@ -1076,7 +1076,7 @@ function createComputerControl(input) {
       for (const controllers of inFlight.values()) for (const controller of controllers) controller.abort("Computer Use App \u5DF2\u505C\u6B62");
       inFlight.clear();
       paused.clear();
-      shown = null;
+      shown2 = null;
       clearHide();
       hide();
     }
@@ -2139,8 +2139,9 @@ function createComputerTools(input) {
           forwardArgs.window_id = observedWindowId = currentWindowId;
         }
         const forward = object2(definition.schema.properties) && "session" in definition.schema.properties ? { ...forwardArgs, session: lane } : forwardArgs;
-        const result = await input.cua.callTool(name, forward, { signal, lane, ...caller.remainingMs ? { remainingMs: caller.remainingMs } : {}, timeoutMs: caller.preview ? 1e4 : tool.timeoutMs?.(args) ?? 6e4 });
+        let result = await input.cua.callTool(name, forward, { signal, lane, ...caller.remainingMs ? { remainingMs: caller.remainingMs } : {}, timeoutMs: caller.preview ? 1e4 : tool.timeoutMs?.(args) ?? 6e4 });
         if (handle?.signal.aborted) return failure("revoked", String(handle.signal.reason));
+        if (name === "get_window_state" && !result.isError && !caller.humanViewer && observedWindowId !== void 0 && input.covered) result = await input.covered(result, observedWindowId, signal);
         const failedIndex = result.structuredContent?.failed_step;
         let refreshTarget = name === "run_steps" ? typeof failedIndex === "number" && Number.isSafeInteger(failedIndex) && failedIndex >= 0 ? target.recoverableStepTargets?.[failedIndex] : void 0 : target;
         if (name === "run_steps" && refreshTarget) {
@@ -2217,6 +2218,48 @@ function createComputerTools(input) {
     }
   };
 }
+
+// runtime/covered.ts
+import { execFile as execFile3 } from "node:child_process";
+import { promisify as promisify3 } from "node:util";
+var COVERED_NOTE = "Another window covers all of this window, so a screenshot of it may be out of date. Do not click by it. Go by the window\u2019s text (its accessibility tree) instead. If that has no page content, ask the person to uncover the window, then look again.";
+var shown = (value) => {
+  const w = value;
+  return !!w && isWindowId(w.window_id) && Number.isInteger(w.z_index) && w.is_on_screen !== false && w.on_current_space !== false && !!w.bounds && [w.bounds.x, w.bounds.y, w.bounds.width, w.bounds.height].every(Number.isFinite);
+};
+function whollyCovered(it, over) {
+  const cuts = (from, size, edges) => [.../* @__PURE__ */ new Set([from, ...edges.filter((edge) => edge > from && edge < from + size), from + size])].sort((a, b) => a - b);
+  const xs = cuts(it.x, it.width, over.flatMap((w) => [w.x, w.x + w.width])), ys = cuts(it.y, it.height, over.flatMap((w) => [w.y, w.y + w.height]));
+  return xs.slice(1).every((right, i) => ys.slice(1).every((bottom, j) => over.some((w) => w.x <= xs[i] && w.x + w.width >= right && w.y <= ys[j] && w.y + w.height >= bottom)));
+}
+var OPACITIES = `ObjC.import('CoreGraphics'); JSON.stringify(ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1, 0))).map(w => [w.kCGWindowNumber, w.kCGWindowAlpha]))`;
+async function askOpacities(signal) {
+  const { stdout } = await promisify3(execFile3)("/usr/bin/osascript", ["-l", "JavaScript", "-e", OPACITIES], { timeout: 5e3, maxBuffer: 1024 * 1024, signal });
+  return JSON.parse(stdout);
+}
+var OPACITY_MS = 2e3;
+function createCoveredCheck({ cua, platform, opacities = askOpacities, now = Date.now, warn }) {
+  let known = { at: -Infinity, of: /* @__PURE__ */ new Map() };
+  return async (result, windowId, signal) => {
+    try {
+      const listed = await cua.callTool("list_windows", { on_screen_only: true }, { signal, lane: "computer-use-covered", timeoutMs: 2e3 });
+      const windows = (Array.isArray(listed.structuredContent?.windows) ? listed.structuredContent.windows : []).filter(shown);
+      const it = windows.find((w) => w.window_id === windowId);
+      if (!it) return result;
+      let over = windows.filter((w) => w.z_index > it.z_index);
+      if (!whollyCovered(it.bounds, over.map((w) => w.bounds))) return result;
+      if (platform === "darwin") {
+        if (now() - known.at > OPACITY_MS || over.some((w) => !known.of.has(w.window_id))) known = { of: new Map(await opacities(signal)), at: now() };
+        over = over.filter((w) => (known.of.get(w.window_id) ?? 1) >= 1);
+        if (!whollyCovered(it.bounds, over.map((w) => w.bounds))) return result;
+      }
+      return { ...result, content: [{ type: "text", text: COVERED_NOTE }, ...result.content ?? []], structuredContent: { ...result.structuredContent, covered_note: COVERED_NOTE } };
+    } catch (error) {
+      if (!signal?.aborted) warn(error);
+      return result;
+    }
+  };
+}
 export {
   CUA_CANCEL_UNCONFIRMED,
   DRIVER_RELEASES,
@@ -2227,6 +2270,7 @@ export {
   computerBarBounds,
   createComputerControl,
   createComputerTools,
+  createCoveredCheck,
   createCuaClient,
   createObservationGate,
   createPermissionClient,
@@ -2243,5 +2287,6 @@ export {
   sameCuaImageSample,
   sampleCuaImage,
   settleCuaWindow,
-  unpackDriver
+  unpackDriver,
+  whollyCovered
 };

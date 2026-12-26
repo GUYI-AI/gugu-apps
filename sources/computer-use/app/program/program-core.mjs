@@ -19133,7 +19133,7 @@ var StdioServerTransport = class {
 };
 
 // program-src/program.mjs
-import { createComputerTools, NativeCallError } from "./native-runtime.mjs";
+import { createComputerTools, createCoveredCheck, NativeCallError } from "./native-runtime.mjs";
 
 // program-src/preview.mjs
 var import_pngjs = __toESM(require_png(), 1);
@@ -19392,6 +19392,7 @@ var positive = (value) => Number.isSafeInteger(value) && value > 0;
 var key = (target) => target ? `${target.pid}:${target.window_id}` : "";
 var line = (value) => String(value).split("\n")[0].slice(0, 200);
 var imageOf = (result) => result?.content?.findLast((block) => block.type === "image" && block.mimeType === "image/png");
+var coveredIn = (result) => typeof result?.structuredContent?.covered_note === "string";
 var argsForDisplay = (args) => Object.fromEntries(Object.entries(args).filter(([key2]) => ["app", "name", "bundle_id", "text", "key", "keys", "value", "direction"].includes(key2)).map(([key2, value]) => [key2, typeof value === "string" ? value.slice(0, 160) : Array.isArray(value) ? value.slice(0, 8).map((v) => String(v).slice(0, 32)) : value]));
 function projectionPng(base642) {
   const bytes = Buffer.from(base642, "base64");
@@ -19637,6 +19638,7 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
       }
       if (result.isError || !imageOf(result)) throw new Error(result.content?.find((b) => b.type === "text")?.text ?? "The window returned no picture.");
       const cursor = cursorOnWindow(before, after, result);
+      state.covered = coveredIn(result);
       publish(state, result, cursor, epoch);
       await state.publishing;
     })().catch((error2) => {
@@ -19723,6 +19725,7 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
         if (key(target) !== key(state.target)) {
           state.problem = null;
           state.waiting = true;
+          state.covered = false;
         }
         state.target = target;
         const action = callActions.get(caller);
@@ -19730,6 +19733,7 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
       }
       state.owner = owner;
       reveal(caller.session);
+      if (name === "get_window_state") state.covered = coveredIn(result);
       if (name === "get_window_state" && state.target?.window_id && imageOf(result)) publish(state, result, null, state.epoch);
     },
     async read(session, { live = false } = {}) {
@@ -19747,7 +19751,8 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
         paused: !!(target && control?.stoppedFor(target.pid)),
         targetRevision: state?.epoch ?? null,
         liveProblem: state?.problem ?? null,
-        waiting: state?.waiting === true
+        waiting: state?.waiting === true,
+        covered: state?.covered === true
       };
     },
     control(session, action, expected) {
@@ -19800,6 +19805,7 @@ function createComputerProgram({ specs, native, platform = process.platform, pro
     platform,
     protectedHost,
     control,
+    covered: createCoveredCheck({ cua: native, platform, warn: (error2) => log.warn({ error: String(error2) }, "Computer Use could not tell whether the window is covered") }),
     observed: (value) => preview?.observed(value)
   });
   if (projection) preview = createComputerPreview({ projection, native, tools, control, showTaskPages, readContext, notify, log, platform });

@@ -9,6 +9,7 @@ const positive = value => Number.isSafeInteger(value) && value > 0;
 const key = target => target ? `${target.pid}:${target.window_id}` : '';
 const line = value => String(value).split('\n')[0].slice(0, 200);
 const imageOf = result => result?.content?.findLast(block => block.type === 'image' && block.mimeType === 'image/png');
+const coveredIn = result => typeof result?.structuredContent?.covered_note === 'string';
 const argsForDisplay = args => Object.fromEntries(Object.entries(args).filter(([key]) =>
   ['app', 'name', 'bundle_id', 'text', 'key', 'keys', 'value', 'direction'].includes(key)).map(([key, value]) =>
   [key, typeof value === 'string' ? value.slice(0, 160) : Array.isArray(value) ? value.slice(0, 8).map(v => String(v).slice(0, 32)) : value]));
@@ -173,6 +174,7 @@ export function createComputerPreview({ projection, native, tools, control, show
       if (stopped) { state.problem = line(stopped); clearPresentation(state); return; }
       if (result.isError || !imageOf(result)) throw new Error(result.content?.find(b => b.type === 'text')?.text ?? 'The window returned no picture.');
       const cursor = cursorOnWindow(before, after, result);
+      state.covered = coveredIn(result);
       publish(state, result, cursor, epoch);
       await state.publishing;
     })().catch(error => { if (valid(state) && state.epoch === epoch) { state.problem = line(error); clearPresentation(state); changed(); } })
@@ -236,7 +238,7 @@ export function createComputerPreview({ projection, native, tools, control, show
         ...((typeof raw.app_name === 'string' || typeof args.app === 'string') ? { app: raw.app_name ?? args.app } : samePid && state.target.app ? { app: state.target.app } : {}) } : null;
       if (target) {
         // A new window is not a failure: the page says, in its own language, that its picture is on the way.
-        if (key(target) !== key(state.target)) { state.problem = null; state.waiting = true; }
+        if (key(target) !== key(state.target)) { state.problem = null; state.waiting = true; state.covered = false; }
         state.target = target;
         const action = callActions.get(caller);
         if (action) actionTargets.set(action, key(target));
@@ -245,6 +247,7 @@ export function createComputerPreview({ projection, native, tools, control, show
       reveal(caller.session);
       // Only a get_window_state image is known to describe this exact window.
       // Crops/zoom/list output must not masquerade as a full target frame.
+      if (name === 'get_window_state') state.covered = coveredIn(result);
       if (name === 'get_window_state' && state.target?.window_id && imageOf(result)) publish(state, result, null, state.epoch);
     },
     async read(session, { live = false } = {}) {
@@ -258,7 +261,7 @@ export function createComputerPreview({ projection, native, tools, control, show
         paused: !!(target && control?.stoppedFor(target.pid)),
         targetRevision: state?.epoch ?? null,
         liveProblem: state?.problem ?? null,
-        waiting: state?.waiting === true };
+        waiting: state?.waiting === true, covered: state?.covered === true };
     },
     control(session, action, expected) {
       const state = tasks.get(session);

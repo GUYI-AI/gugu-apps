@@ -4,6 +4,8 @@
 
 - Pressing Stop or Continue on the bar over an operated window now shows at once. If it does not get through within three seconds, the bar says so and can be pressed again. Before, nothing changed and nothing was said.
 - 在被操作窗口的提示条上按“停止”或“继续”，按钮现在会马上变化。三秒内没有生效，提示条会说明，可以再按一次。以前没有任何反应，也没有说明。
+- When other windows cover all of the window an agent works, the Computer page says that the picture may be out of date, and the agent is told not to click by its screenshot. It goes away once the window is uncovered.
+- 智能体操作的窗口被别的窗口整个挡住时，“电脑”页会说明画面可能不是最新的，也会告诉智能体不要照着截图点。露出来以后，提示自己消失。
 
 ## 0.6.6
 

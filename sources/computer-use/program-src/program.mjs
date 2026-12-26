@@ -1,7 +1,7 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { createComputerTools, NativeCallError } from '../app/program/native-runtime.mjs';
+import { createComputerTools, createCoveredCheck, NativeCallError } from '../app/program/native-runtime.mjs';
 import { createComputerPreview } from './preview.mjs';
 
 const record = value => value && typeof value === 'object' && !Array.isArray(value);
@@ -20,6 +20,7 @@ export function createComputerProgram({ specs, native, platform = process.platfo
   const lifetime = new AbortController();
   let preview;
   const tools = createComputerTools({ cua: native, specs, platform, protectedHost, control,
+    covered: createCoveredCheck({ cua: native, platform, warn: error => log.warn({ error: String(error) }, 'Computer Use could not tell whether the window is covered') }),
     observed: value => preview?.observed(value) });
   if (projection) preview = createComputerPreview({ projection, native, tools, control, showTaskPages, readContext, notify, log, platform });
   const definitions = tools.list().map(tool => ({ ...tool, _meta: { ui: { visibility: ['model'] } } }));
