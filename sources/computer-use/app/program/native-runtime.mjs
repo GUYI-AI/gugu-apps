@@ -1654,6 +1654,13 @@ async function verifyExecutable(file, release, dataDir, signal) {
   const { stdout } = await execute(file, ["--version"], { signal, timeout: 15e3, maxBuffer: 8192, env: environment(path4.join(dataDir, "driver-home")) });
   if (stdout.trim() !== `cua-driver ${release.version}`) throw new Error("Incorrect native driver version.");
 }
+async function driverNeedsDownload({ dataDir, platform = process.platform, arch = process.arch, releases = DRIVER_RELEASES }) {
+  const release = releases[`${platform}-${arch}`];
+  return release !== void 0 && await lstat2(path4.join(dataDir, "native", release.sha256, "archive")).then(() => false, (error) => {
+    if (error.code === "ENOENT") return true;
+    throw error;
+  });
+}
 async function prepareDriver({ dataDir, platform = process.platform, arch = process.arch, signal, fetchArchive = downloadDriverArchive, verify = verifyExecutable, releases = DRIVER_RELEASES }) {
   if (!dataDir || !path4.isAbsolute(dataDir)) throw new Error("The App data directory is required.");
   const release = releases[`${platform}-${arch}`];
@@ -2279,6 +2286,7 @@ export {
   cuaSocketPath,
   cursorOnWindow,
   displayOnlyObservation,
+  driverNeedsDownload,
   isWindowId,
   linuxScreen,
   openCuaDaemonLease,

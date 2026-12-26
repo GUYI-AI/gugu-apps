@@ -1,4 +1,4 @@
-import { prepareDriver, createCuaClient, createPermissionClient } from '../app/program/native-runtime.mjs';
+import { driverNeedsDownload, prepareDriver, createCuaClient, createPermissionClient } from '../app/program/native-runtime.mjs';
 import { PNG } from 'pngjs';
 
 /** Compare pixels, not PNG compression or ancillary metadata. Native window captures are PNG. */
@@ -20,7 +20,7 @@ export function sampleNativePng(base64) {
 
 /** Preparation subscribes per call; no caller's cancellation owns another caller's initialization. */
 export function createProgramNative({ dataDir, bundleDir, platform = process.platform, arch = process.arch, log,
-  prepare = prepareDriver, client = createCuaClient, settings = createPermissionClient }) {
+  prepare = prepareDriver, needsDownload = driverNeedsDownload, client = createCuaClient, settings = createPermissionClient }) {
   let native;
   let disposed = false;
   const lifetime = new AbortController();
@@ -39,6 +39,7 @@ export function createProgramNative({ dataDir, bundleDir, platform = process.pla
     native: {
       // Query only an already-running agent lane; viewing must not create an agent session.
       async cursorState(owner, signal) { return native?.cursorState?.(owner, signal) ?? null; },
+      needsDownload: async () => native === undefined && needsDownload({ dataDir, platform, arch }),
       async callTool(name, args, options = {}) {
         const driver = await acquire(options.signal);
         return driver.callTool(name, args, options);

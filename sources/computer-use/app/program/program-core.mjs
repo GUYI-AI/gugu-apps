@@ -19827,6 +19827,9 @@ function createComputerProgram({ specs, native, platform = process.platform, pro
       }
       const signal = extra.signal ? AbortSignal.any([lifetime.signal, extra.signal]) : lifetime.signal;
       if (signal.aborted) return failed("cancelled", "This operation was cancelled before it was sent.");
+      if (params.name === "list_windows" && await native.needsDownload()) {
+        throw new Error("The windows open on this computer cannot be listed yet: the Computer Use driver is not downloaded. Web pages do not need it. Opening a program by name downloads it first. If that runs out of time, ask again: the download goes on from where it stopped.");
+      }
       const token = meta2.progressToken;
       let finishPreview, outcome;
       let progress = 0;
@@ -19988,7 +19991,7 @@ function createProtectedHost({ platform = process.platform, pid = process.pid, p
 
 // program-src/native.mjs
 var import_pngjs2 = __toESM(require_png(), 1);
-import { prepareDriver, createCuaClient, createPermissionClient } from "./native-runtime.mjs";
+import { driverNeedsDownload, prepareDriver, createCuaClient, createPermissionClient } from "./native-runtime.mjs";
 function sampleNativePng(base642) {
   const bytes = Buffer.from(base642, "base64");
   if (bytes.length < 24 || bytes.readUInt32BE(0) !== 2303741511) throw new Error("The native capture is not a PNG.");
@@ -20011,6 +20014,7 @@ function createProgramNative({
   arch = process.arch,
   log,
   prepare = prepareDriver,
+  needsDownload = driverNeedsDownload,
   client = createCuaClient,
   settings = createPermissionClient
 }) {
@@ -20041,6 +20045,7 @@ function createProgramNative({
       async cursorState(owner, signal) {
         return native?.cursorState?.(owner, signal) ?? null;
       },
+      needsDownload: async () => native === void 0 && needsDownload({ dataDir, platform, arch }),
       async callTool(name, args, options = {}) {
         const driver = await acquire(options.signal);
         return driver.callTool(name, args, options);
