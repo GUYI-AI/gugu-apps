@@ -54,7 +54,6 @@ beforeAll(async () => {
   document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML
   Object.assign(globalThis, { gugu })
   Object.assign(window, { gugu })
-  // A desktop with a mouse (jsdom has no matchMedia): the bar floats by what is picked, Esc lets it go.
   window.matchMedia = vi.fn((query: string) => ({ matches: false, media: query }) as unknown as MediaQueryList)
   // @ts-expect-error — 内置 App 是不经构建的纯 ES module,没有类型;运行时 import 可用。
   await import('../app/app.js')
@@ -74,7 +73,7 @@ describe('咕咕办公 · 页面外壳', () => {
     // Heard from before the file was read (#7257: a version saved meanwhile is not missed), let go once it is not one of its.
     expect(gugu.files.onChanged.mock.calls.map(([place]) => place)).toEqual([{ chat: 'group-1' }])
     expect(unwatch).toHaveBeenCalledTimes(1)
-    expect($('pick-bar').classList.contains('on')).toBe(false)
+    expect(document.querySelector('.pptx-badge')).toBeNull()
   })
 
   test('交给它 .pptx:画出来,标签页是文件名,听的是文件所在的群', async () => {
@@ -87,13 +86,13 @@ describe('咕咕办公 · 页面外壳', () => {
     // Its chat says what changed (#7257): the list is not read.
     expect(gugu.files.list).not.toHaveBeenCalled()
     // Nothing picked: no bar, nothing over the deck but the deck.
-    expect($('pick-bar').classList.contains('on')).toBe(false)
+    expect(document.querySelector('.pptx-badge')).toBeNull()
     expect($('banner').hidden).toBe(true)
     // A pick goes to the composer of the chat the file is in, with a pill to the file (compose's `refs`): the group's.
     $('preview').querySelector<HTMLButtonElement>('.pptx-slide[data-n="1"] .pptx-hit')!.click()
-    expect($('pick-bar').classList.contains('on')).toBe(true)
-    expect($('pick-count').textContent).toBe('1 处')
-    $('pick-send').click()
+    expect(document.getElementById('pick-bar')).toBeNull()
+    expect(document.querySelectorAll('.pptx-badge')).toHaveLength(1)
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     await until(() => expect(gugu.dispatch).toHaveBeenCalledTimes(1))
     const [text, where] = gugu.dispatch.mock.calls[0] as unknown as [string, { refs: { file: { id: string; chat: string } }[] }]
     // The pick is the pill (App 引用 pill): no words of the App's own — the person says what to do.

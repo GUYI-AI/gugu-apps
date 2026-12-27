@@ -81,7 +81,7 @@ async function listSays(version: number) {
 async function pickAndSend(n: number) {
   $('preview').querySelector<HTMLButtonElement>(`.pptx-slide[data-n="${n}"] .pptx-hit`)!.click()
   const before = gugu.dispatch.mock.calls.length
-  $('pick-send').click()
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
   await vi.waitFor(() => expect(gugu.dispatch).toHaveBeenCalledTimes(before + 1))
   return (gugu.dispatch.mock.calls.at(-1) as unknown as [string, { refs: { at: Record<string, unknown>; label: string }[] }])[1].refs
 }
@@ -95,7 +95,6 @@ beforeAll(async () => {
   document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML
   Object.assign(globalThis, { gugu })
   Object.assign(window, { gugu })
-  // A desktop with a mouse (jsdom has no matchMedia): the bar floats by what is picked, Esc lets it go.
   window.matchMedia = vi.fn((query: string) => ({ matches: false, media: query }) as unknown as MediaQueryList)
   // @ts-expect-error — 内置 App 是不经构建的纯 ES module,没有类型;运行时 import 可用。
   await import('../app/app.js')
@@ -126,7 +125,7 @@ describe('咕咕办公 · 开着的 .pptx 有了新版本', () => {
 
   test('手上攒着的时候不自动重画:提示改过了;这时放进输入框的是画面上那一版里选的;点「打开新的一版」才重画', async () => {
     $('preview').querySelector<HTMLButtonElement>('.pptx-slide[data-n="2"] .pptx-hit')!.click()
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(document.querySelectorAll('.pptx-badge')).toHaveLength(1)
     await save(3, retitled(versions.get(2)!, '第二版的标题', '第三版的标题'))
     await vi.waitFor(() => expect(banner().hidden).toBe(false))
     expect(banner().textContent).toContain('改过了；你攒着的 1 处是在改之前选的')
@@ -145,7 +144,7 @@ describe('咕咕办公 · 开着的 .pptx 有了新版本', () => {
     await redrawn(drawn)
     expect(gugu.files.open).toHaveBeenCalledTimes(3)
     expect(banner().hidden).toBe(true)
-    expect($('pick-bar').classList.contains('on')).toBe(false)
+    expect(document.querySelector('.pptx-badge')).toBeNull()
     const [fresh] = await pickAndSend(1)
     expect(fresh!.label).toContain('第三版的标题')
   })

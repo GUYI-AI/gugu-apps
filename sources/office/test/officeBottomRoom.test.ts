@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
-// 咕咕办公 · 稿子底下留的空,手指和鼠标两种布局一样大(评审 c6957a8c8f):布局跟着上一下用的手换(app.js,body.fingers),
-// 两种布局底下留的空要是不一样,稿子滚到最底时换一只手按下去,稿子就在那一下挪 16–30 px,拉框的起点也跟着偏。
-// App 自己的 style.css,按 jsdom 的层叠读出来。
+// The panel gives the space back to the document for every input device.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test } from 'vitest'
 
 const css = readFileSync(resolve(__dirname, '../app/style.css'), 'utf8')
 
-test('稿子底下留的空:手指、鼠标两种布局一样大,至少放得下停在底部的浮条(100 px)', () => {
+test('演示稿恢复普通页边距', () => {
   document.head.innerHTML = `<style>${css}</style>`
   document.body.innerHTML = '<article id="preview" class="preview"><div class="pptx-deck"></div></article>'
   const panel = document.querySelector<HTMLElement>('.preview')!
@@ -20,7 +18,7 @@ test('稿子底下留的空:手指、鼠标两种布局一样大,至少放得下
   document.body.classList.add('fingers')
   const finger = room()
   expect(mouse).toBe(finger)
-  expect(mouse).toBeGreaterThanOrEqual(100)
+  expect(mouse).toBeLessThanOrEqual(14)
 })
 
 test('表格也一样:底下留的空、工作表标签的高矮,两种布局一样大 —— 换手的那一下表格的高度不变', () => {
@@ -33,5 +31,5 @@ test('表格也一样:底下留的空、工作表标签的高矮,两种布局一
   const mouse = read()
   document.body.classList.add('fingers')
   expect(read()).toEqual(mouse)
-  expect(parseFloat(mouse[0]!)).toBeGreaterThanOrEqual(100)
+  expect(mouse[0]).toBe('0px')
 })

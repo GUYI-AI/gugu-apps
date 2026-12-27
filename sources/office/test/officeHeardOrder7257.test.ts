@@ -54,7 +54,7 @@ const drawn = (step: string) => until(step, () => document.body.dataset.state ==
 async function pillName() {
   $('preview').querySelector<HTMLButtonElement>('.pptx-slide[data-n="1"] .pptx-hit')!.click()
   const before = gugu.dispatch.mock.calls.length
-  $('pick-send').click()
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
   await until('the pick is in the composer', () => gugu.dispatch.mock.calls.length === before + 1)
   const [, options] = gugu.dispatch.mock.calls.at(-1) as unknown as [string, { refs: { file: { name: string } }[] }]
   return options.refs[0]!.file.name

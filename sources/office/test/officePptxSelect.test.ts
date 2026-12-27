@@ -24,7 +24,7 @@ interface Deck {
 }
 let view: {
   LONG_PRESS_MS: number
-  mountPptx(host: HTMLElement, bytes: Uint8Array, options: { t: typeof t; onPicks: (picks: unknown[]) => void }): Promise<Deck>
+  mountPptx(host: HTMLElement, bytes: Uint8Array, options: { t: typeof t; onPicks: (picks: unknown[]) => void; onMenu: (x: number, y: number) => void }): Promise<Deck>
 }
 
 beforeAll(async () => {
@@ -35,6 +35,7 @@ beforeAll(async () => {
   view = (await import(/* @vite-ignore */ resolve(appDir, 'pptx-view.js'))) as typeof view
 })
 
+const onMenu = vi.fn()
 let deck: Deck
 let card: HTMLElement
 let w = 0
@@ -42,7 +43,8 @@ let h = 0
 beforeEach(async () => {
   const host = document.createElement('div')
   document.body.replaceChildren(host)
-  deck = await view.mountPptx(host, bytes, { t, onPicks: () => {} })
+  onMenu.mockClear()
+  deck = await view.mountPptx(host, bytes, { t, onMenu, onPicks: () => {} })
   card = host.querySelector<HTMLElement>('.pptx-slide[data-n="1"]')!
   // jsdom lays nothing out and has no pointer capture: the slide is as many px wide as its own coordinates.
   ;[w, h] = card.style.aspectRatio.split('/').map(Number) as [number, number]
@@ -292,19 +294,22 @@ describe('手机:手指', () => {
     finger(card, 'touchend', [])
     expect(deck.dragging()).toBe(false)
     expect(ids()).toEqual([title!.dataset.key!.split(':')[1], 'box'])
+    expect(onMenu).not.toHaveBeenCalled()
   })
 
-  test('按住了但没拖就抬起:不选;按住不到 0.35 秒就抬起:是点', () => {
+  test('按住松手选中并打开菜单，轻点仍可取消', () => {
     vi.useFakeTimers()
     const [title] = hits()
     finger(title!, 'touchstart', [middle(title!)])
     vi.advanceTimersByTime(view.LONG_PRESS_MS + 10)
     finger(card, 'touchend', [])
-    expect(deck.picks()).toHaveLength(0)
+    expect(deck.picks()).toHaveLength(1)
+    expect(onMenu).toHaveBeenCalledWith(...middle(title!))
     finger(title!, 'touchstart', [middle(title!)])
     vi.advanceTimersByTime(view.LONG_PRESS_MS - 100)
     finger(card, 'touchend', [])
-    expect(deck.picks()).toHaveLength(1)
+    expect(deck.picks()).toHaveLength(0)
+    expect(onMenu).toHaveBeenCalledTimes(1)
   })
 
   test('被系统打断(touchcancel)、两根手指:都不算', () => {

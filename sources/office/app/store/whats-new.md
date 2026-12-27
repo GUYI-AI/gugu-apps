@@ -1,3 +1,3 @@
-表格页现在会画出按数值和文字设的条件格式，例如把负数标红。要算公式的规则、色阶、数据条和图标集仍不显示。
+表格和演示稿选中后不再出现浮条，也不再预留底部空白。右键或长按选区打开文件菜单，点「引用」放进聊天草稿，在「更多」里交给智能体或取消选择。按住后拖动仍可框选。
 
-The sheet view now shows conditional formats set on values and text, such as negative numbers in red. Rules that need a formula, colour scales, data bars and icon sets are still not shown.
+Sheets and slides now share the file menu. Select content and right-click or hold to cite it. Find Hand to agent and Clear selection under More. Holding and dragging still selects a range. The floating toolbar and its reserved space are gone.

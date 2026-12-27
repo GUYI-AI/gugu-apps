@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-// 咕咕办公 · 右键:宿主的文件菜单(gugu.showContextMenu 带 file,API 68)。选中的格子是交给宿主的 selection(位置 + 字),引用就是浮条的「放进输入框」;办公自己不再往菜单里加项。
-// 指针下面没选中的先选上(表格都这样);已经在一处选区里面就不动选区。手指的长按仍是表自己的。
-// 运行时是假的(getContext / files.open / list / onChanged / dispatch / showContextMenu);表是真的 fixtures/xlsx-sales.xlsx。
+// The real workbook and the page's public host calls. Keyboard and touch reach the same menu.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -30,11 +28,7 @@ const gugu = {
 
 let linked: (link: { query: Record<string, string>; file: string | null }) => void = () => {}
 const $ = (id: string) => document.getElementById(id) as HTMLElement
-const rect = (left: number, top: number, width: number, height: number) =>
-  ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
-const bar = () => $('pick-bar')
-const shown = () => bar().classList.contains('on')
-const place = () => [parseFloat(bar().style.left), parseFloat(bar().style.top)]
+const badges = () => $('preview').querySelectorAll('.xlsx-badge')
 const sheet = () => $('preview').querySelector<HTMLElement>('.xlsx-scroll')!
 // The sheet's geometry as the view lays this file out (officeXlsxView): row numbers 36 px, header 22 px, row 1 frozen.
 const at = (r: number, c: number) => ({ clientX: 36 + [0, 89, 164, 239, 314][c]! + 5, clientY: 22 + 20 * r + 5 })
@@ -48,13 +42,6 @@ const key = (target: EventTarget, init: KeyboardEventInit) => {
   target.dispatchEvent(event)
   return event
 }
-/** A press of the page's, by a mouse or a finger: the page lays the bar out for the hand used last. */
-const hand = (pointerType: 'touch' | 'mouse') => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }))
-const scrolled = (top: number) => {
-  Object.defineProperty(sheet(), 'scrollTop', { configurable: true, writable: true, value: top })
-  sheet().dispatchEvent(new Event('scroll'))
-}
-
 beforeAll(async () => {
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 900 })
   Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 400 })
@@ -63,20 +50,13 @@ beforeAll(async () => {
   document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML
   Object.assign(globalThis, { gugu })
   Object.assign(window, { gugu })
-  window.matchMedia = vi.fn((query: string) => ({ matches: false, media: query }) as unknown as MediaQueryList)
-  // The panel: 600 × 800 at the top of the page (the sheet's box at its corner: jsdom lays nothing out); the bar 220 × 36.
-  $('preview').getBoundingClientRect = () => rect(0, 0, 600, 800)
-  Object.defineProperty(bar(), 'offsetWidth', { value: 220 })
-  Object.defineProperty(bar(), 'offsetHeight', { value: 36 })
   // @ts-expect-error — 内置 App 是不经构建的纯 ES module,没有类型;运行时 import 可用。
   await import('../app/app.js')
   await until('the sheet is drawn', () => $('preview').querySelector('.xlsx-scroll') !== null)
 }, 30000)
 
 beforeEach(() => {
-  $('pick-clear').click()
-  hand('mouse')
-  scrolled(0)
+  key(sheet(), { key: 'Escape' })
   gugu.dispatch.mockClear()
   gugu.showContextMenu.mockClear()
 })
@@ -87,16 +67,20 @@ const rightClick = (r: number, c: number, pointerType = 'mouse') => {
   return event
 }
 const file = { ...entry }
+const extras = [
+  { id: 'dispatch', label: '交给智能体…', fold: true },
+  { id: 'clear', label: '取消全部选择', fold: true },
+]
 const cell = (range: string) => ({ at: { range }, label: range })
 type Menu = { x: number; y: number; items: unknown[]; file: unknown; selection?: { places: unknown[]; text?: string }; place?: unknown }
 const menu = () => gugu.showContextMenu.mock.calls.at(-1)![0] as unknown as Menu
 
 describe('咕咕办公 · 右键是宿主的文件菜单', () => {
-  test('右键一格没选中的:先选上它,它就是交给宿主的选区,链接指着它;菜单里没有办公自己的项', () => {
+  test('右键一格没选中的:先选上它,它就是交给宿主的选区,链接指着它;宿主提供引用，附加动作折叠', () => {
     expect(rightClick(2, 2).defaultPrevented).toBe(true)
-    expect($('pick-count').textContent).toBe('1 处')
-    expect(menu()).toEqual({ x: at(2, 2).clientX, y: at(2, 2).clientY, items: [], file, selection: { places: [cell('销售!C3')], text: expect.any(String) }, place: { at: { range: '销售!C3' } } })
-    // The host does what is picked with it (Quote Selection is the pick bar's 放进输入框): the page sends nothing itself.
+    expect(badges()).toHaveLength(1)
+    expect(menu()).toEqual({ x: at(2, 2).clientX, y: at(2, 2).clientY, items: extras, file, selection: { places: [cell('销售!C3')], text: expect.any(String) }, place: { at: { range: '销售!C3' } } })
+    expect($('pick-bar')).toBeNull()
     expect(gugu.dispatch).not.toHaveBeenCalled()
   })
 
@@ -105,9 +89,9 @@ describe('咕咕办公 · 右键是宿主的文件菜单', () => {
     sheet().dispatchEvent(pointer('pointerdown', { ...at(3, 3), shiftKey: true }))
     sheet().dispatchEvent(pointer('pointerup', at(3, 3)))
     click(5, 4, { metaKey: true })
-    expect($('pick-count').textContent).toBe('2 处')
+    expect(badges()).toHaveLength(2)
     rightClick(2, 2)
-    expect($('pick-count').textContent).toBe('2 处')
+    expect(badges()).toHaveLength(2)
     expect(menu().selection!.places).toEqual([cell('销售!B2:D4'), cell('销售!E6')])
     expect(menu().place).toBeUndefined()
   })
@@ -115,7 +99,7 @@ describe('咕咕办公 · 右键是宿主的文件菜单', () => {
   test('右键另一格:换成选它(不是加一处),交给宿主的就是这一格', () => {
     click(1, 1)
     rightClick(4, 3)
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(badges()).toHaveLength(1)
     expect(menu().selection!.places).toEqual([cell('销售!D5')])
   })
 
@@ -124,7 +108,7 @@ describe('咕咕办公 · 右键是宿主的文件菜单', () => {
     const one = menu().selection!.text
     const shownText = [...$('preview').querySelectorAll<HTMLElement>('.xc')].map((el) => el.textContent ?? '')
     expect(one && shownText.includes(one)).toBeTruthy()
-    $('pick-clear').click()
+    key(sheet(), { key: 'Escape' })
     click(1, 1)
     sheet().dispatchEvent(pointer('pointerdown', { ...at(2, 2), shiftKey: true }))
     sheet().dispatchEvent(pointer('pointerup', at(2, 2)))
@@ -132,9 +116,101 @@ describe('咕咕办公 · 右键是宿主的文件菜单', () => {
     expect(menu().selection!.text!.split('\n').map((line) => line.split('\t').length)).toEqual([2, 2])
   })
 
-  test('手指的长按不开这份菜单(表自己的长按拉选区)', () => {
-    expect(rightClick(2, 2, 'touch').defaultPrevented).toBe(false)
-    expect(gugu.showContextMenu).not.toHaveBeenCalled()
-    expect(shown()).toBe(false)
+  test('an empty cell reaches the keyboard menu with its location and no invented text', () => {
+    click(2, 4)
+    expect(key(sheet(), { key: 'F10', shiftKey: true }).defaultPrevented).toBe(true)
+    expect(menu().selection).toEqual({ places: [cell('销售!E3')] })
+    expect(menu().items).toEqual(extras)
+    expect(gugu.dispatch).not.toHaveBeenCalled()
   })
+
+  test('a hold keeps the multi-selection, a drag selects and cancellation opens nothing', () => {
+    vi.useFakeTimers()
+    try {
+      click(1, 1)
+      click(2, 2, { metaKey: true })
+      const touch = (type: string, row = 1) => sheet().dispatchEvent(Object.assign(
+        new Event(type, { bubbles: true, cancelable: true }), { touches: type === 'touchend' ? [] : [at(row, 1)] }))
+      touch('touchstart')
+      vi.advanceTimersByTime(410)
+      expect(rightClick(1, 1, 'touch').defaultPrevented).toBe(true)
+      expect(gugu.showContextMenu).not.toHaveBeenCalled()
+      touch('touchend')
+      expect(menu().selection?.places).toEqual([cell('销售!B2'), cell('销售!C3')])
+      touch('touchstart')
+      vi.advanceTimersByTime(410)
+      touch('touchmove', 4)
+      touch('touchend')
+      expect(badges()).toHaveLength(3)
+      touch('touchstart')
+      vi.advanceTimersByTime(410)
+      touch('touchcancel')
+      expect(gugu.showContextMenu).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('never submits just the first eight places of a larger selection', () => {
+    for (let r = 1; r <= 9; r++) click(r, 1, { ctrlKey: true })
+    key(sheet(), { key: 'ContextMenu' })
+    expect(menu().items[0]).toMatchObject({ id: 'limit', enabled: false })
+    expect(menu().selection).toBeUndefined()
+    expect(menu().file).toBeUndefined()
+    expect(badges()).toHaveLength(9)
+  })
+
+  test('Esc 是页面的:在表上按也全部取消;Enter 放进输入框：每一处一个 pill,at 是表格的地址', async () => {
+    click(2, 2)
+    key(sheet(), { key: 'Escape' })
+    expect(badges()).toHaveLength(0)
+    click(2, 2)
+    click(4, 1, { metaKey: true })
+    expect(key(sheet(), { key: 'Enter' }).defaultPrevented).toBe(true)
+    await until('the composer was handed the picks', () => gugu.dispatch.mock.calls.length === 1)
+    expect(gugu.dispatch.mock.calls[0]).toEqual(['', { draft: true, refs: [
+      { file: entry, at: { range: '销售!C3' }, label: '销售!C3' },
+      { file: entry, at: { range: '销售!B5' }, label: '销售!B5' },
+    ] }])
+    await until('the picks have cleared', () => !badges().length)
+  })
+
+  test('点 pill(onLink):切到那张表、框住那一格;这一版没有的地址说一句', async () => {
+    linked({ query: { range: "'2024 预算'!A2" }, file: 'book' })
+    await until(`the sheet shown is ${'2024 预算'}`, () => $('preview').querySelector('.xlsx-tab.current')!.textContent === '2024 预算')
+    await until('the place is framed', () => $('preview').querySelector('.xlsx-found') !== null)
+    linked({ query: { range: '没有这张表!A1' }, file: 'book' })
+    await until('the page says the place is gone', () => !$('banner').hidden && $('banner').textContent === '这一处在现在这一版里找不到了。')
+    $('preview').querySelectorAll<HTMLButtonElement>('.xlsx-tab')[0]!.click()
+    await until(`the sheet shown is ${'销售'}`, () => $('preview').querySelector('.xlsx-tab.current')!.textContent === '销售')
+  })
+
+  test('点编号去掉一处、点表名换表以后,键盘还在表上:方向键是表的,Enter 放进输入框', async () => {
+    click(2, 2)
+    click(4, 1, { metaKey: true })
+    // A press on a button leaves the focus on it (as a browser does); the redraw takes the button away.
+    const badge = $('preview').querySelector<HTMLButtonElement>('.xlsx-badge[data-n="2"]')!
+    badge.focus()
+    badge.click()
+    expect(badges()).toHaveLength(1)
+    expect(document.activeElement).toBe(sheet())
+    const tab = $('preview').querySelectorAll<HTMLButtonElement>('.xlsx-tab')[1]!
+    tab.focus()
+    tab.click()
+    await until(`the sheet shown is ${'2024 预算'}`, () => $('preview').querySelector('.xlsx-tab.current')!.textContent === '2024 预算')
+    expect(document.activeElement).toBe(sheet())
+    expect(key(document.activeElement!, { key: 'Enter' }).defaultPrevented).toBe(true)
+    await until('the composer was handed the picks', () => gugu.dispatch.mock.calls.length === 1)
+    $('preview').querySelectorAll<HTMLButtonElement>('.xlsx-tab')[0]!.click()
+    await until(`the sheet shown is ${'销售'}`, () => $('preview').querySelector('.xlsx-tab.current')!.textContent === '销售')
+  })
+
+  test('表格自己的键照旧,页面不拦:方向键挪、⌘A 整张表', () => {
+    click(2, 2)
+    expect(key(sheet(), { key: 'ArrowDown' }).defaultPrevented).toBe(true)
+    expect(key(sheet(), { key: 'a', metaKey: true }).defaultPrevented).toBe(true)
+    expect(badges()).toHaveLength(1)
+    expect(gugu.dispatch).not.toHaveBeenCalled()
+  })
+
 })

@@ -136,7 +136,6 @@ beforeAll(async () => {
   document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML
   Object.assign(globalThis, { gugu })
   Object.assign(window, { gugu })
-  // A desktop with a mouse (jsdom has no matchMedia): the bar floats by what is picked, Esc lets it go.
   window.matchMedia = vi.fn((query: string) => ({ matches: false, media: query }) as unknown as MediaQueryList)
   // @ts-expect-error — 内置 App 是不经构建的纯 ES module,没有类型;运行时 import 可用。
   await import('../app/app.js')
@@ -152,12 +151,12 @@ describe('咕咕办公 · 重画的时候人还在用屏上的那份', () => {
     await until(() => expect(rt.openGate).not.toBeNull())
     // Version 1 still on screen: the person picks its title while version 2 is read.
     $('preview').querySelector<HTMLButtonElement>('.pptx-slide[data-n="1"] .pptx-hit')!.click()
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(document.querySelectorAll('.pptx-badge')).toHaveLength(1)
     rt.openGate!()
     rt.openGate = null
     await until(() => expect($('banner').textContent).toContain('改过了；你攒着的 1 处是在改之前选的'))
     expect(srcs()).toEqual(before)
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(document.querySelectorAll('.pptx-badge')).toHaveLength(1)
     expect($('preview').querySelectorAll('.pptx-hit.picked')).toHaveLength(1)
     // The new version's handle is not kept, and nothing is opened again on its own.
     expect(rt.handles.at(-1)!.close).toHaveBeenCalledTimes(1)
@@ -167,7 +166,7 @@ describe('咕咕办公 · 重画的时候人还在用屏上的那份', () => {
 
     $('banner').querySelector('button')!.click()
     await until(() => expect(srcs()[0]).not.toBe(before[0]))
-    expect($('pick-bar').classList.contains('on')).toBe(false)
+    expect(document.querySelector('.pptx-badge')).toBeNull()
     expect($('banner').hidden).toBe(true)
   })
 
@@ -183,7 +182,7 @@ describe('咕咕办公 · 重画的时候人还在用屏上的那份', () => {
     expect(srcs()).toEqual(before)
     pointer('pointermove', 500, 300)
     pointer('pointerup', 500, 300)
-    expect($('pick-count').textContent).toBe('1 处')
+    expect(document.querySelectorAll('.pptx-badge')).toHaveLength(1)
     expect($('banner').textContent).toContain('改过了；你攒着的 1 处是在改之前选的')
 
     $('banner').querySelector('button')!.click()

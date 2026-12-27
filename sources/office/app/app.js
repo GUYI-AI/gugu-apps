@@ -6,7 +6,7 @@
 // (skills/office); what is on screen follows the file as it changes. A pill clicked opens the file here at its
 // place (onLink).
 //
-// Built only on the public App API: getContext / onContextChanged, files.open / onChanged, dispatch, onLink,
+// Built only on the public App API: getContext / onContextChanged, files.open / onChanged, showContextMenu, dispatch, onLink,
 // setTabTitle.
 // - Each kind of file is its own view module (KINDS, by the suffix the host handed it for): the page around it is the
 //   same — the file opened, followed as it changes, the picks put in the composer.
@@ -29,10 +29,9 @@ const STRINGS = {
     loading: '正在打开…',
     loadingUpdate: '正在打开新的一版，暂时显示当前版本。',
     pptxFailed: '这份演示稿打不开：{e}',
-    picksCount: '{n} 处',
-    picksSend: '放进输入框',
-    picksDispatch: '交给智能体',
-    picksClear: '全部取消',
+    picksDispatch: '交给智能体…',
+    picksClear: '取消全部选择',
+    tooMany: '一次最多引用 8 处，请先减少选区',
     unpick: '去掉这一处',
     placeGone: '这一处在现在这一版里找不到了。',
     placeHidden: '这一处在一张隐藏的表上，这里不显示。',
@@ -66,10 +65,9 @@ const STRINGS = {
     loading: 'Opening…',
     loadingUpdate: 'Showing the current version while the new one opens.',
     pptxFailed: 'This deck cannot be opened: {e}',
-    picksCount: '{n} spot{s}',
-    picksSend: 'Put in composer',
-    picksDispatch: 'Hand to agent',
-    picksClear: 'Clear all',
+    picksDispatch: 'Hand to agent…',
+    picksClear: 'Clear selection',
+    tooMany: 'Select up to 8 places to cite',
     unpick: 'Take this one back',
     placeGone: 'That place is not in the version shown now.',
     placeHidden: 'That place is on a hidden sheet, not shown here.',
@@ -94,13 +92,8 @@ const STRINGS = {
 }
 
 /**
- * Each kind of file this App opens, by the suffix it claims: its view module's `mount(host, bytes, { t, onPicks, wanted,
- * previous })` (`previous`: the view of the version before, when a new one replaces it — a view may keep its place)
- * (resolves to the view's handle: picks(), clear(), anchor() — the last pick's mark on screen, or null: the bar at the
- * bottom — dragging(), reveal(query) — a pill's place framed: true, or (also as a promise) false when this version has
- * none, 'hidden' when it is on what the file hides — destroy(); null when no longer wanted) and `refOf(pick, t)` (a pick as a pill: `{ at, label }`, App 引用 pill); `failed` names its STRINGS (why
- * it did not open). How a pick is made, and how a place is found again, are the view's own; the bar that gathers picks
- * is this page's.
+ * Each view owns selection and navigation. The page gives both views the same file menu,
+ * using the same refOf(pick, t) as the keyboard shortcut and the host's recipient picker.
  */
 const xlsx = async () => {
   const { mountXlsx, refOf } = await import('./xlsx-view.js')
@@ -119,7 +112,7 @@ const KINDS = {
 const state = {
   ctx: null,
   t: STRINGS.zh,
-  /** The file on screen: { entry, file, kind, view, drawn, latest, held, redrawing, failure }. */
+  /** The file on screen and its pending selection. */
   current: null,
   /** The open in progress ({ id }: the file's; `heard`: what its chat said of it meanwhile): a newer one makes an older
    *  one's answer moot. */
@@ -132,23 +125,6 @@ const state = {
 }
 
 const fmt = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''))
-/** A count said with its number: `{n}` the number, `{s}` an "s" unless it is 1 (the English strings' plural). */
-const counted = (text, n) => fmt(text, { n, s: n === 1 ? '' : 's' })
-/**
- * The bar's layout follows the hand last used on the page (148, 10-13: what `(pointer: coarse)` says is wrong on an
- * emulator, DeX, a tablet with a trackpad — WebView 113 on ppt_a says fine): a finger — the bar at the bottom where a
- * thumb reaches, room left under the file for it, no ⏎, Esc clears nothing; a mouse or a pen — by the last pick. Before
- * any press, what the device says. Changed only while the bar is hidden: never moved from beside a pick to the bottom
- * while picking.
- */
-let fingers = matchMedia('(pointer: coarse)').matches
-let fingersNext = fingers
-const touchLayout = () => fingers
-const applyLayout = () => {
-  if ($('pick-bar').classList.contains('on')) return
-  fingers = fingersNext
-  document.body.classList.toggle('fingers', fingers)
-}
 const isZh = (locale) => String(locale || '').toLowerCase().startsWith('zh')
 const can = (capability) => !!state.ctx?.capabilities?.includes(capability)
 /** A chat file the file service says cannot be read (as the Files App says it): why, or null. */
@@ -164,7 +140,7 @@ async function applyContext(ctx) {
   state.t = isZh(ctx.locale) ? STRINGS.zh : STRINGS.en
   document.documentElement.lang = isZh(ctx.locale) ? 'zh-CN' : 'en'
   document.title = state.t.title
-  labelBar()
+  if (state.current?.held) showNewVersion(state.current)
   // Its theme or language changed, the file being opened already: not opened again.
   if (ctx.file && state.current?.entry.id !== ctx.file.id && state.opening?.id !== ctx.file.id) await openHanded()
   else if (!ctx.file) {
@@ -268,7 +244,6 @@ function closeCurrent() {
   current.view?.destroy()
   current.file.close()
   $('preview').replaceChildren()
-  renderPicks([])
   hideBanner()
 }
 
@@ -278,7 +253,7 @@ async function mountFile(file, kind, token) {
   const t = state.t
   // `drawn`: when what is on screen was saved; `latest`: the newest the chat has said. `held`: a newer one waits for the person.
   const at = savedAt(file.entry)
-  const current = { entry: file.entry, file, kind, view: null, drawn: at, latest: at, held: false, redrawing: null, failure: null }
+  const current = { entry: file.entry, file, kind, view: null, drawn: at, latest: at, selectionVersion: 0, held: false, redrawing: null, failure: null }
   state.current = current
   // Heard while it was opened: on it now, before what is heard while its bytes are read (which goes on it at once).
   if (token.heard) seen(current, token.heard)
@@ -286,7 +261,7 @@ async function mountFile(file, kind, token) {
     const bytes = new Uint8Array(await (await file.blob()).arrayBuffer())
     if (state.opening !== token) return
     // Another file opened while this one was read: it is not put over that one.
-    current.view = await kind.mount($('preview'), bytes, { t, onPicks: (picks) => renderPicks(picks), wanted: () => state.current === current })
+    current.view = await kind.mount($('preview'), bytes, { t, ...selectionEvents(current), wanted: () => state.current === current })
     if (!current.view) return
     if (state.current !== current) {
       current.view.destroy()
@@ -294,7 +269,6 @@ async function mountFile(file, kind, token) {
     }
     reveal()
     document.body.dataset.state = 'doc'
-    renderPicks([])
     showPlace()
     // Saved again while this one was opened or read: its chat said so (heard), and it is drawn now.
     moved(current)
@@ -358,7 +332,7 @@ async function redraw(current) {
     const bytes = new Uint8Array(await (await file.blob()).arrayBuffer())
     if (state.current !== current) return
     const idle = () => state.current === current && !current.held && current.view.picks().length === 0 && !current.view.dragging()
-    const next = await current.kind.mount($('preview'), bytes, { t: state.t, onPicks: (picks) => renderPicks(picks), wanted: idle, previous: current.view })
+    const next = await current.kind.mount($('preview'), bytes, { t: state.t, ...selectionEvents(current), wanted: idle, previous: current.view })
     if (!next) {
       if (state.current === current) current.held = true
       return
@@ -374,7 +348,6 @@ async function redraw(current) {
     file = null
     current.drawn = savedAt(current.file.entry)
     current.latest = Math.max(current.latest, current.drawn)
-    renderPicks([])
   } catch (error) {
     // Held, so it is not tried again on its own; moved's next look puts it on the banner.
     current.failure = error
@@ -386,70 +359,71 @@ async function redraw(current) {
 
 // ─── the picks ──────────────────────────────────────────────────────────────
 
-// The bar: shown only while something is picked, by the last pick — never over it, never moving the file under it.
-function labelBar() {
-  $('pick-send-label').textContent = state.t.picksSend
-  $('pick-dispatch').textContent = state.t.picksDispatch
-  $('pick-clear').title = state.t.picksClear
-  $('pick-clear').setAttribute('aria-label', state.t.picksClear)
-  renderPicks(state.current?.view?.picks() ?? [])
-}
-
-function renderPicks(picks) {
-  const bar = $('pick-bar')
-  bar.classList.toggle('on', picks.length > 0)
-  bar.setAttribute('aria-hidden', String(picks.length === 0))
-  // Hidden, it is out of the way of the keyboard too: no Tab into its buttons.
-  bar.inert = picks.length === 0
-  applyLayout()
-  $('pick-count').textContent = counted(state.t.picksCount, picks.length)
-  placeBar()
-  if (state.current?.held && state.current.view) showNewVersion(state.current)
-}
-
-// On a desktop: 10 px above the last pick's mark, right-aligned with it (below it when there is no room above), kept
-// inside the panel; that pick out of sight (its mark cut to the panel shows nothing of it), at the panel's bottom middle
-// until it comes back. On a phone: always at the bottom middle, where the panel leaves room for it (style.css). The
-// mark is asked for each time (a view may draw it anew on a scroll) and only one still on the page counts; a view with no
-// mark to give (a sheet: its cells fill the panel) keeps it at the bottom.
-function placeBar() {
-  const bar = $('pick-bar')
-  const view = state.current?.view
-  if (!view || !bar.classList.contains('on')) return
-  const panel = $('preview').getBoundingClientRect()
-  const [bw, bh] = [bar.offsetWidth, bar.offsetHeight]
-  const mark = view.anchor()
-  const r = mark?.isConnected ? mark.getBoundingClientRect() : null
-  const seen = r && { top: Math.max(r.top, panel.top), bottom: Math.min(r.bottom, panel.bottom), left: Math.max(r.left, panel.left), right: Math.min(r.right, panel.right) }
-  let docked = touchLayout() || !seen || seen.bottom <= seen.top || seen.right <= seen.left
-  let top = 0
-  let left = 0
-  if (!docked) {
-    top = seen.top - bh - 10
-    if (top < panel.top + 4) top = seen.bottom + 10
-    left = Math.min(Math.max(seen.right - bw, panel.left + 8), panel.right - bw - 8)
-    if (top + bh > panel.bottom - 4) docked = true
+// A menu can outlive its selection (or even its file). Only the invocation that still owns
+// the same picks may dispatch or clear them.
+function selectionEvents(current) {
+  return {
+    onPicks() {
+      current.selectionVersion++
+      if (state.current === current && current.held) showNewVersion(current)
+    },
+    onMenu(x, y) {
+      if (state.current === current) void openMenu(current, x, y)
+    },
   }
-  if (docked) {
-    top = panel.bottom - bh - (touchLayout() ? 22 : 16)
-    left = panel.left + (panel.width - bw) / 2
-  }
-  bar.classList.toggle('docked', docked)
-  Object.assign(bar.style, { top: `${Math.round(top)}px`, left: `${Math.round(left)}px` })
 }
 
-// The same file and places go either into the composer or to the host's dispatch sheet.
-async function sendPicks(draft = true) {
-  const current = state.current
-  const picks = current?.view?.picks() ?? []
-  if (!picks.length) return
-  const refs = picks.map((pick) => ({ file: current.entry, ...current.kind.refOf(pick, state.t) }))
+function selection(current) {
+  const { view, entry, selectionVersion } = current
+  const picks = view.picks()
+  const refs = picks.map(pick => ({ file: entry, ...current.kind.refOf(pick, state.t) }))
+  const active = () => state.current === current && current.view === view && current.selectionVersion === selectionVersion
+  return {
+    picks, refs, active,
+    async send(draft) {
+      if (!active() || !refs.length) return
+      try {
+        const result = await gugu.dispatch('', { ...(draft ? { draft: true } : {}), refs })
+        if (!result?.cancelled && active()) view.clear()
+      } catch (error) {
+        if (active()) showBanner(fmt(state.t.failed, { e: error.message }), 'error')
+      }
+    },
+  }
+}
+
+// The host supplies Copy, Cite, Comment and the file's links. A host action and dismissal both
+// return null. Only an explicit App action can clear picks or open the recipient picker.
+async function openMenu(current, x, y) {
+  const { view } = current
+  const { picks, refs, active, send } = selection(current)
+  const items = picks.length ? [
+    { id: 'dispatch', label: state.t.picksDispatch, fold: true },
+    { id: 'clear', label: state.t.picksClear, fold: true },
+  ] : []
+  const menu = { x, y, items }
   try {
-    const result = await gugu.dispatch('', { ...(draft ? { draft: true } : {}), refs })
-    if (result?.cancelled) return
-    current.view.clear()
+    // API 68 allows eight locations. Never silently cite only part of a larger selection.
+    if (refs.length > 8) {
+      items.unshift({ id: 'limit', label: state.t.tooMany, enabled: false })
+    } else menu.file = { ...current.entry }
+    if (menu.file && refs.length) {
+      const places = refs.map(({ at, label }) => ({
+        at: Object.fromEntries(Object.entries(at).map(([key, value]) => [key, String(value)])),
+        label: label.length > 200 ? label.slice(0, 199) + '…' : label,
+      }))
+      const text = picks.map(pick => view.textOf(pick)).filter(Boolean).join('\n')
+      menu.selection = { places }
+      // Omit oversized clipboard text rather than copying a truncated range. The locations are complete.
+      if (text && text.length <= 16 * 1024) menu.selection.text = text
+      if (places.length === 1) menu.place = { at: places[0].at }
+    }
+    const action = await gugu.showContextMenu(menu)
+    if (!active()) return
+    if (action === 'dispatch') await send(false)
+    if (action === 'clear') view.clear()
   } catch (error) {
-    showBanner(fmt(state.t.failed, { e: error.message }), 'error')
+    if (active()) showBanner(fmt(state.t.failed, { e: error.message }), 'error')
   }
 }
 
@@ -518,56 +492,34 @@ function hideBanner() {
 // ─── start ──────────────────────────────────────────────────────────────────
 
 function start() {
-  document.body.classList.toggle('fingers', fingers)
-  // Every press on the page says which hand it was (before a view answers it: a finger's pick then lands at the bottom).
-  document.addEventListener('pointerdown', (e) => {
-    fingersNext = e.pointerType === 'touch'
-    applyLayout()
-  }, { capture: true })
-  $('pick-send').onclick = () => sendPicks()
-  $('pick-dispatch').onclick = () => sendPicks(false)
-  $('pick-clear').onclick = () => state.current?.view?.clear()
-  // A right click (a mouse's; a finger's long press stays the view's own) is the host's file menu (API 68): what is under the
-  // pointer is picked first, unless it is picked already (as a spreadsheet does), and the picks are its selection — Copy
-  // takes their words, Quote Selection puts them in the composer as the pick bar does. The bar keeps its own buttons.
   $('preview').addEventListener('contextmenu', (e) => {
-    const current = state.current, view = current?.view
-    if (!view || e.pointerType === 'touch') return
+    const current = state.current
+    if (!current?.view || e.defaultPrevented) return
     e.preventDefault()
-    view.pickAt(e.clientX, e.clientY)
-    const picks = view.picks()
-    const placeOf = (pick) => {
-      const { at, label } = current.kind.refOf(pick, state.t)
-      return { at: Object.fromEntries(Object.entries(at).map(([key, value]) => [key, String(value)])), label }
-    }
-    const words = picks.map((pick) => view.textOf(pick)).filter(Boolean).join('\n')
-    void gugu.showContextMenu({
-      x: e.clientX, y: e.clientY, items: [], file: { ...current.entry },
-      ...(picks.length ? { selection: { places: picks.slice(0, 8).map(placeOf), ...(words ? { text: words } : {}) } } : {}),
-      // One pick is the one under the pointer: the file's gugu URL points there.
-      ...(picks.length === 1 ? { place: { at: placeOf(picks[0]).at } } : {}),
-    }).catch((error) => showBanner(fmt(state.t.failed, { e: error.message }), 'error'))
+    // Touch views decide on release whether the hold became a drag.
+    if (e.pointerType === 'touch') return
+    if (e.target.closest('.xlsx-scroll, .pptx-slide')) current.view.pickAt(e.clientX, e.clientY, e.target)
+    void openMenu(current, e.clientX, e.clientY)
   })
-  // The keys are the page's, for every kind of file: Enter puts what is picked in the composer, Esc (a desktop's) lets
-  // it go. Not while typing somewhere, and nothing else is taken (a view keeps its own arrows and Shift).
   document.addEventListener('keydown', (e) => {
-    const view = state.current?.view
+    const current = state.current
+    const view = current?.view
     if (!view || e.defaultPrevented || e.isComposing || !view.picks().length) return
     if (e.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return
-    // On a button or a link, Enter is that one's own (✕ lets all go, a number takes its pick back, a shape is picked).
-    if (e.key === 'Enter' && e.target.closest?.('button, a[href], [role="button"]')) return
-    if (e.key === 'Escape' && !touchLayout()) {
+    if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+      e.preventDefault()
+      const rect = (view.anchor() ?? $('preview')).getBoundingClientRect()
+      void openMenu(current, Math.max(0, Math.min(innerWidth - 1, rect.left + rect.width / 2)),
+        Math.max(0, Math.min(innerHeight - 1, rect.top + rect.height / 2)))
+    } else if (e.key === 'Escape') {
       e.preventDefault()
       view.clear()
     } else if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.target.closest?.('button, a[href], [role="button"]')) return
       e.preventDefault()
-      sendPicks()
+      void selection(current).send(true)
     }
   })
-  // A scroll anywhere in the panel (a view may scroll a box of its own inside it) moves the mark the bar sits by. Placed
-  // in the event itself: scroll and resize already come once a frame, so the bar moves in the same frame as the mark.
-  $('preview').addEventListener('scroll', placeBar, { capture: true })
-  window.addEventListener('resize', placeBar)
   gugu.onLink(goTo)
   gugu.onContextChanged((ctx) => applyContext(ctx).catch((error) => showMessage(fmt(state.t.failed, { e: error.message }))))
   gugu.getContext().then(applyContext).catch((error) => showMessage(fmt(state.t.failed, { e: error.message })))
