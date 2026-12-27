@@ -31,8 +31,7 @@ test('keeps the drawn workbook and says an update is loading, then keeps it and 
   // @ts-expect-error standalone packaged browser JavaScript
   await import('../app/app.js')
   await vi.waitFor(()=>expect(document.body.dataset.state).toBe('doc'),{timeout:3000})
-  expect(document.body.classList.contains('fingers')).toBe(true)
-  expect(dom('pick-bar').getAttribute('aria-hidden')).toBe('true')
+  expect(dom('pick-bar')).toBeNull()
   const drawn=dom('preview').firstElementChild
   expect(drawn).not.toBeNull()
   expect(dom('banner').hidden).toBe(true)

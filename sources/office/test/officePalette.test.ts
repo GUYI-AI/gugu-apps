@@ -1,4 +1,4 @@
-// 咕咕办公的界面(表头、选中条、标记、按钮)跟咕咕的调色板走:颜色只来自 --em-*,不写死。单元格和幻灯片是文件内容,
+// 咕咕办公的界面(表头、选区、标记、按钮)跟咕咕的调色板走:颜色只来自 --em-*,不写死。单元格和幻灯片是文件内容,
 // 白纸黑字照文件画,不在此列。
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -9,7 +9,7 @@ const rules = new Map([...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selecto
 const LITERAL = /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i
 
 describe('咕咕办公: the page around a file takes gugu\'s palette', () => {
-  it.each(['.pick-bar', '.pick-clear:hover', '.xh', '.xh.picked', '.xlsx-found', '.xlsx-mark', '.xlsx-badge', '.xlsx-handle'])(
+  it.each(['.pptx-badge', '.xh', '.xh.picked', '.xlsx-found', '.xlsx-mark', '.xlsx-badge', '.xlsx-handle'])(
     '%s has no colour of its own',
     (selector) => {
       expect(rules.get(selector), selector).toBeDefined()

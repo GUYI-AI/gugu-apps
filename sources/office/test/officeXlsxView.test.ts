@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 // 咕咕办公打开群文件夹里的 .xlsx(表格设计说明 §2、§3):只画屏上的行列,
-// 照电子表格的习惯选 —— 点一格、拖一片、Shift 扩选、⌘/Ctrl 加一处、点行号列标选整行整列、方向键(Esc、Enter 和浮条是页面的,
-// officeXlsxPickBar);手机上点一下加一格、
+// 照电子表格的习惯选 —— 点一格、拖一片、Shift 扩选、⌘/Ctrl 加一处、点行号列标选整行整列、方向键(Esc、Enter 和菜单由页面处理，见 officeContextMenu);手机上点一下加一格、
 // 长按再拖加一片;攒着的每一处带编号,点编号撤;每一处交成一个 pill(refOf:at 是 Excel 写法的整段地址),点 pill 回到那一处
 // (reveal:切到那张表、框住那一片)。新版本原地换上，停在同一张表，变了的格子闪一下。用的是 fixtures/xlsx-sales.xlsx;
 // pill 来回一圈用 fixtures/xlsx-odd-names.xlsx(openpyxl 生成：四张表 O'Neil、A!B、R&D、2024 预算,各有 B2:C2 合并)。
@@ -21,7 +20,7 @@ interface Pick { sheet: string; kind: string; r0: number; c0: number; r1: number
 interface View {
   picks(): Pick[]
   clear(): void
-  anchor(): null
+  anchor(): Element | null
   dragging(): boolean
   reveal(query: Record<string, string>): Promise<boolean | 'hidden'>
   keep(): unknown
@@ -228,16 +227,17 @@ describe('咕咕办公 · .xlsx 选区', () => {
     vi.advanceTimersByTime(500)
     scroll.dispatchEvent(touch('touchend', a.clientX, a.clientY + 60))
     expect(v.picks()).toHaveLength(1)
-    // A long press on a cell, then a drag: a range, added. The press draws its pick, which takes that cell's element out
+    // A long press on a cell, then a drag: a range, added. The drag draws its pick, which takes that cell's element out
     // of the page — the finger's next events still go to it (as on WebView 113, measured 10-13), and still count.
     const pressed = [...scroll.querySelectorAll<HTMLElement>('.xlsx-main .xc')].find((el) => el.textContent === '1,200')!
     pressed.dispatchEvent(touch('touchstart', a.clientX, a.clientY))
     vi.advanceTimersByTime(400)
     expect(v.dragging()).toBe(true)
-    expect(pressed.isConnected).toBe(false)
+    expect(scroll.contains(pressed)).toBe(true)
     const end = at(4, 3)
     const move = touch('touchmove', end.clientX, end.clientY)
     pressed.dispatchEvent(move)
+    expect(scroll.contains(pressed)).toBe(false)
     expect(move.defaultPrevented).toBe(true)
     pressed.dispatchEvent(touch('touchend', end.clientX, end.clientY))
     expect(said()).toEqual(['销售!C3', '销售!B2:D5'])
@@ -274,12 +274,12 @@ describe('咕咕办公 · .xlsx 选区', () => {
     expect([...host.querySelectorAll('.xlsx-tab')].map((el) => el.textContent)).toEqual(['销售 ·1', '2024 预算 ·1'])
   })
 
-  test('anchor() 恒为 null:表格不给浮条一处可贴(格子铺满面板，贴着选区会压住下一格),页面把浮条停在底部', async () => {
+  test('键盘菜单由选区的拖动手柄定位', async () => {
     const { click, v } = await mount()
     expect(v.anchor()).toBeNull()
     click(2, 2)
     expect(v.picks()).toHaveLength(1)
-    expect(v.anchor()).toBeNull()
+    expect(v.anchor()?.classList.contains('xlsx-handle')).toBe(true)
   })
 
   test('pill:refOf 交 Excel 写法的整段地址,at.range 和 label 是同一段;合并区按左上格，整列、整行、整张表照 Excel 写', async () => {

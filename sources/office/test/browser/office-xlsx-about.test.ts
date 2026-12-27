@@ -41,8 +41,6 @@ afterEach(() => {
 async function mount() {
   const host = document.body.appendChild(document.createElement('div'));
   host.className = 'preview';
-  // Absolute, not fixed: like the page's own panel it must not be a stacking context of its own, or it would hide the
-  // very overlap the pick bar case is about (a fixed box keeps the sheet's layers under any bar).
   host.style.cssText = 'position: absolute; left: 0; top: 0; width: 640px; height: 480px;';
   const view = (await xlsx.mountXlsx(host, bytes, { t, onPicks: () => {} }))!;
   mounted = { host, view };
@@ -73,18 +71,17 @@ describe('咕咕办公 · the sheet ⓘ, a click and the hover countdown', () =>
     expect(open()).toBe(false);
   });
 
-  // The A/B (10-14) drew the page's pick bar under the sheet's row numbers: the sheet's sticky layers (z-index up to 7)
-  // stacked with the page's bar (5). The sheet keeps its layers to itself.
-  it('the page\'s pick bar is drawn over the sheet, row numbers and all', async () => {
+  it('the sheet tabs reach the panel edge and selecting a cell moves nothing', async () => {
     await mount();
-    // Without the bar, a row number is at that point (what the bar must cover).
+    const { host } = mounted!;
+    const tabs = host.querySelector<HTMLElement>('.xlsx-tabs')!;
+    const edge = host.getBoundingClientRect().bottom;
+    expect(tabs.getBoundingClientRect().bottom).toBeCloseTo(edge);
+    const cell = host.querySelector<HTMLElement>('.xc')!;
+    await userEvent.click(cell);
+    expect(host.querySelector('.xlsx-mark')).not.toBeNull();
+    expect(tabs.getBoundingClientRect().bottom).toBeCloseTo(edge);
     expect(document.elementFromPoint(12, 118)?.closest('.xlsx-rowhead')).toBeTruthy();
-    const bar = document.body.appendChild(document.createElement('div'));
-    bar.className = 'pick-bar on';
-    bar.style.cssText = 'left: 4px; top: 100px; width: 220px; height: 36px; transition: none;';
-    const hit = document.elementFromPoint(12, 118);
-    bar.remove();
-    expect(hit).toBe(bar);
   });
 
   it('opens on a resting mouse; a click keeps it; away and back, a click closes it — and the countdown never reopens it', async () => {

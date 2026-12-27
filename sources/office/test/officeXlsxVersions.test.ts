@@ -82,7 +82,7 @@ describe('咕咕办公 · 开着的 .xlsx 有了新版本', () => {
     budget.click()
     await until('the second sheet is shown', () => tab() === '2024 预算')
     $('preview').querySelector('.xlsx-scroll')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
-    await until('one cell is picked', () => $('pick-count').textContent === '1 处')
+    await until('one cell is picked', () => document.querySelectorAll('.xlsx-badge').length === 1)
 
     stored = 2
     listed = 2
