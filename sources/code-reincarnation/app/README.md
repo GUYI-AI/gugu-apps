@@ -9,5 +9,5 @@ A chat App for a code-quality loop: problem cards by category, a decision per ca
   `cards` shape). The page reads it when 已超度 is first opened, so the data file holds only the open cards.
 - A card's text is Markdown in `sections: [{ label, md }]`, drawn with `gugu.markdown()`.
 - Decisions (做 / 不做) are recorded on the card under the person's id with the time; the page never changes a status.
-- A category's description lives at `代码问题/skills/<name>.md` in the chat's folder and is edited in place
+- A category's description is the Markdown file named by its `skill` (`代码问题/skills/<name>.md` to start with), edited in place
   (`gugu.bind.codemirror`).

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7
+- A category's description is read from the folder the data file names (`skill.folder`), not from a fixed one. A chat
+  that moved the folder saw every description as missing.
+
 ## 0.3.6
 - The page is in English when Gugu is in English. Its words are in `lib/words.js`; the Chinese ones are unchanged.
   File and folder names stay as they are, because the loop agent finds them by name.

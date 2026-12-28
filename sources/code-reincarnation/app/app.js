@@ -149,7 +149,8 @@ async function folderEntry(folder, name) {
     return null
   }
 }
-const skillEntry = (name) => folderEntry(SKILLS, name)
+// The data says where each 说明 is: a chat may have moved the folder. SKILLS is only where a chat starts.
+const skillEntry = (skill) => folderEntry(skill.folder ?? SKILLS, skill.name)
 // First open is automatic. After a failure, only the explicit retry button reads the archive again.
 async function openArchive(retry = false) {
   const where = f.data.archive
@@ -209,7 +210,7 @@ async function openConfig(key) {
   const text = Object.assign(document.createElement('div'), { className: 'skill' })
   body.append(text)
   foot.append(btn(words.edit, { act: 'edit' }, true), btn(words.rename, { act: 'rename' }), btn(words.up, { act: 'up' }), btn(words.down, { act: 'down' }), btn(words.hide, { act: 'hide' }))
-  const entry = cat.skill ? await skillEntry(cat.skill.name) : null
+  const entry = cat.skill ? await skillEntry(cat.skill) : null
   if (!entry) { text.textContent = words.noDescription; return }
   try {
     const shown = panel
@@ -250,7 +251,7 @@ async function configAction(act, button) {
   if (act === 'rename-ok') {
     const name = $('#config footer input').value.trim()
     if (!name || name === cats[key].name) return openConfig(key)
-    const entry = cats[key].skill ? await skillEntry(cats[key].skill.name) : null
+    const entry = cats[key].skill ? await skillEntry(cats[key].skill) : null
     try {
       if (entry) await window.gugu.files.rename(entry, `${name}.md`)
       f.transact(() => { cats[key].name = name; if (cats[key].skill) cats[key].skill.name = `${name}.md` })
@@ -280,10 +281,11 @@ async function create() {
   const input = $('#config input[name=name]'), name = input.value.trim()
   if (!name || categoryList().some((c) => c.name === name)) { input.setAttribute('aria-invalid', 'true'); return }
   try {
-    await window.gugu.files.create({ ...place, folder: SKILLS, name: `${name}.md` }, panel.view.state.doc.toString().replace(new RegExp(`^# ${words.newCategory}$`, 'm'), () => `# ${name}`))
+    const folder = categoryList().find((c) => c.skill?.folder)?.skill.folder ?? SKILLS
+    await window.gugu.files.create({ ...place, folder, name: `${name}.md` }, panel.view.state.doc.toString().replace(new RegExp(`^# ${words.newCategory}$`, 'm'), () => `# ${name}`))
     const key = 'c-' + crypto.randomUUID().slice(0, 8)
     const order = Math.max(0, ...categoryList().map((c) => c.order ?? 0)) + 1
-    f.data.categories[key] = { name, order, skill: { folder: SKILLS, name: `${name}.md` }, hidden: false, createdBy: me }
+    f.data.categories[key] = { name, order, skill: { folder, name: `${name}.md` }, hidden: false, createdBy: me }
     category = key; chosen = null; closeConfig()
   } catch (error) { window.gugu.reportError(words.createFailed(error.message ?? error)) }
 }
