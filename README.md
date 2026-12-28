@@ -1,5 +1,17 @@
 # gugu-apps —— 咕咕 App 市场的索引仓
 
+## Market artwork
+
+Use `artwork/icons/<app-id>.png` for a square catalog icon (up to 512 px and 32 KiB) and
+`artwork/covers/<app-id>.jpg` for an optional promotional cover (up to 1 MiB).
+The ID must exist in the index. Review these files as public, app-specific display material.
+Sync publishes content-addressed images before the index. The catalog uses the same icon across
+compatible versions and advertises the cover on the app. The original install ZIP, version metadata,
+release signature and product screenshots stay untouched. Removing an editorial file restores the
+version icon or omits the cover on the next sync. When replacing an old promotional poster,
+list its exact media filename under the app ID in `artwork/replacements.json`. Remove that
+entry with its cover. Other screenshots remain available, including the first real screenshot.
+
 ## Publish a local App
 
 Start with the editable directory returned by `app_create` or the directory you gave to `app_install`. Open the installed App, exercise its main action with real input, and check the result with `app_check`. For an App made in a Gugu session, reopen its Files tab or use the source path from the creation or install receipt. Publish only your App's directory.
