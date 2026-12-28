@@ -9,8 +9,9 @@ WeChat, hands each message to the chosen agent, reads what it says and sends it 
   `esbuild --bundle --format=esm --platform=browser --minify` over `import QRCode from 'qrcode'; export default QRCode`.
 - `app.js`, `main.html` — the page. A phone only says where to manage it.
 
-Which answers go back: the last words of each of the agent's turns after a message from WeChat, until the person goes on in gugu or two
-hours pass. With the switch on, turns after two quiet hours go too.
+Which answers go back: the last words of each turn that answers a message from WeChat, and of the turns the agent wakes to by
+itself right after one (a command it left running), until the person goes on in gugu or two hours pass. Turns started by another
+agent, a group or a schedule stay on the computer unless the switch is on.
 
 The login (a bot token) is a file in the App's data folder on this computer, for this account only.
 

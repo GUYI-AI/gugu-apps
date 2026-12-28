@@ -10,14 +10,28 @@ const RETRY_MS = 10_000
 const SEND_TRIES = 3
 
 /**
- * Whose words a `user` turn of the agent is: `wechat` (delivered by this App), `gugu` (the person, typed or in their chat
- * with the agent), or null (another agent, a schedule, the system): that does not move where replies go.
+ * Whose words a `user` message of the agent's history is: `wechat` (delivered by this App), `gugu` (the person, typed or
+ * in their chat with the agent), or null (another agent, a group, a schedule, the system). Several deliveries that
+ * arrived together are one message holding one envelope each: WeChat's among them makes it WeChat's.
  */
 export function sourceOf(text, appId = 'wechat') {
-  if (!text.trimStart().startsWith('<gugu_delivery')) return 'gugu'
-  const head = text.slice(0, text.indexOf('>') + 1)
-  if (head.includes(`from_id="extension:${appId}"`)) return 'wechat'
-  return head.includes('chat_kind="dm"') ? 'gugu' : null
+  const body = text.trimStart()
+  if (!/^<gugu_deliver(y|ies)\s/.test(body)) return 'gugu'
+  // Only the envelopes' own heads: what somebody wrote in a message is not one.
+  const heads = body.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '').match(/<gugu_delivery\s[^>]*>/g) ?? []
+  if (heads.some((head) => head.includes(`from_id="extension:${appId}"`))) return 'wechat'
+  return heads.some((head) => head.includes('chat_kind="dm"')) ? 'gugu' : null
+}
+
+/** What each turn that has a message to answer is answering: `wechat`, `gugu`, or `other`. */
+function askedBy(messages) {
+  const turns = new Map()
+  for (const message of messages) {
+    if (message.sender !== 'user') continue
+    // A message of somebody else's that joins a turn under way does not take it over.
+    turns.set(message.turnId, sourceOf(message.text) ?? turns.get(message.turnId) ?? 'other')
+  }
+  return turns
 }
 
 export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((done) => setTimeout(done, ms)), now = Date.now }) {
@@ -64,8 +78,12 @@ export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((d
     // A long turn may answer well after it was asked.
     || (watch.awaiting && now() - watch.awaiting < REPLY_WINDOW_MS)
     || watch.outbox.length))
-  const forwards = () => (watch.source === 'wechat' && now() - watch.sourceAt < REPLY_WINDOW_MS)
-    || (settings.push && (!watch.source || now() - watch.sourceAt >= REPLY_WINDOW_MS))
+  /** While the person talks in WeChat or gugu: the answers to WeChat, and with push on what nobody asked for in gugu. */
+  const forwards = (answering) => {
+    const talking = watch.source && now() - watch.sourceAt < REPLY_WINDOW_MS
+    if (!talking) return settings.push
+    return watch.source === 'wechat' && (answering === 'wechat' || (settings.push && answering === 'other'))
+  }
 
   /** From here on: what the agent said before is never sent to WeChat. */
   async function baseline() {
@@ -117,13 +135,17 @@ export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((d
     const seen = new Set(watch.seen)
     // Of each turn its last words, as the chat shows: what the agent said between its steps stays on the computer.
     const said = new Map()
+    const asked = askedBy(messages)
+    let answering = 'other'
     for (const message of messages) {
+      // A turn with no message of its own (the agent woke to a command it had left running) goes on with the one before.
+      answering = asked.get(message.turnId) ?? answering
       if (seen.has(message.messageId)) continue
       seen.add(message.messageId)
       if (message.sender === 'user') {
         const source = sourceOf(message.text)
         if (source) Object.assign(watch, { source, sourceAt: now() })
-      } else if (message.sender === 'assistant' && message.text.trim() && forwards()) {
+      } else if (message.sender === 'assistant' && message.text.trim() && forwards(answering)) {
         said.set(message.turnId, message.text)
       }
     }

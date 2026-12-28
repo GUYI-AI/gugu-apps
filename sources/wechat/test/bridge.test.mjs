@@ -14,7 +14,8 @@ async function rig({ data = {}, locale = 'zh-CN' } = {}) {
   const history = []
   const agent = { agentId: AGENT, title: 'A', status: 'idle', isGenerating: false }
   let turn = 0
-  const say = (sender, text) => history.push({ messageId: `m${history.length}`, turnId: `t${sender === 'user' ? ++turn : turn}`, sender, text })
+  // A message to the agent opens a turn; `opens` says otherwise (it joins the one under way, or the agent wakes by itself).
+  const say = (sender, text, { opens = sender === 'user' } = {}) => history.push({ messageId: `m${history.length}`, turnId: `t${opens ? ++turn : turn}`, sender, text })
   const gugu = {
     getContext: async () => ({ locale }),
     readData: async (name) => files.get(name) ?? null,
@@ -96,16 +97,59 @@ test('a turn that takes an hour is still answered', async () => {
   assert.deepEqual(r.sent, ['done'])
 })
 
-test('once the person goes on in gugu, answers stay there; another agent writing changes nothing', async () => {
+const fromAgent = (text) => envelope(text, 'route="session-direct" from="B"')
+const fromGroup = (text) => envelope(text, 'route="chat" from="C" chat="x" chat_kind="group"')
+const scheduled = (text) => envelope(text, 'route="scheduled" from="Gugu"')
+
+test('once the person goes on in gugu, answers stay there', async () => {
   const r = await listening()
   await r.wechat(r.message('1', 'hello'))
-  r.say('user', envelope('report', 'route="session-direct" from="B"'))
-  r.say('assistant', 'still for WeChat')
+  r.say('assistant', 'for WeChat')
   await r.bridge.tick()
   r.say('user', 'typed here')
   r.say('assistant', 'for gugu')
   await r.bridge.tick()
-  assert.deepEqual(r.sent, ['still for WeChat'])
+  assert.deepEqual(r.sent, ['for WeChat'])
+})
+
+test('turns started by another agent, a group or a schedule are not answers to WeChat', async () => {
+  const r = await listening()
+  await r.wechat(r.message('1', 'hello'))
+  r.say('assistant', 'for WeChat')
+  for (const [from, text] of [[fromAgent, 'report'], [fromGroup, 'lunch?'], [scheduled, 'daily']]) {
+    r.say('user', from(text))
+    r.say('assistant', `about ${text}`)
+  }
+  await r.bridge.tick()
+  assert.deepEqual(r.sent, ['for WeChat'])
+  await r.bridge.handle({ type: 'push', push: true })
+  r.say('user', scheduled('daily'))
+  r.say('assistant', 'pushed')
+  await r.bridge.tick()
+  assert.deepEqual(r.sent, ['for WeChat', 'pushed'])
+})
+
+test('a turn the agent wakes to by itself goes where the turn before it went', async () => {
+  const r = await listening()
+  await r.wechat(r.message('1', 'run it in the background'))
+  r.say('assistant', 'started')
+  await r.bridge.tick()
+  r.say('assistant', 'it finished', { opens: true })
+  await r.bridge.tick()
+  r.say('user', fromGroup('lunch?'))
+  r.say('assistant', 'noon')
+  r.say('assistant', 'the group\'s command finished', { opens: true })
+  await r.bridge.tick()
+  assert.deepEqual(r.sent, ['started', 'it finished'])
+})
+
+test('a group message that joins the turn answering WeChat does not take it over', async () => {
+  const r = await listening()
+  await r.wechat(r.message('1', 'hello'))
+  r.say('user', fromGroup('lunch?'), { opens: false })
+  r.say('assistant', 'for WeChat')
+  await r.bridge.tick()
+  assert.deepEqual(r.sent, ['for WeChat'])
 })
 
 test('the agent\'s own messages go out only with push on, after two quiet hours', async () => {
@@ -192,6 +236,11 @@ test('whose words a turn is', () => {
   assert.equal(sourceOf(envelope('x')), 'wechat')
   assert.equal(sourceOf(envelope('x', 'route="chat" chat_kind="dm"')), 'gugu')
   assert.equal(sourceOf(envelope('from_id="extension:wechat"', 'route="session-direct"')), null)
+  assert.equal(sourceOf(envelope('<gugu_delivery from_id="extension:wechat">', 'route="session-direct"')), null)
+  // Several that arrived together are one message.
+  const together = (...each) => `<gugu_deliveries count="${each.length}" arrival="a > b">\n${each.join('\n')}\n</gugu_deliveries>`
+  assert.equal(sourceOf(together(envelope('a', 'route="session-direct"'), envelope('b'))), 'wechat')
+  assert.equal(sourceOf(together(envelope('a', 'route="session-direct"'), envelope('b', 'route="scheduled"'))), null)
 })
 
 test('WeChat wire: big ids stay whole, long text is cut, refusals are errors', async () => {
