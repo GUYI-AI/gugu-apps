@@ -8,9 +8,30 @@ The ID must exist in the index. Review these files as public, app-specific displ
 Sync publishes content-addressed images before the index. The catalog uses the same icon across
 compatible versions and advertises the cover on the app. The original install ZIP, version metadata,
 release signature and product screenshots stay untouched. Removing an editorial file restores the
-version icon or omits the cover on the next sync. When replacing an old promotional poster,
-list its exact media filename under the app ID in `artwork/replacements.json`. Remove that
-entry with its cover. Other screenshots remain available, including the first real screenshot.
+version icon or omits the cover on the next sync.
+
+### Screenshot galleries
+
+`artwork/gallery.json` maps app IDs to ordered lists of one to eight entries. Sync publishes
+each list as `app.gallery` in the catalog, independently of the home page cover. Copy each
+`src` exactly from `screenshots` in the published `meta/<id>/<version>.json`. Review the image
+before writing a title. Each screenshot takes one of three forms.
+
+- `{ "src": "…", "zh": "查看一周日程", "en": "See your week at a glance" }` adds both titles.
+- `{ "src": "…" }` shows an image that already has a title.
+- `{ "src": "…", "hide": true }` hides a poster or unsuitable image from the detail page.
+
+Use a full `media/<id>/<sha256>.<ext>` key with a lowercase PNG or JPEG extension. Titles must
+be nonempty, single-line strings of at most 80 characters each, without surrounding whitespace.
+Keys must be unique within a gallery. Keep at least one screenshot visible for every
+non-yanked version that has screenshots. The whole file is
+limited to 64 KiB. Sync checks that each key belongs to that app's published screenshots and
+checks the served gallery, including its order and titles, after publishing.
+
+Clients match the selected release's screenshots by exact key, show the matching entries
+in gallery order and append unmentioned screenshots in their original order. The first
+screenshot has no special meaning. Removing an app's entry restores the original gallery
+on the next sync.
 
 ## Publish a local App
 

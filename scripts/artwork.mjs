@@ -1,6 +1,7 @@
 // Editorial images belong to the catalog, independently of a particular installable release.
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { z } from 'zod';
 import { fail, sha256 } from './lib.mjs';
 
 const types = {
@@ -8,14 +9,44 @@ const types = {
   covers: { extension: '.jpg', mime: 'image/jpeg', limit: 1024 * 1024 },
 };
 
+const src = z.string().regex(/^media\/[a-z0-9-]+\/[0-9a-f]{64}\.(png|jpe?g)$/);
+const title = z.string().min(1).max(80).refine(text => text === text.trim() && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(text));
+const gallerySchema = z.array(z.union([
+  z.strictObject({ src, zh: title, en: title }),
+  z.strictObject({ src, hide: z.literal(true) }),
+  z.strictObject({ src }),
+])).min(1).max(8);
+
+function readGalleries(path, ids) {
+  const stat = lstatSync(path);
+  if (!stat.isFile() || stat.size > 65536) fail('Invalid gallery file: ' + path);
+  const entries = JSON.parse(readFileSync(path, 'utf8'));
+  if (!entries || typeof entries !== 'object' || Array.isArray(entries)) fail('Expected a gallery map: ' + path);
+  const galleries = new Map();
+  for (const [id, rows] of Object.entries(entries)) {
+    if (!ids.has(id) || !gallerySchema.safeParse(rows).success) fail('Invalid gallery: ' + id);
+    if (rows.every(row => row.hide)) fail('Gallery must keep a screenshot: ' + id);
+    const seen = new Set();
+    for (const { src } of rows) {
+      if (!src.startsWith('media/' + id + '/') || seen.has(src)) fail('Invalid or duplicate gallery screenshot: ' + src);
+      seen.add(src);
+    }
+    galleries.set(id, rows);
+  }
+  return galleries;
+}
+
 export function readArtwork(appsDir, apps) {
   const root = join(dirname(appsDir), 'artwork');
-  const assets = [];
-  if (!existsSync(root)) return assets;
+  const artwork = { assets: [], galleries: new Map() };
+  if (!existsSync(root)) return artwork;
   if (!lstatSync(root).isDirectory()) fail('Expected an artwork directory');
   const ids = new Set(apps.map(app => app.id));
   for (const dir of readdirSync(root)) {
-    if (dir === 'replacements.json') continue;
+    if (dir === 'gallery.json') {
+      artwork.galleries = readGalleries(join(root, dir), ids);
+      continue;
+    }
     const folder = join(root, dir);
     if (!Object.hasOwn(types, dir) || !lstatSync(folder).isDirectory()) fail('Unknown artwork directory: ' + dir);
     const { extension, mime, limit } = types[dir];
@@ -33,21 +64,8 @@ export function readArtwork(appsDir, apps) {
       } else if (bytes.toString('hex', 0, 3) !== 'ffd8ff' || bytes.subarray(-2).toString('hex') !== 'ffd9') {
         fail('Expected a JPEG: ' + path);
       }
-      assets.push({ id, dir, key: 'media/' + id + '/' + sha256(bytes) + extension, bytes, mime });
+      artwork.assets.push({ id, dir, key: 'media/' + id + '/' + sha256(bytes) + extension, bytes, mime });
     }
   }
-  // Older releases sometimes put a promotional poster in the screenshot strip.
-  // Only an exact match may be replaced. Never infer a poster from its position.
-  const file = join(root, 'replacements.json');
-  if (existsSync(file)) {
-    const stat = lstatSync(file);
-    if (!stat.isFile() || stat.size > 65536) fail('Invalid artwork replacements file');
-    const replacements = JSON.parse(readFileSync(file, 'utf8'));
-    for (const [id, name] of Object.entries(replacements)) {
-      const cover = assets.find(asset => asset.dir === 'covers' && asset.id === id);
-      if (!cover || typeof name !== 'string' || !/^[0-9a-f]{64}\.(png|jpe?g)$/.test(name)) fail('Invalid replaced poster: ' + id);
-      cover.replaces = 'media/' + id + '/' + name;
-    }
-  }
-  return assets;
+  return artwork;
 }

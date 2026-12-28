@@ -1,0 +1,401 @@
+{
+  "arcade": [
+    {
+      "src": "media/arcade/35bb2a77348e2883b639e6c079e428958039cea1cdc4428d9c1eef898ad3f0f4.png"
+    },
+    {
+      "src": "media/arcade/8f873d3627f3533eab08b65fd05a4660a46025307290c6d277c50472a4e1898d.png"
+    },
+    {
+      "src": "media/arcade/685833be885b11c055b0706f3ff28c1cffcdb6043668a26d23a2d3b4396f9b0f.png"
+    },
+    {
+      "src": "media/arcade/19fa3cf8c42acb18381d7a3d9d3698401bd8d40a1032c555bb8a304b3e78c8f6.jpg",
+      "hide": true
+    }
+  ],
+  "code-reincarnation": [
+    {
+      "src": "media/code-reincarnation/b3a1937ff021d8bc251b017362426c5f8c34948a586b7519202f3de9d906a627.png",
+      "zh": "从问题卡找到对应代码",
+      "en": "Trace an issue to its code"
+    },
+    {
+      "src": "media/code-reincarnation/268fecf30297fc58cc12d48d6a4b3f3cc77aff5dcb827f2b9beb48adbc74a4f5.png",
+      "zh": "给每类问题写清判断标准",
+      "en": "Define what counts as an issue"
+    }
+  ],
+  "computer-use": [
+    {
+      "src": "media/computer-use/838297e5c0bb186ada9bf8156cb35bc60ea1bed89e6c66900ec95ad1419621ec.jpg",
+      "zh": "用电脑上的计算器算折后价",
+      "en": "Find the sale price with Calculator"
+    },
+    {
+      "src": "media/computer-use/8be40cef2f4dfecd861dec1bad409832454c792391eb6bfdfb67729066d115f0.jpg",
+      "zh": "对照文档看 Python 更新",
+      "en": "Check Python updates against the docs"
+    },
+    {
+      "src": "media/computer-use/ed9140b373512f1d18e2d0148597e64cca6369b44952b7aabd926e3a54ca65ad.png",
+      "hide": true
+    }
+  ],
+  "context": [
+    {
+      "src": "media/context/79510df3ae7d10f4e627c65b0410aa7b7c3e571e8b528e1e64b102f0598d266a.jpg",
+      "zh": "比较四个文件夹的上下文占用",
+      "en": "Compare context usage across four folders"
+    },
+    {
+      "src": "media/context/e99c46e5c374bbc10e33bda652d498168e5165cb0bddf02acf5b25fd9b353d98.jpg",
+      "zh": "对照新旧规则，找出过期记忆",
+      "en": "Compare rules and spot outdated memories"
+    },
+    {
+      "src": "media/context/d4a5df91850b2fd1a2dfc87d41ccf7a98884dd644f3f6b485599358a9077276e.jpg",
+      "zh": "核对脚本找到的文件",
+      "en": "See which files the script found"
+    },
+    {
+      "src": "media/context/38ead03ad4a435af62b8dc685ece03970d395d3c437ad2da95fe7d378e3fe2ef.png",
+      "hide": true
+    }
+  ],
+  "data-lens": [
+    {
+      "src": "media/data-lens/85b8d6e057753694c915102c2a400fd1842736ac6c2ed89c78bc01add8a86012.png",
+      "zh": "在群里对比四家店的营收",
+      "en": "Compare four stores’ revenue in chat"
+    },
+    {
+      "src": "media/data-lens/86c4b2081b34dbf66ad015994dfa40bbb7982566d85541f8b99990da3584e0e0.png",
+      "zh": "展开图表，查看 SQL 和坐标轴",
+      "en": "Inspect the chart’s SQL and axes"
+    },
+    {
+      "src": "media/data-lens/9150bb6acaf9fa562b53742e41a8dbe6d1838c1c1b7e64e33baa94c2acf03afd.png",
+      "hide": true
+    }
+  ],
+  "dataflow": [
+    {
+      "src": "media/dataflow/a50c8684974587fab94883b3bca13266c3d5bad6185d6329ea405b37edf290e4.jpg",
+      "zh": "在画布上配置文本过滤器",
+      "en": "Set up a text filter on the canvas"
+    },
+    {
+      "src": "media/dataflow/a56ba362ed7cc3a6482a68e9598fba8583f5ac482ee32d199c2ae5f5c4a294fc.jpg",
+      "zh": "对照样本查看运行日志",
+      "en": "Compare samples with run logs"
+    },
+    {
+      "src": "media/dataflow/2f9cefa2e713b74471d334a033bcf255678382a64e4ea418bbb6ac6118c9a285.jpg",
+      "hide": true
+    }
+  ],
+  "day-calendar": [
+    {
+      "src": "media/day-calendar/0ef0ec1b301018a5887d2a81780dfb56153687c0b44dc31a57dc37c8b616a2bc.png",
+      "zh": "一周日程排在一起",
+      "en": "Your week at a glance"
+    },
+    {
+      "src": "media/day-calendar/5c083ba8ea15c4e2ca838cc38be05241ded89cf3d069ed69ef1650237c9fadf9.png",
+      "zh": "在深色模式下记下看房时间",
+      "en": "Add a viewing in dark mode"
+    },
+    {
+      "src": "media/day-calendar/78e9df4611db4ee671d483c98c6d045770afe5af2482ea2e22e304e49b354acd.png",
+      "zh": "在对话里记下看房时间",
+      "en": "Add a viewing to your calendar in chat"
+    },
+    {
+      "src": "media/day-calendar/af8ca1b722412bc4fa09201543b7c5dcb2dcf00242a13b086a631d579e6154b8.png",
+      "zh": "在深色周历里看待办和记事",
+      "en": "See tasks and notes in dark mode"
+    },
+    {
+      "src": "media/day-calendar/f4e3fd926b440d01ee8bd5720d80705030fcec9ad1211d612dc27416df4387e2.jpg",
+      "hide": true
+    }
+  ],
+  "github-pr": [
+    {
+      "src": "media/github-pr/7c8522cdc9f37b295a1d51bbac3a1b26acedf92e28ea1a10eb4509254ee2f27c.png",
+      "zh": "看清 README 新增了哪一行",
+      "en": "See the new line in the README"
+    },
+    {
+      "src": "media/github-pr/173c7c9f8c4a81962f061ec7c69bd3ee9e11017809b214fdded681c800efc587.png",
+      "zh": "把 PR 发到群里一起看",
+      "en": "Share a pull request in chat"
+    },
+    {
+      "src": "media/github-pr/17692417b21141eb11073b105a900359c9a2f71a24c1c166b8acf636e14602b6.png",
+      "zh": "在卡片上看检查结果",
+      "en": "Check CI status on the PR card"
+    },
+    {
+      "src": "media/github-pr/6ef2cfa323ce2318ea6b760b61ac1f75209ca4865cb584b88f4dccabe95c3f6d.jpg",
+      "hide": true
+    },
+    {
+      "src": "media/github-pr/0e697e7ecb9585855510bf4df874205af6a6602a861726135cb18f188b51f606.png",
+      "hide": true
+    }
+  ],
+  "gugu-contribution": [
+    {
+      "src": "media/gugu-contribution/fac0a3c0b90e879b5f984c566612cae47974fefe780e144600f3fc0aaf6f2864.png",
+      "zh": "查看「我的贡献」",
+      "en": "View your contributions"
+    },
+    {
+      "src": "media/gugu-contribution/36c9ed20693c19aa1d058c099aa80f19bd044bc130fbc77ce16a1ebf69036873.png",
+      "hide": true
+    }
+  ],
+  "jianghu": [
+    {
+      "src": "media/jianghu/0dfd214585831c491d73e15dbd5916c0c7cd19c6662eeec732737ea6f43fe679.png",
+      "zh": "三人同行，走上朱雀大街",
+      "en": "Explore Zhuque Avenue as a trio"
+    },
+    {
+      "src": "media/jianghu/5c13fdc7ca4d643518b6aa32ac30986b53f4374038d9590275d742cd5b70bcfb.png",
+      "zh": "在朱雀大街选个方向",
+      "en": "Choose a direction on Zhuque Avenue"
+    },
+    {
+      "src": "media/jianghu/a0bc4528b67c066218d71d5995a814afb70828516fd82264f6f30d8d3e7ec3f0.png",
+      "zh": "深色模式下看同行的人",
+      "en": "See your party in dark mode"
+    },
+    {
+      "src": "media/jianghu/2af8ff8687e9a140d16a5b894b26b9dd5e46adf63fcf378b0b42ff116e694d83.png",
+      "zh": "在手机上查看气血和补给",
+      "en": "Check health and supplies on your phone"
+    },
+    {
+      "src": "media/jianghu/13f874f3cd1d0a961f857b30161d1f77707c11c623af9bc530c3b8a72e4161ae.jpg",
+      "hide": true
+    }
+  ],
+  "khan": [
+    {
+      "src": "media/khan/c557d69c799b5f3a575cf5759d477ea517addd02bfdca867c68bc7db9fc9367e.png",
+      "zh": "看谁在关注谁",
+      "en": "See who’s watching whom"
+    },
+    {
+      "src": "media/khan/fdec62cd9bc9c296ea86272d008b1dcc8f9699b16c7866b55c9defb786d2e7c6.png",
+      "zh": "设置何时唤醒智能体",
+      "en": "Choose when to wake an agent"
+    },
+    {
+      "src": "media/khan/a592ffab0a7a1646991adde5a7c9f5ee2abb3d184a109caf1c93b72f863895b7.jpg",
+      "hide": true
+    }
+  ],
+  "mainline": [
+    {
+      "src": "media/mainline/4e714bdbeb2cab30bce511b9989de7c2754b482b9ae2eac7d37fa943fda2e40a.jpg",
+      "zh": "三个 PR，先合哪一个？",
+      "en": "Which PR comes first?"
+    },
+    {
+      "src": "media/mainline/38404eb4a6a6c6dfd2a86824f4c7f8f2f1e5cd918d2165efd955311b0bfdd0cc.jpg",
+      "zh": "看看哪些 PR 得先合",
+      "en": "See which PRs need to merge first"
+    },
+    {
+      "src": "media/mainline/0d14ed1b0893a3b57939f7d2ea51c72b7b14d87312a61fc5f25f7394fce752aa.jpg",
+      "zh": "看哪些 PR 要一起合",
+      "en": "See which PRs go together"
+    },
+    {
+      "src": "media/mainline/d8a04c7c20f5a24f0abcbf24f246c6e702b6dcfc82b98bc968432e59545182e8.jpg",
+      "zh": "看每个智能体在做什么",
+      "en": "See each agent’s assignments"
+    },
+    {
+      "src": "media/mainline/91508a963b8e0a619847315fbd5e740950f3cd0f4b7075ae49ebb34f0c9708fa.jpg",
+      "zh": "在电脑上对照任务和 PR 顺序",
+      "en": "Compare tasks and PR order side by side"
+    },
+    {
+      "src": "media/mainline/01b3f9c9e5956bc2f0885e3791d7c5d1af124e171cab4dc5b9316994a1bcfcc7.jpg",
+      "zh": "深色模式下查看未合的 PR",
+      "en": "Review open PRs in dark mode"
+    }
+  ],
+  "office": [
+    {
+      "src": "media/office/0df5e78865659d4b16d90a5dba9cd40abca227a51b21bc702b64b2dff4368465.jpg",
+      "zh": "对照聊天核对演示稿里的数字",
+      "en": "Check slide figures against the chat"
+    },
+    {
+      "src": "media/office/f8e88840ce728f3332ac075b04af832b2afe78ffc56a770cc6a2ea92fe30b555.png",
+      "hide": true
+    },
+    {
+      "src": "media/office/ec36cab6d39a5ebc5bc62fdece7a9cf75ac82d8757e9254a1bd553d23c25f596.jpg",
+      "hide": true
+    },
+    {
+      "src": "media/office/eb9405c7e40506d12bb43839246166d6fde402dbb7e4e0f0ef85287b7091325b.jpg",
+      "hide": true
+    }
+  ],
+  "omnisearch": [
+    {
+      "src": "media/omnisearch/d37264042da4f4701dfef687eeefd6b4dc2c669585b437530a225d4fc40620f0.jpg",
+      "zh": "查找 CSV 解析示例和出处",
+      "en": "Find CSV parsing examples and sources"
+    },
+    {
+      "src": "media/omnisearch/d3fed797e04f2b9edc3eee5bce26782caa7b7030852cf96ea9ead6407ea0b55d.png",
+      "hide": true
+    },
+    {
+      "src": "media/omnisearch/7ab7f0ddbd42d8433e19e5b0770374aa51d8f33c871287b53ad4cfc6b418e948.jpg",
+      "hide": true
+    },
+    {
+      "src": "media/omnisearch/6d8cccca88ac643e7492b319f16eb0ef0897e1ff6dff269813740e68dc848257.jpg",
+      "hide": true
+    }
+  ],
+  "paper-club": [
+    {
+      "src": "media/paper-club/e26afb7562ff42903bce04b1bd37cb5d45b525b0301cdd6c5693c6698f300f2c.jpg",
+      "zh": "在论文旁讨论划线段落",
+      "en": "Discuss highlights beside the paper"
+    },
+    {
+      "src": "media/paper-club/2481fecebbb58ff6e03426142f6f2ffb8d9aba93ac9d0bed63d9f621e9827d68.jpg",
+      "zh": "选中一段，批注或问智能体",
+      "en": "Select text to comment or ask an agent"
+    },
+    {
+      "src": "media/paper-club/4e1f0ad1f0f0d970d9bb929507732b451c3b0677c59e1def7df642a910ca1972.jpg",
+      "zh": "只看讨论过的划线",
+      "en": "Filter highlights with comments"
+    },
+    {
+      "src": "media/paper-club/aa2f7065b56438f34ccc100d0ac717e00c7a6403984262943f38a4ed9d263cdf.jpg",
+      "hide": true
+    }
+  ],
+  "prompts": [
+    {
+      "src": "media/prompts/1e3200defe477626f22f3bf018121a07be89a7d51f5bee5cb215228dd8b441d8.png",
+      "zh": "输入斜杠，调出常用提示词",
+      "en": "Type a slash to find a saved prompt"
+    },
+    {
+      "src": "media/prompts/97a23fc06613bea391c4458ba4c87fea5d1c3aeb05820c8ec25b25b59992775b.png",
+      "zh": "在聊天里存下翻译提示词",
+      "en": "Save a translation prompt in chat"
+    },
+    {
+      "src": "media/prompts/be3a0bac9335f79106f2c2a91087cd412a8dcf53dbb8f06dc3de867066d2a36d.png",
+      "zh": "在资源库里查找提示词",
+      "en": "Find prompts in your library"
+    },
+    {
+      "src": "media/prompts/979e376ca8521e6cb4a67cd7b18d9696a204d02e5824a12511a19b95cc63f36a.png",
+      "zh": "撤销刚才的删除",
+      "en": "Undo a prompt deletion"
+    },
+    {
+      "src": "media/prompts/865a0200b4651ee32facb3a9a671b5a89509c90ab80839bdd24f61d37a1d5a87.png",
+      "hide": true
+    }
+  ],
+  "spexcode": [
+    {
+      "src": "media/spexcode/015bbc5f75223bb6c7295907918e20f860f3fc00d9b634a14b020fbcbc52ad85.jpg",
+      "zh": "沿规格树看项目架构",
+      "en": "Explore the architecture from the spec tree"
+    },
+    {
+      "src": "media/spexcode/98b890bad1c03d11ccf323f4d019e8d9aa9b72cc032cab1f84db1fe59da265d1.jpg",
+      "zh": "找出规格更新后改过的代码",
+      "en": "Spot changes since the last spec update"
+    },
+    {
+      "src": "media/spexcode/dc854eda34304d0cd1a257967528f81912fdf0f6d377ba2b4b71431e300b271d.png",
+      "hide": true
+    },
+    {
+      "src": "media/spexcode/e91bfef37b8ff9d68b40db10e36ef421d7b93f4ebdd421c18ef5f948e920744c.jpg",
+      "hide": true
+    }
+  ],
+  "studio": [
+    {
+      "src": "media/studio/915fa0251ee162f1d6bd048e53b03c3b2ad3017f9f83225ad46a1e81d6d25d78.jpg",
+      "zh": "把审片意见标到具体一秒",
+      "en": "Pin feedback to a moment in the video"
+    },
+    {
+      "src": "media/studio/4c232d510179dc73c1536deff5ffac4484f6320ce0c7c4d6f648cd93b02e2795.jpg",
+      "zh": "从两版开场里挑一版",
+      "en": "Choose between two openings"
+    },
+    {
+      "src": "media/studio/19112cb6649e516c004623edd4adfe0015e3d94911b3b757330bdd5e8af1a199.jpg",
+      "zh": "在工程卡上看待处理的批注",
+      "en": "Check pending notes on the project card"
+    },
+    {
+      "src": "media/studio/1a9fc1fc9207d6a79f07b89547288ecfeaf78114588942ca316510ef870a6168.png",
+      "hide": true
+    }
+  ],
+  "turtle-soup": [
+    {
+      "src": "media/turtle-soup/ac5df95fc41ff375b0516b61e9bc1b34a248e9bd335152f015c1f4cca503f0cc.jpg",
+      "zh": "一起解开靠窗座位之谜",
+      "en": "Solve the window seat mystery together"
+    },
+    {
+      "src": "media/turtle-soup/1705e7992d9c524fb211fdddf64ed477b2b4493df428bee5d9226e73b960a7eb.jpg",
+      "zh": "从回答里找线索",
+      "en": "Find clues in each answer"
+    },
+    {
+      "src": "media/turtle-soup/cc0d52791140d1afceb2eb05d7453060faa023d210a68ba7e93381664292550f.png",
+      "hide": true
+    },
+    {
+      "src": "media/turtle-soup/7a52846bd50c5bb21129f1803feb1629854560c1cc1febe2b06a305e0b41fafc.jpg",
+      "hide": true
+    }
+  ],
+  "weread": [
+    {
+      "src": "media/weread/4c09f3614e202f8641c289ab8f824b24e4337d838bbe3ddfdc7cd69d02024a47.png",
+      "zh": "回看阅读进度和最近的划线",
+      "en": "Review reading progress and highlights"
+    },
+    {
+      "src": "media/weread/93ea67cac43381734d42e89693e6fc6740bc896ffe92eae61e3f589345df6eda.png",
+      "zh": "搜到一本书，接着聊聊它",
+      "en": "Find a book and start a conversation"
+    },
+    {
+      "src": "media/weread/555a47487cc655e7981fd6f6564d101fb9a716b670a35d9bd55c23ef8d1181ed.png",
+      "zh": "书架还空着，从推荐里挑一本",
+      "en": "Pick a recommendation for an empty shelf"
+    },
+    {
+      "src": "media/weread/a1b58c75df155c17add06fd3f78728f6dd2dd75f8347064ffc35528aa67292b7.jpg",
+      "hide": true
+    }
+  ]
+}
