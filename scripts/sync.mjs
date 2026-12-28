@@ -8,7 +8,7 @@
 // 从不重判,新规矩(store/ 的产品页内容)只管新登记的版本。
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
-import { parseArgs } from 'node:util';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { readArtwork } from './artwork.mjs';
 import OSS from 'ali-oss';
 import { bundleKey, fail, metaKey, readApps, rebuildVersion } from './lib.mjs';
@@ -170,7 +170,7 @@ async function syncExpert(client, dir, expert, dryRun) {
 export async function sync({ client, dir = 'apps', expertsDir = join(dirname(dir), 'experts'), dryRun = false, log = console.log, loadContract = loadClientContract, rebuild = rebuildVersion }) {
   const apps = readApps(dir);
   const experts = readExperts(expertsDir);
-  const artwork = readArtwork(dir, apps);
+  const { assets, galleries } = readArtwork(dir, apps);
   const metas = new Map();
   // 只有要写新 meta 时才取钉住的客户端规矩:一趟全是已发布版本的 sync 不碰网络。
   let contract;
@@ -184,14 +184,29 @@ export async function sync({ client, dir = 'apps', expertsDir = join(dirname(dir
   for (const expert of experts) expertRows.push(await syncExpert(client, expertsDir, expert, dryRun));
   const index = buildIndex(apps, metas, expertRows);
   // Only the catalog changes. Never rewrite version metadata, signed manifests, screenshots or packages.
-  for (const image of artwork) {
+  for (const app of index.apps) {
+    const gallery = galleries.get(app.id);
+    if (!gallery) continue;
+    // A host may select any compatible release. An older gallery must not lose its last visible screenshot.
+    const hidden = new Set(gallery.filter(row => row.hide).map(row => row.src));
+    const screenshots = new Set();
+    for (const version of app.versions) {
+      const ref = `${app.id}@${version.version}`;
+      const shots = metas.get(ref).screenshots ?? [];
+      if (!version.yanked && shots.length && shots.every(key => hidden.has(key))) fail('Gallery hides every screenshot: ' + ref);
+      for (const key of shots) screenshots.add(key);
+    }
+    for (const { src } of gallery) {
+      if (!screenshots.has(src)) fail('Unknown gallery screenshot: ' + src);
+    }
+    app.gallery = gallery;
+  }
+  for (const image of assets) {
     const app = index.apps.find(row => row.id === image.id);
     if (!app) continue;
     await putObject(client, MARKET_PREFIX + image.key, image.bytes, image.mime, dryRun);
-    if (image.dir === 'covers') {
-      app.cover = image.key;
-      if (image.replaces) app.coverReplaces = image.replaces;
-    } else for (const version of app.versions) version.icon = image.key;
+    if (image.dir === 'covers') app.cover = image.key;
+    else for (const version of app.versions) version.icon = image.key;
   }
   await putObject(client, INDEX_KEY, Buffer.from(JSON.stringify(index)), 'application/json; charset=utf-8', dryRun);
   log(`index.json: ${index.apps.length} 个 App(下架的 ${apps.length - index.apps.length} 个不在里面),${index.experts.length} 个专家`);
@@ -215,7 +230,8 @@ export async function readBack({ index, fetch = globalThis.fetch, url = PUBLIC_I
   if (missing.length > 0) fail(`下载站对外的目录里没有这一趟写的 ${missing.join(', ')}`);
   for (const app of index.apps) {
     const live = served.apps.find(row => row.id === app.id);
-    if (app.cover !== live.cover || app.coverReplaces !== live.coverReplaces || app.versions.some(v => live.versions.find(other => other.version === v.version)?.icon !== v.icon))
+    if (app.cover !== live.cover || !isDeepStrictEqual(app.gallery, live.gallery)
+      || app.versions.some(v => live.versions.find(other => other.version === v.version)?.icon !== v.icon))
       fail('Stale catalog artwork: ' + app.id);
   }
   log(served.apps.map((app) => `${app.id}@${app.versions.map((version) => version.version).join(',')}`).join('\n') || '(empty)');
