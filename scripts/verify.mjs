@@ -6,6 +6,7 @@
 // 4. experts/ 里每个专家的格式;内容改过的专家版本号要比 base 上的新,并写 whats-new.md。
 // 不碰下载站,不需要任何密钥。
 import { execFileSync } from 'node:child_process';
+import { readArtwork } from './artwork.mjs';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -26,6 +27,7 @@ function baseApp(ref, id) {
 const frozen = ({ yanked, ...rest }) => JSON.stringify(rest);
 
 const apps = readApps(values.dir);
+readArtwork(values.dir, apps);
 let checked = 0;
 const problems = [];
 let contract;

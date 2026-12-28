@@ -595,3 +595,35 @@ test('readBack: an expert written in this run and not served is an error', async
   await readBack({ index: written, fetch: site({ experts: written.experts }), log: () => {} });
   await assert.rejects(readBack({ index: written, fetch: site({}), log: () => {} }), /experts\/proofreader@1\.1\.0/);
 });
+
+test('catalog artwork is immutable media, independent of releases and reversible', async () => {
+  const root = mkdtempSync(join(work, 'art-'));
+  const dir = join(root, 'apps');
+  const art = join(root, 'artwork');
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'probe.json'), readFileSync(join(index, 'apps', 'probe.json')));
+  const client = publishedOss();
+  const publish = () => sync({ client, dir, log: () => {}, loadContract: async () => contract });
+  const initial = await publish();
+  const originals = new Map([...client.objects].filter(([name]) => name !== INDEX_KEY));
+  const icon = readFileSync(new URL('../artwork/icons/day-calendar.png', import.meta.url));
+  const cover = readFileSync(new URL('../artwork/covers/day-calendar.jpg', import.meta.url));
+  for (const folder of ['icons', 'covers']) mkdirSync(join(art, folder), { recursive: true });
+  writeFileSync(join(art, 'icons', 'probe.png'), icon);
+  writeFileSync(join(art, 'covers', 'probe.jpg'), cover);
+  const updated = await publish();
+  const app = updated.apps[0];
+  assert.equal(app.cover, 'media/probe/' + sha256(cover) + '.jpg');
+  for (const version of app.versions) assert.equal(version.icon, 'media/probe/' + sha256(icon) + '.png');
+  assert.deepEqual(client.objects.get('market/' + app.cover), cover);
+  assert.deepEqual(client.objects.get('market/' + app.versions[0].icon), icon);
+  for (const [key, bytes] of originals) assert.deepEqual(client.objects.get(key), bytes);
+  await assert.rejects(readBack({ index: updated, fetch: async () => ({ ok: true, json: async () => initial }) }), /Stale catalog artwork/);
+  client.puts = [];
+  await publish();
+  assert.deepEqual(client.puts, [INDEX_KEY]);
+  writeFileSync(join(art, 'icons', 'probe.png'), Buffer.alloc(32769));
+  await assert.rejects(publish(), /Invalid market image/);
+  rmSync(art, { recursive: true });
+  assert.deepEqual(await publish(), initial);
+});
