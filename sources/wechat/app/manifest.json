@@ -1,0 +1,28 @@
+{
+  "id": "wechat",
+  "name": "微信",
+  "defaultLocale": "zh-CN",
+  "subtitle": "在微信里和你的智能体聊天",
+  "localized": {
+    "en": {
+      "name": "WeChat",
+      "subtitle": "Talk to your agent from WeChat",
+      "tabs": { "main": { "title": "WeChat" } }
+    }
+  },
+  "author": "咕咕",
+  "version": "0.1.0",
+  "apiVersion": 85,
+  "platforms": ["desktop", "phone"],
+  "engines": { "gugu": ">=0.3.31" },
+  "entry": "main.html",
+  "icon": "icon.png",
+  "categories": ["productivity"],
+  "background": { "entry": "background.html" },
+  "permissions": {
+    "capabilities": ["agents:read:all", "agents:control:all", "agents:history:all"],
+    "network": ["*.weixin.qq.com"]
+  },
+  "contributes": { "tabs": [{ "name": "main", "title": "微信", "entry": "main.html" }] },
+  "license": "MIT"
+}
