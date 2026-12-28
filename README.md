@@ -8,7 +8,9 @@ The ID must exist in the index. Review these files as public, app-specific displ
 Sync publishes content-addressed images before the index. The catalog uses the same icon across
 compatible versions and advertises the cover on the app. The original install ZIP, version metadata,
 release signature and product screenshots stay untouched. Removing an editorial file restores the
-version icon or omits the cover on the next sync.
+version icon or omits the cover on the next sync. When replacing an old promotional poster,
+list its exact media filename under the app ID in `artwork/replacements.json`. Remove that
+entry with its cover. Other screenshots remain available, including the first real screenshot.
 
 ## Publish a local App
 

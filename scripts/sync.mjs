@@ -188,8 +188,10 @@ export async function sync({ client, dir = 'apps', expertsDir = join(dirname(dir
     const app = index.apps.find(row => row.id === image.id);
     if (!app) continue;
     await putObject(client, MARKET_PREFIX + image.key, image.bytes, image.mime, dryRun);
-    if (image.dir === 'covers') app.cover = image.key;
-    else for (const version of app.versions) version.icon = image.key;
+    if (image.dir === 'covers') {
+      app.cover = image.key;
+      if (image.replaces) app.coverReplaces = image.replaces;
+    } else for (const version of app.versions) version.icon = image.key;
   }
   await putObject(client, INDEX_KEY, Buffer.from(JSON.stringify(index)), 'application/json; charset=utf-8', dryRun);
   log(`index.json: ${index.apps.length} 个 App(下架的 ${apps.length - index.apps.length} 个不在里面),${index.experts.length} 个专家`);
@@ -213,7 +215,7 @@ export async function readBack({ index, fetch = globalThis.fetch, url = PUBLIC_I
   if (missing.length > 0) fail(`下载站对外的目录里没有这一趟写的 ${missing.join(', ')}`);
   for (const app of index.apps) {
     const live = served.apps.find(row => row.id === app.id);
-    if (app.cover !== live.cover || app.versions.some(v => live.versions.find(other => other.version === v.version)?.icon !== v.icon))
+    if (app.cover !== live.cover || app.coverReplaces !== live.coverReplaces || app.versions.some(v => live.versions.find(other => other.version === v.version)?.icon !== v.icon))
       fail('Stale catalog artwork: ' + app.id);
   }
   log(served.apps.map((app) => `${app.id}@${app.versions.map((version) => version.version).join(',')}`).join('\n') || '(empty)');

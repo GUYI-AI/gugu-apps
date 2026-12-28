@@ -15,6 +15,7 @@ export function readArtwork(appsDir, apps) {
   if (!lstatSync(root).isDirectory()) fail('Expected an artwork directory');
   const ids = new Set(apps.map(app => app.id));
   for (const dir of readdirSync(root)) {
+    if (dir === 'replacements.json') continue;
     const folder = join(root, dir);
     if (!Object.hasOwn(types, dir) || !lstatSync(folder).isDirectory()) fail('Unknown artwork directory: ' + dir);
     const { extension, mime, limit } = types[dir];
@@ -33,6 +34,19 @@ export function readArtwork(appsDir, apps) {
         fail('Expected a JPEG: ' + path);
       }
       assets.push({ id, dir, key: 'media/' + id + '/' + sha256(bytes) + extension, bytes, mime });
+    }
+  }
+  // Older releases sometimes put a promotional poster in the screenshot strip.
+  // Only an exact match may be replaced. Never infer a poster from its position.
+  const file = join(root, 'replacements.json');
+  if (existsSync(file)) {
+    const stat = lstatSync(file);
+    if (!stat.isFile() || stat.size > 65536) fail('Invalid artwork replacements file');
+    const replacements = JSON.parse(readFileSync(file, 'utf8'));
+    for (const [id, name] of Object.entries(replacements)) {
+      const cover = assets.find(asset => asset.dir === 'covers' && asset.id === id);
+      if (!cover || typeof name !== 'string' || !/^[0-9a-f]{64}\.(png|jpe?g)$/.test(name)) fail('Invalid replaced poster: ' + id);
+      cover.replaces = 'media/' + id + '/' + name;
     }
   }
   return assets;

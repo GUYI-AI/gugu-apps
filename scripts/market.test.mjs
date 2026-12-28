@@ -611,8 +611,11 @@ test('catalog artwork is immutable media, independent of releases and reversible
   for (const folder of ['icons', 'covers']) mkdirSync(join(art, folder), { recursive: true });
   writeFileSync(join(art, 'icons', 'probe.png'), icon);
   writeFileSync(join(art, 'covers', 'probe.jpg'), cover);
+  const poster = sha256(Buffer.from('old promotional artwork')) + '.png';
+  writeFileSync(join(art, 'replacements.json'), JSON.stringify({ probe: poster }));
   const updated = await publish();
   const app = updated.apps[0];
+  assert.equal(app.coverReplaces, 'media/probe/' + poster);
   assert.equal(app.cover, 'media/probe/' + sha256(cover) + '.jpg');
   for (const version of app.versions) assert.equal(version.icon, 'media/probe/' + sha256(icon) + '.png');
   assert.deepEqual(client.objects.get('market/' + app.cover), cover);
