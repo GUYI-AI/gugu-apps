@@ -246,6 +246,15 @@
       "sha256": "e78600d84ab5e91b5558a92607f3ca9cb7f5654ffb8062a24eac6b717952caba",
       "bytes": 1147893,
       "yanked": null
+    },
+    {
+      "version": "0.6.7",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/office/app",
+      "commit": "bfba86b0292584a5ca1484ea488e5d737a6a6b1b",
+      "sha256": "1f4621829799105662c79c764090b0bd405de20796ff71eccb14a0b249142eda",
+      "bytes": 1135501,
+      "yanked": null
     }
   ]
 }

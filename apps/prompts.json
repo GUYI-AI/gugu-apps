@@ -29,6 +29,15 @@
       "sha256": "668b29ea7c7ff3ad060455f051c727a6ab8a4d4b4affb228bd7b5974834c524e",
       "bytes": 20055,
       "yanked": null
+    },
+    {
+      "version": "0.2.1",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/prompts/app",
+      "commit": "bfba86b0292584a5ca1484ea488e5d737a6a6b1b",
+      "sha256": "aeeb569627ecc7876718c542c69f203123ddd6cb322027722b953e9af8a7926d",
+      "bytes": 11757,
+      "yanked": null
     }
   ]
 }
