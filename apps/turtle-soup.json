@@ -155,6 +155,15 @@
       "sha256": "e8d412255166e1aea4bdc0437465caaa69a74814774291919f10816e56b09231",
       "bytes": 177893,
       "yanked": null
+    },
+    {
+      "version": "0.4.1",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/turtle-soup/app",
+      "commit": "bfba86b0292584a5ca1484ea488e5d737a6a6b1b",
+      "sha256": "384f8e4630269ba20ebc2f2ef28342330a3d31ed53282d88a6e472ab54801f6c",
+      "bytes": 149531,
+      "yanked": null
     }
   ]
 }
