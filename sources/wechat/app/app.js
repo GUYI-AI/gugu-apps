@@ -1,4 +1,5 @@
 import QRCode from './lib/qr.js'
+import { otherFront, watchFront } from './lib/where.js'
 import { wordsFor } from './lib/words.js'
 
 const page = document.querySelector('#page')
@@ -83,13 +84,11 @@ function connected(settings, state, sent) {
 
 let drawing = Promise.resolve()
 let shown = ''
-/** The other computer WeChat is connected on, asked once the page is up: its computers answer in their own time. */
+/** The other computer WeChat is connected on, as the account says it. */
 let elsewhere = null
 async function lookElsewhere() {
-  const answer = await gugu.callProgram('elsewhere')
-  if (!answer.isError) elsewhere = JSON.parse(answer.content[0].text).label
+  elsewhere = (await otherFront(gugu))?.name ?? null
   await redraw()
-  lookElsewhere().catch((error) => gugu.reportError(error.message))
 }
 async function draw() {
   const state = (await json('state.json')) ?? { phase: 'idle', health: 'ok' }
@@ -116,5 +115,5 @@ if (typeof gugu.sendToBackground !== 'function') {
   gugu.onBackgroundMessage(redraw)
   gugu.onAgentsChanged(redraw)
   await redraw()
-  lookElsewhere().catch((error) => gugu.reportError(error.message))
+  watchFront(gugu, () => lookElsewhere().catch((error) => gugu.reportError(error.message)))
 }

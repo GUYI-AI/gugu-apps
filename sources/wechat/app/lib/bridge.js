@@ -2,6 +2,7 @@
 // calling the App's `send` tool (tools.js, lib/send.js). The background page runs this with `gugu` and the iLink client;
 // tests run it with stand-ins.
 import { textOf, LOGIN_BASE_URL, STALE_TOKEN } from './ilink.js'
+import { claim, release } from './where.js'
 import { wordsFor } from './words.js'
 
 const REPLY_WINDOW_MS = 2 * 60 * 60_000
@@ -60,7 +61,7 @@ export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((d
     if (!settings.agentId) return notice(words.noAgentNotice)
     const at = now()
     try {
-      await gugu.dispatch(`${text}\n\n${words.answerWith}`, { to: { agent: settings.agentId } })
+      await gugu.dispatch(text, { to: { agent: settings.agentId }, arrival: words.arrival })
     } catch (error) {
       await log('deliver-failed', { code: error.code, error: error.message })
       return notice(await whyNotDelivered(error))
@@ -207,6 +208,7 @@ export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((d
             await saveWatch()
             await setState({ phase: 'connected', health: 'ok', url: undefined, lastAt: null })
             await log('connected')
+            await record(() => claim(gugu, { over: true }))
             return void receive()
           default: return fail('protocol')
         }
@@ -219,6 +221,9 @@ export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((d
   }
   const fail = (reason) => setState({ phase: 'failed', reason, url: undefined })
 
+  /** The account says where WeChat is connected (lib/where.js). Without it this computer still sends and receives. */
+  const record = (write) => write().catch((error) => log('record-failed', { code: error.code, error: error.message }))
+
   async function disconnect() {
     const old = account
     account = null
@@ -228,6 +233,7 @@ export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((d
     await exclusive(async () => { watch = noWait(); await saveWatch() })
     await setState({ phase: 'idle', health: 'ok', lastAt: null })
     await log('disconnected')
+    await record(() => release(gugu))
     if (old) await ilink.stop(old).catch((error) => log('notify-failed', { error: error.message }))
   }
 
@@ -249,6 +255,8 @@ export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((d
   }
 
   await setState(state)
+  // Connected from before the account had it, or from before this App's publisher did.
+  if (account) await record(() => claim(gugu))
   /** An answer is expected soon: look often. */
   const awaiting = () => Boolean(watch.awaiting && now() - watch.awaiting < PROMPT_MS)
   return { handle, tick, receive, awaiting }

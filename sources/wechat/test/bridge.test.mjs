@@ -10,11 +10,11 @@ import { wordsFor } from '../app/lib/words.js'
 
 const AGENT = 'user:agent'
 const zh = wordsFor('zh-CN')
-const delivered = (text) => `${text}\n\n${zh.answerWith}`
+const delivered = (text) => ({ text, to: { agent: AGENT }, arrival: zh.arrival })
 const settle = () => new Promise((done) => setTimeout(done, 5))
 
 /** gugu and WeChat, both stand-ins. `send` is the App's tool, as the program runs it beside the background page. */
-async function rig({ data = {}, locale = 'zh-CN', chatFiles = {} } = {}) {
+async function rig({ data = {}, locale = 'zh-CN', chatFiles = {}, account = new Map(), me = 'device:a', computers = [{ id: 'device:a', name: 'Mac', online: true }] } = {}) {
   const files = new Map(Object.entries(data).map(([name, value]) => [name, JSON.stringify(value)]))
   const told = []
   const agent = { agentId: AGENT, title: 'A', status: 'idle', isGenerating: false }
@@ -24,7 +24,12 @@ async function rig({ data = {}, locale = 'zh-CN', chatFiles = {} } = {}) {
     writeData: async (name, content) => void files.set(name, content),
     broadcastToViews: async () => ({ delivered: 0 }),
     listAgents: async () => [{ ...agent }],
-    dispatch: async (text) => { told.push(text); return { id: 'x' } },
+    dispatch: async (text, options) => { told.push({ text, ...options }); return { id: 'x' } },
+    computers: async () => computers.map((computer) => ({ screen: true, ...computer, thisComputer: computer.id === me })),
+    account: {
+      get: async (key) => account.get(key) ?? null,
+      set: async (key, value) => void (value === null ? account.delete(key) : account.set(key, value)),
+    },
     files: {
       open: async ({ id }) => {
         if (!chatFiles[id]) throw Object.assign(new Error('not yours'), { code: 'denied' })
@@ -64,7 +69,7 @@ async function rig({ data = {}, locale = 'zh-CN', chatFiles = {} } = {}) {
   const sender = createSender({ gugu, front, upload: async (slot, file) => ({ file: file.name, size: file.bytes.length, at: (await slot({})).upload_param }) })
   const message = (id, text, from = 'me') => ({ message_id: id, from_user_id: from, message_type: 1, context_token: 'ctx', item_list: [{ type: 1, text_item: { text } }] })
   return {
-    bridge, gugu, ilink, sent, items, typed, told, agent, front, sender,
+    bridge, gugu, ilink, sent, items, typed, told, agent, front, sender, account,
     send: (args, agentId = AGENT) => sender.send(args, { agent: agentId }),
     file: (name) => JSON.parse(files.get(name) || 'null'),
     pass: (ms) => { time += ms },
@@ -79,7 +84,7 @@ async function listening(options = {}) {
   return r
 }
 
-test('a WeChat message reaches the agent, saying how to answer, and the answer goes back', async () => {
+test('a WeChat message reaches the agent as it was written, how to answer told beside it, and the answer goes back', async () => {
   const r = await listening()
   await r.wechat(r.message('1', 'hello'))
   assert.deepEqual(r.told, [delivered('hello')])
@@ -144,7 +149,6 @@ test('a long text is cut into several messages', async () => {
 
 test('nothing to send, no login and an expired login are said to the agent', async () => {
   const r = await rig()
-  r.gugu.listAgents = async () => ({ devices: [] })
   await assert.rejects(r.send({}), new RegExp(zh.nothingToSend))
   await assert.rejects(r.send({ text: 'hi' }), new RegExp(zh.notConnected))
   const c = await rig({ data: connected })
@@ -202,9 +206,20 @@ test('scan: the number from the phone is asked for, then the login is kept and l
   assert.equal(r.file('state.json').phase, 'connected')
   assert.equal(r.file('account.json').baseUrl, 'https://z.weixin.qq.com')
   assert.ok(codes.includes('123456'))
+  assert.equal(r.account.get('front'), 'device:a')
   await r.bridge.handle({ type: 'disconnect' })
   assert.equal(r.file('account.json'), null)
   assert.equal(r.file('state.json').phase, 'idle')
+  assert.equal(r.account.get('front'), undefined)
+})
+
+test('a computer already connected records itself when nothing is recorded, and never over another', async () => {
+  assert.equal((await rig({ data: connected })).account.get('front'), 'device:a')
+  const account = new Map([['front', 'device:z']])
+  const r = await rig({ data: connected, account })
+  assert.equal(account.get('front'), 'device:z')
+  await r.bridge.handle({ type: 'disconnect' })
+  assert.equal(account.get('front'), 'device:z')
 })
 
 test('an expired code says so', async () => {
@@ -283,23 +298,16 @@ test('a video and any other file get their own kinds; a refused upload is not tr
   assert.equal(tries, 4)
 })
 
-/** Computers of one person: `other` reaches the tools of the App on `host`, as tools.js names them. */
+/** Two computers of one person, one account: `other` reaches the tools of the App on `host`, as tools.js names them. */
 async function twoComputers({ hostData = connected, chatFiles = {} } = {}) {
-  const host = await rig({ data: hostData })
-  const other = await rig({ chatFiles })
-  const tools = {
-    status: () => host.front.status(), upload_slot: (file) => host.front.uploadSlot(file), deliver: (message) => host.front.deliver(message),
-  }
+  const account = new Map()
+  const computers = [{ id: 'device:a', name: 'Mac', online: true }, { id: 'device:b', name: 'Server', online: true, screen: false }]
+  const host = await rig({ data: hostData, account, computers, me: 'device:a' })
+  const other = await rig({ chatFiles, account, computers, me: 'device:b' })
+  const tools = { upload_slot: (file) => host.front.uploadSlot(file), deliver: (message) => host.front.deliver(message) }
   const calls = []
-  const computers = { online: true }
-  other.gugu.listAgents = async () => ({ devices: [
-    { deviceId: 'b', label: 'Server', online: true, thisMachine: true },
-    { deviceId: 'a', label: 'Mac', online: computers.online, thisMachine: false },
-    { deviceId: 'c', label: 'Laptop', online: true, thisMachine: false },
-  ] })
   other.gugu.callProgram = async (tool, args, { device }) => {
     calls.push(`${device} ${tool}`)
-    if (device === 'device:c') throw Object.assign(new Error('no App'), { code: 'not-installed' })
     try {
       const answer = await tools[tool](JSON.parse(JSON.stringify(args)))
       return { content: [{ type: 'text', text: typeof answer === 'string' ? answer : JSON.stringify(answer) }] }
@@ -307,40 +315,50 @@ async function twoComputers({ hostData = connected, chatFiles = {} } = {}) {
       return { isError: true, content: [{ type: 'text', text: error.message }] }
     }
   }
-  return { host, other, calls, computers }
+  return { host, other, calls, computers, account }
 }
 
-test('an agent on another computer sends through the computer WeChat is connected on, files and all', async () => {
+test('an agent on another computer sends through the computer the account names, files and all', async () => {
   const { host, other, calls } = await twoComputers({ chatFiles: { f1: { name: 'a.png', bytes: 'xy' } } })
   assert.equal(await other.send({ text: 'hi', files: ['f1'] }), zh.sentToWeChat)
   assert.deepEqual(host.sent, ['hi', { file: 'a.png', size: 2, at: 'for me' }])
   assert.deepEqual(other.sent, [])
-  calls.length = 0
+  assert.deepEqual(calls, ['device:a upload_slot', 'device:a deliver'])
   await other.send({ text: 'again' })
-  assert.deepEqual(calls, ['device:a status', 'device:a deliver'])
   assert.match(await other.send({ text: 'again' }), /已经发过/)
-  assert.equal(await other.sender.connectedElsewhere(), 'Mac')
 })
 
-test('the computer WeChat is on being off, or none having it, is said to the agent', async () => {
-  const { other, computers } = await twoComputers()
-  await other.send({ text: 'hi' })
-  computers.online = false
+test('the computer WeChat is on being off, or none being recorded, is said to the agent', async () => {
+  const { other, computers, account, calls } = await twoComputers()
+  computers[0].online = false
   await assert.rejects(other.send({ text: 'later' }), new RegExp(zh.frontOffline('Mac')))
-  const none = await twoComputers({ hostData: {} })
-  await assert.rejects(none.other.send({ text: 'hi' }), (error) => error.message === `${zh.notConnected}\nLaptop: not-installed`)
-  assert.equal(await none.other.sender.connectedElsewhere(), null)
-})
-
-test('another version of the App on the computer WeChat is on is said as that', async () => {
-  const { other } = await twoComputers()
-  other.gugu.callProgram = async () => { throw Object.assign(new Error('another version'), { code: 'version-mismatch' }) }
-  await assert.rejects(other.send({ text: 'hi' }), new RegExp(zh.otherVersion('Mac')))
-})
-
-test('a login that expired is not sent through', async () => {
-  const { host, other } = await twoComputers()
-  // As its background page writes it once WeChat refuses the login.
-  await host.gugu.writeData('state.json', JSON.stringify({ health: 'paused' }))
+  account.clear()
   await assert.rejects(other.send({ text: 'hi' }), new RegExp(zh.notConnected))
+  assert.deepEqual(calls, [])
+})
+
+test('what the computer WeChat is on cannot do is said by its name', async () => {
+  const { other } = await twoComputers()
+  for (const [code, said] of [['version-mismatch', zh.otherVersion('Mac')], ['unavailable', zh.noAnswer('Mac')], ['not-installed', zh.notConnected]]) {
+    other.gugu.callProgram = async () => { throw Object.assign(new Error(code), { code }) }
+    await assert.rejects(other.send({ text: code }), (error) => error.message === said)
+  }
+})
+
+test('the front says it is not connected, or that WeChat refuses its login', async () => {
+  const { host, other } = await twoComputers()
+  host.ilink.sendItem = async () => { throw Object.assign(new Error('session timeout'), { errcode: -14 }) }
+  await assert.rejects(other.send({ text: 'hi' }), new RegExp(zh.loginExpired))
+  await host.gugu.writeData('account.json', '')
+  await assert.rejects(other.send({ text: 'hello' }), new RegExp(zh.notConnected))
+})
+
+test('an account that cannot be read stops only a computer WeChat is not on', async () => {
+  const { host, other } = await twoComputers()
+  const denied = async () => { throw Object.assign(new Error('no publisher'), { code: 'denied' }) }
+  host.gugu.account.get = denied
+  other.gugu.account.get = denied
+  await host.send({ text: 'hi' })
+  assert.deepEqual(host.sent, ['hi'])
+  await assert.rejects(other.send({ text: 'hi' }), /no publisher/)
 })

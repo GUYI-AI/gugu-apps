@@ -1,18 +1,22 @@
 // The App's one tool for agents, on whichever computer the agent is: its files are read here, as the agent may, and the
-// message goes out through the front (lib/front.js) — this computer's, or the one that says WeChat is connected there.
+// message goes out through the front (lib/front.js) — the computer the account names (lib/where.js).
 import { chunks, textItem } from './ilink.js'
 import { uploadItem } from './media.js'
+import { otherFront } from './where.js'
 import { wordsFor } from './words.js'
 
 export function createSender({ gugu, front, upload = uploadItem }) {
   const words = async () => wordsFor((await gugu.getContext()).locale)
 
   /** The same front, reached on another computer of the person's: the App's own tools there. */
-  function elsewhere({ deviceId, label }) {
+  function elsewhere({ id, name }) {
     const call = async (tool, args) => {
-      const answer = await gugu.callProgram(tool, args, { device: `device:${deviceId}` }).catch(async (error) => {
-        if (error.code !== 'unavailable') throw error
-        throw new Error((await words()).noAnswer(label))
+      const answer = await gugu.callProgram(tool, args, { device: id }).catch(async (error) => {
+        const say = await words()
+        if (error.code === 'unavailable') throw new Error(say.noAnswer(name))
+        if (error.code === 'version-mismatch') throw new Error(say.otherVersion(name))
+        if (error.code === 'not-installed') throw new Error(say.notConnected)
+        throw error
       })
       const text = answer.content?.[0]?.text ?? ''
       if (answer.isError) throw new Error(text)
@@ -24,41 +28,20 @@ export function createSender({ gugu, front, upload = uploadItem }) {
     }
   }
 
-  /** The other computer WeChat is connected on: the one found last time is asked first, then all that are online. */
-  async function findFront() {
-    const last = JSON.parse((await gugu.readData('front.json')) || 'null')
-    const { devices = [] } = await gugu.listAgents({ report: true })
-    const others = devices.filter((device) => device.deviceId && !device.thisMachine)
-    const problems = []
-    const connected = async (device) => {
-      try {
-        const answer = await gugu.callProgram('status', {}, { device: `device:${device.deviceId}` })
-        return !answer.isError && JSON.parse(answer.content[0].text).connected
-      } catch (error) {
-        problems.push({ device, code: error.code, error: error.message })
-        return false
-      }
+  /** Where a message goes out: the computer the account names, else this one if WeChat is connected on it. */
+  async function route() {
+    const mine = (await front.status()).connected
+    const other = await otherFront(gugu).catch((error) => {
+      // One computer needs no account: what is connected here sends without it.
+      if (mine) return null
+      throw error
+    })
+    if (!other) {
+      if (mine) return front
+      throw new Error((await words()).notConnected)
     }
-    const online = others.filter((device) => device.online)
-    const first = online.find((device) => device.deviceId === last?.deviceId)
-    let found = first && (await connected(first)) ? first : null
-    if (!found) {
-      const rest = online.filter((device) => device !== first)
-      const answers = await Promise.all(rest.map(connected))
-      found = rest.find((_, index) => answers[index]) ?? null
-    }
-    if (found) {
-      await gugu.writeData('front.json', JSON.stringify({ deviceId: found.deviceId, label: found.label }))
-      return found
-    }
-    const say = await words()
-    const offline = others.find((device) => device.deviceId === last?.deviceId && !device.online)
-    if (offline) throw new Error(say.frontOffline(offline.label))
-    const differs = problems.find((one) => one.code === 'version-mismatch')
-    if (differs) throw new Error(say.otherVersion(differs.device.label))
-    // A computer that could not be asked may be the one: say what each answered.
-    if (problems.length) throw new Error(`${say.notConnected}\n${problems.map((one) => `${one.device.label}: ${one.code ?? one.error}`).join('\n')}`)
-    throw new Error(say.notConnected)
+    if (!other.online) throw new Error((await words()).frontOffline(other.name))
+    return elsewhere(other)
   }
 
   async function filesOf(ids) {
@@ -77,16 +60,12 @@ export function createSender({ gugu, front, upload = uploadItem }) {
   return {
     async send({ text = '', files = [] }, { agent }) {
       if (!text.trim() && !files.length) throw new Error((await words()).nothingToSend)
-      const to = (await front.status()).connected ? front : elsewhere(await findFront())
+      const to = await route()
       // All of it is read before any of it goes: a file that cannot be read sends nothing.
       const opened = await filesOf(files)
       const parts = chunks(text).map(textItem)
       for (const file of opened) parts.push(await upload(to.uploadSlot, file))
       return to.deliver({ what: hash(JSON.stringify([agent ?? null, text, files])), parts })
-    },
-    /** For the App's page: the other computer WeChat is connected on, if any. */
-    async connectedElsewhere() {
-      return findFront().then((device) => device.label, () => null)
     },
   }
 }

@@ -22,7 +22,5 @@ export const send = {
   run: (args, call) => sender.send(args, call),
 }
 
-export const status = { description: 'Whether WeChat is connected on this computer.', inputSchema: any, _meta: forTheApp, run: () => front.status() }
 export const upload_slot = { description: 'Where WeChat takes a file.', inputSchema: any, _meta: forTheApp, run: (file) => front.uploadSlot(file) }
 export const deliver = { description: 'Send prepared parts to WeChat.', inputSchema: any, _meta: forTheApp, run: (message) => front.deliver(message) }
-export const elsewhere = { description: 'The other computer WeChat is connected on.', inputSchema: any, _meta: forTheApp, run: async () => ({ label: await sender.connectedElsewhere() }) }
