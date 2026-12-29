@@ -21,10 +21,10 @@ function el(tag, props = {}, ...children) {
 }
 const icon = () => el('img', { src: 'icon.png', alt: '' })
 
-function agentPicker(agents, chosen) {
-  const select = el('select', { 'aria-label': words.agent, onchange: () => send({ type: 'agent', agentId: select.value }) },
-    ...agents.map((agent) => el('option', { value: agent.agentId, selected: agent.agentId === chosen }, agent.title)))
-  return el('label', { class: 'line' }, words.agent, agents.length ? select : el('span', { class: 'muted' }, words.noAgents))
+/** gugu's own picker: any of the person's agents, on any of their computers. */
+function agentPicker(chosen) {
+  const picker = el('gugu-agent-picker', { value: chosen, onchange: () => send({ type: 'agent', agentId: picker.value }) })
+  return el('div', { class: 'line' }, el('span', {}, words.agent), picker)
 }
 const line = (label, value) => el('div', { class: 'line' }, el('span', {}, label), value)
 
@@ -38,13 +38,13 @@ async function confirmDisconnect() {
   dialog.addEventListener('close', () => { if (dialog.returnValue === 'go') send({ type: 'disconnect' }) }, { once: true })
 }
 
-function intro(agents, chosen, state) {
+function intro(chosen, state) {
   const failed = state.phase === 'failed'
   return [
     el('div', { class: 'stack center' }, icon(), el('h2', {}, words.title),
       failed ? el('p', { role: 'alert' }, words.failed[state.reason] ?? words.failed.protocol) : el('p', { class: 'muted' }, words.pitch)),
-    el('div', { class: 'card stack' }, agentPicker(agents, chosen)),
-    el('button', { class: 'primary', disabled: !agents.length, onclick: () => send({ type: 'login' }) }, failed ? words.again : words.connect),
+    el('div', { class: 'card stack' }, agentPicker(chosen)),
+    el('button', { class: 'primary', disabled: !chosen, onclick: () => send({ type: 'login' }) }, failed ? words.again : words.connect),
   ]
 }
 
@@ -64,7 +64,7 @@ async function scanning(state) {
   return [el('div', { class: 'stack center' }, el('h3', {}, words.scan), canvas, el('p', { class: 'muted', role: 'status' }, words.waiting), cancel)]
 }
 
-function connected(agents, settings, state) {
+function connected(settings, state) {
   const push = el('input', { type: 'checkbox', role: 'switch', checked: settings.push === true, onchange: () => send({ type: 'push', push: push.checked }) })
   const health = { ok: words.running, retrying: words.retrying, paused: words.paused }[state.health]
   const last = state.lastAt ? el('gugu-time', { datetime: state.lastAt }) : el('span', { class: 'muted' }, words.none)
@@ -72,7 +72,7 @@ function connected(agents, settings, state) {
     el('div', { class: 'head' }, icon(), el('div', {}, el('h2', {}, state.health === 'paused' ? words.expiredTitle : words.connected),
       el('p', { class: 'muted', role: 'status' }, el('span', { class: state.health === 'ok' ? 'dot' : 'dot warn' }), health))),
     el('div', { class: 'card stack' },
-      agentPicker(agents, settings.agentId),
+      agentPicker(settings.agentId),
       el('label', { class: 'line' }, words.push, push),
       line(words.computer, el('span', { class: 'muted' }, words.thisComputer)),
       line(words.last, last)),
@@ -85,16 +85,16 @@ let shown = ''
 async function draw() {
   const state = (await json('state.json')) ?? { phase: 'idle', health: 'ok' }
   const settings = (await json('settings.json')) ?? {}
-  const agents = await gugu.listAgents()
-  const chosen = agents.some((agent) => agent.agentId === settings.agentId) ? settings.agentId : agents[0]?.agentId
-  if (chosen && chosen !== settings.agentId && !settings.agentId) await send({ type: 'agent', agentId: chosen })
+  // The first of this computer's to begin with. The one chosen is kept when its computer is off: ❌ another in its place.
+  const chosen = settings.agentId ?? (await gugu.listAgents())[0]?.agentId
+  if (chosen && !settings.agentId) await send({ type: 'agent', agentId: chosen })
   // Redrawn only when something it shows moved: a number being typed stays.
-  const key = JSON.stringify([state, settings, chosen, agents.map((agent) => [agent.agentId, agent.title])])
+  const key = JSON.stringify([state, settings, chosen])
   if (key === shown) return
   shown = key
-  const parts = state.phase === 'connected' ? connected(agents, { ...settings, agentId: chosen }, state)
+  const parts = state.phase === 'connected' ? connected({ ...settings, agentId: chosen }, state)
     : ['loading', 'qr', 'scanned', 'verify'].includes(state.phase) ? await scanning(state)
-    : intro(agents, chosen, state)
+    : intro(chosen, state)
   page.replaceChildren(...parts)
 }
 const redraw = () => (drawing = drawing.then(draw).catch((error) => gugu.reportError(error.message)))

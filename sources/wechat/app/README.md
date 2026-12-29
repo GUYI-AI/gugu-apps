@@ -1,7 +1,8 @@
 # 微信 (wechat)
 
-Talk to your agent from WeChat (ClawBot). Everything runs on the computer the agent is on: the background page long-polls
-WeChat, hands each message to the chosen agent, reads what it says and sends it back. No server of ours in between.
+Talk to your agent from WeChat (ClawBot). The App runs on the computer it is installed on: the background page long-polls
+WeChat, hands each message to the chosen agent, reads what it says and sends it back. The agent may be on any of the
+person's computers; gugu carries the message there and the conversation back. No server of ours in between.
 
 - `lib/bridge.js` — the bridge: receive, deliver, what goes back, login. Takes `gugu` and the WeChat client, so tests run it.
 - `lib/ilink.js` — the WeChat wire, ported from Tencent/openclaw-weixin (MIT, `LICENSE.openclaw-weixin`).

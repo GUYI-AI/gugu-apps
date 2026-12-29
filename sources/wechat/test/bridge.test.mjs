@@ -45,7 +45,7 @@ async function rig({ data = {}, locale = 'zh-CN' } = {}) {
   const bridge = await createBridge({ gugu, ilink, sleep: () => new Promise((done) => setTimeout(done, 1)), now: () => time })
   const message = (id, text, from = 'me') => ({ message_id: id, from_user_id: from, message_type: 1, context_token: 'ctx', item_list: [{ type: 1, text_item: { text } }] })
   return {
-    bridge, ilink, sent, history, agent, say,
+    bridge, gugu, ilink, sent, history, agent, say,
     file: (name) => JSON.parse(files.get(name) || 'null'),
     pass: (ms) => { time += ms },
     async wechat(...messages) { inbox.push({ msgs: messages, get_updates_buf: 'next' }); arrived(); await settle() },
@@ -249,4 +249,32 @@ test('WeChat wire: big ids stay whole, long text is cut, refusals are errors', a
   assert.equal(textOf({ item_list: [{ type: 3, voice_item: { text: '你好' } }, { type: 2 }] }, wordsFor('zh')), `你好\n${wordsFor('zh').mediaUnread}`)
   const client = ilinkClient(async () => new Response('{"ret":-14,"errmsg":"session timeout"}'))
   await assert.rejects(client.getUpdates({ baseUrl: 'https://a.weixin.qq.com', botToken: 't', updatesBuf: '' }), (error) => error.ret === -14)
+})
+
+test('an agent whose computer is off: the message is said not delivered, and why', async () => {
+  const r = await listening()
+  r.gugu.listAgents = async () => []
+  r.gugu.dispatch = async () => { throw Object.assign(new Error('not read'), { code: 'failed' }) }
+  await r.wechat(r.message('1', 'hello'))
+  assert.deepEqual(r.sent, [wordsFor('zh-CN').computerOff])
+  r.gugu.dispatch = async () => { throw Object.assign(new Error('gone'), { code: 'not-found' }) }
+  await r.wechat(r.message('2', 'hello'))
+  assert.equal(r.sent.at(-1), wordsFor('zh-CN').agentGone)
+})
+
+test('a computer lost while an answer is awaited is said once, after a minute, and the answer still comes', async () => {
+  const r = await listening()
+  await r.wechat(r.message('1', 'hello'))
+  const there = r.gugu.listAgents
+  r.gugu.listAgents = async () => []
+  await r.bridge.tick()
+  assert.deepEqual(r.sent, [])
+  r.pass(61_000)
+  await r.bridge.tick()
+  await r.bridge.tick()
+  assert.deepEqual(r.sent, [wordsFor('zh-CN').lostAgent])
+  r.gugu.listAgents = there
+  r.say('assistant', 'done')
+  await r.bridge.tick()
+  assert.equal(r.sent.at(-1), 'done')
 })

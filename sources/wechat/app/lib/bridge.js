@@ -1,4 +1,4 @@
-// The whole bridge, on the computer the agent is on: WeChat long poll -> the agent -> what it says -> back to WeChat.
+// The whole bridge, on the computer the App is installed on (the agent may be on another): WeChat long poll -> the agent -> what it says -> back to WeChat.
 // The background page runs it with `gugu` and the iLink client; tests run it with stand-ins.
 import { chunks, textOf, LOGIN_BASE_URL, STALE_TOKEN } from './ilink.js'
 import { wordsFor } from './words.js'
@@ -8,6 +8,8 @@ const PROMPT_MS = 10 * 60_000
 const STALE_PAUSE_MS = 60 * 60_000
 const RETRY_MS = 10_000
 const SEND_TRIES = 3
+// A computer may miss one listing and be there at the next: an agent gone from the list this long is said to be lost.
+const LOST_MS = 60_000
 
 /**
  * Whose words a `user` message of the agent's history is: `wechat` (delivered by this App), `gugu` (the person, typed or
@@ -49,7 +51,7 @@ export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((d
 
   let account = await read('account.json')
   let settings = { agentId: null, push: false, ...(await read('settings.json')) }
-  const freshWatch = () => ({ agentId: null, pending: false, seen: [], source: null, sourceAt: 0, awaiting: 0, told: false, outbox: [] })
+  const freshWatch = () => ({ agentId: null, pending: false, seen: [], source: null, sourceAt: 0, awaiting: 0, told: false, lostAt: 0, lostTold: false, outbox: [] })
   let watch = { ...freshWatch(), ...(await read('watch.json')) }
   let state = { phase: account ? 'connected' : 'idle', health: 'ok', lastAt: (await read('state.json'))?.lastAt ?? null }
   const events = (await read('log.json')) ?? []
@@ -110,20 +112,40 @@ export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((d
       await gugu.dispatch(text, { to: { agent: settings.agentId } })
     } catch (error) {
       await log('deliver-failed', { code: error.code, error: error.message })
-      return notice(words.deliverFailed)
+      return notice(await whyNotDelivered(error))
     }
     watch.awaiting = now()
-    watch.told = false
+    Object.assign(watch, { told: false, lostAt: 0, lostTold: false })
     await saveWatch()
     await log('delivered')
     await typing(true)
+  }
+
+  /** An agent that is not listed is gone (`not-found`: every computer said so) or its computer cannot be reached. */
+  async function whyNotDelivered(error) {
+    const listed = await gugu.listAgents().then((all) => all.some((one) => one.agentId === settings.agentId), () => true)
+    if (listed) return words.deliverFailed
+    return error.code === 'not-found' ? words.agentGone : words.computerOff
+  }
+
+  /** The agent left the list while a WeChat message waits for its answer: said once, when it stays away. */
+  async function lost() {
+    if (!watch.awaiting || watch.lostTold) return
+    watch.lostAt ||= now()
+    if (now() - watch.lostAt >= LOST_MS) {
+      watch.lostTold = true
+      await typing(false)
+      await notice(words.lostAgent)
+    }
+    await saveWatch()
   }
 
   async function collect() {
     if (!watching()) return
     if (watch.agentId !== settings.agentId) await baseline()
     const agent = (await gugu.listAgents()).find((one) => one.agentId === settings.agentId)
-    if (!agent) return
+    if (!agent) return lost()
+    watch.lostAt = 0
     // A turn under way is read when it ends; one that waits for the person is read now.
     if (agent.status !== 'needs_user' && (agent.isGenerating || agent.status === 'working')) return
     const { messages } = await gugu.readAgentHistory(settings.agentId)

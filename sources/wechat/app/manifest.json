@@ -12,15 +12,15 @@
   },
   "author": "咕咕",
   "version": "0.1.0",
-  "apiVersion": 85,
+  "apiVersion": 88,
   "platforms": ["desktop", "phone"],
-  "engines": { "gugu": ">=0.3.31" },
+  "engines": { "gugu": ">=0.3.36" },
   "entry": "main.html",
   "icon": "icon.png",
   "categories": ["productivity"],
   "background": { "entry": "background.html" },
   "permissions": {
-    "capabilities": ["agents:read:all", "agents:control:all", "agents:history:all"],
+    "capabilities": ["agents:read:all-machines", "agents:control:all-machines", "agents:history:all-machines"],
     "network": ["*.weixin.qq.com"]
   },
   "contributes": { "tabs": [{ "name": "main", "title": "微信", "entry": "main.html" }] },
