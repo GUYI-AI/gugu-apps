@@ -6,7 +6,7 @@
   "author": "咕咕",
   "license": "MIT",
   "icon": "icon.png",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "apiVersion": 52,
   "platforms": ["desktop"],
   "engines": { "gugu": ">=0.3.4" },
