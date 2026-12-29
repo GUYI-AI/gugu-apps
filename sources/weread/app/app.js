@@ -35,7 +35,15 @@ async function program(name, args = {}) {
 }
 
 async function readSettings() {
-  try { return JSON.parse((await g.readData(SETTINGS_FILE)) ?? '{}') ?? {} } catch { return {} }
+  try {
+    const parsed = JSON.parse((await g.readData(SETTINGS_FILE)) ?? '{}')
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
+      || (parsed.key != null && typeof parsed.key !== 'string')) throw new Error('Invalid settings')
+    return parsed
+  } catch {
+    // Parser diagnostics can include the very key this file is meant to keep out of the page.
+    throw new Error('没能读取微信读书设置，请重试。')
+  }
 }
 
 function openLink(url) { g.openBrowserTab(url).catch(() => {}) }
@@ -274,7 +282,15 @@ function drawSetup(current = {}) {
     const key = input.value.trim()
     if (!key) return input.focus()
     lastError = ''
-    await g.writeData(SETTINGS_FILE, JSON.stringify({ ...(await readSettings()), key }))
+    let settings
+    try {
+      settings = await readSettings()
+    } catch (error) {
+      lastError = error.message
+      drawSetup({ key })
+      return
+    }
+    await g.writeData(SETTINGS_FILE, JSON.stringify({ ...settings, key }))
     try {
       await program('page_status')
       show({ name: 'home' })
@@ -299,15 +315,15 @@ function drawSetup(current = {}) {
   if (!current.key) input.focus()
 }
 
-function drawProblem(message) {
+function drawProblem(message, retry = () => load(true)) {
   root.replaceChildren(top(), h('p', { role: 'alert', text: message }),
-    h('div', { class: 'row' }, h('button', { onclick: () => load(true) }, icon('refresh'), '再试一次'), h('button', { onclick: () => show({ name: 'setup' }) }, icon('settings'), '换 API Key')))
+    h('div', { class: 'row' }, h('button', { onclick: retry }, icon('refresh'), '再试一次'), h('button', { onclick: () => show({ name: 'setup' }) }, icon('settings'), '换 API Key')))
 }
 
 async function load(force = false) {
-  const settings = await readSettings()
-  if (!settings.key) return show({ name: 'setup' })
   try {
+    const settings = await readSettings()
+    if (!settings.key) return show({ name: 'setup' })
     if (view.name === 'book') {
       if (!view.notes || force) view.notes = await program('page_book', { bookId: view.bookId, title: view.title })
       drawBook(view.notes)
@@ -331,7 +347,7 @@ function render() {
   if (view.name === 'home' && home) drawHome()
   else if (view.name === 'book' && view.notes) drawBook(view.notes)
   else if (view.name === 'search' && view.groups) drawSearch()
-  else if (view.name === 'setup') readSettings().then(drawSetup)
+  else if (view.name === 'setup') readSettings().then(drawSetup, (error) => drawProblem(error.message, render))
   else load()
 }
 

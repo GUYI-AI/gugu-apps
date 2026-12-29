@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.7
+
+- Weeks crossing two months show entries as each month loads. If one month fails to load, Calendar shows an error and keeps the entries it has already loaded.
+
 ## 0.8.6
 
 - New icon.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+Turtle Soup now shows an error if it cannot tell where it was opened, instead of leaving a blank page.
+
+海龟汤没能读取打开位置时会给出提示，不再让你对着空白页等。
+
 ## 0.4.1
 
 - New icon.

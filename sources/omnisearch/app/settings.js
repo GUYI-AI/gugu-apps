@@ -9,7 +9,7 @@ const TEXT = {
 		configured: '已配置', needKey: '需 key', apiKey: 'API 密钥', getKey: '获取密钥', site: '官网',
 		check: '检查', change: '更换', cancel: '取消', saveCheck: '保存并检查', paste: (s) => `粘贴 ${s} 的 API 密钥`,
 		works: (ms) => `能用 · 刚才试过一次，${(ms / 1000).toFixed(1)} 秒`, fails: (r) => `不能用：${r}`, checking: '正在试一次…',
-		applying: '保存好了，正在生效…', sharedWith: (list) => `这把 key 也用在${list}。`, alsoFor: (list) => `同一把 key 也能用在${list}。`,
+		applying: '保存好了，正在生效…', savedUnconfirmed: '设置已保存，但未确认生效。请稍后检查。', sharedWith: (list) => `这把 key 也用在${list}。`, alsoFor: (list) => `同一把 key 也能用在${list}。`,
 		advanced: '高级设置', firecrawlHost: '自建 Firecrawl 地址', firecrawlHostHelp: '留空就用 Firecrawl 官方的服务。', save: '保存',
 		sentTo: (url) => `这把 key 会发到 ${url}，不是 Firecrawl 官方的服务。`,
 		where: (p) => `设置存在这台电脑上：${p}。智能体也可以直接改这个文件。`, elsewhere: '在电脑上设置',
@@ -23,7 +23,7 @@ const TEXT = {
 		configured: 'Set up', needKey: 'Needs key', apiKey: 'API key', getKey: 'Get a key', site: 'Website',
 		check: 'Check', change: 'Change', cancel: 'Cancel', saveCheck: 'Save and check', paste: (s) => `Paste the ${s} API key`,
 		works: (ms) => `Works · tried just now, ${(ms / 1000).toFixed(1)} s`, fails: (r) => `Does not work: ${r}`, checking: 'Trying once…',
-		applying: 'Saved, applying…', sharedWith: (list) => `This key is also used for ${list}.`, alsoFor: (list) => `The same key also works for ${list}.`,
+		applying: 'Saved, applying…', savedUnconfirmed: 'Settings were saved, but we could not confirm they took effect. Check again in a moment.', sharedWith: (list) => `This key is also used for ${list}.`, alsoFor: (list) => `The same key also works for ${list}.`,
 		advanced: 'Advanced', firecrawlHost: 'Self-hosted Firecrawl address', firecrawlHostHelp: 'Leave empty to use Firecrawl itself.', save: 'Save',
 		sentTo: (url) => `This key is sent to ${url}, not to Firecrawl itself.`,
 		where: (p) => `Settings live on this computer: ${p}. Agents may edit that file too.`, elsewhere: 'Set up on a computer',
@@ -94,6 +94,7 @@ async function loadSettings() {
  * following whichever service has a key.
  */
 async function saveSettings(change) {
+	$('error').hidden = true;
 	saving += 1;
 	try {
 		const next = change(parseSettings(await host.readData(SETTINGS_FILE)));
@@ -121,9 +122,13 @@ async function waitApplied() {
 	});
 	for (let i = 0; i < 12; i++) {
 		await new Promise((r) => setTimeout(r, 800));
-		if (!(await readStatus())) return;
+		if (!(await readStatus())) {
+			if (withdrawn) return; // The existing permission notice already says why the program cannot answer.
+			break;
+		}
 		if (JSON.stringify({ services: status.services, capabilities: status.capabilities }) === want) return;
 	}
+	throw new Error(t.savedUnconfirmed);
 }
 
 async function check(service) {
