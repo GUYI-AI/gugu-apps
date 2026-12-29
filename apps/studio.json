@@ -164,6 +164,15 @@
       "sha256": "13fb9357306a3d09a9b726600f67e48c86bbe810ae0cf89877cab0eb628020ba",
       "bytes": 259732,
       "yanked": null
+    },
+    {
+      "version": "0.11.7",
+      "repo": "shuxueshuxue/promo-skills",
+      "path": ".",
+      "commit": "2cd8aeec7f98347e7012748acd9b47e8849cd5f4",
+      "sha256": "7a2ab7d7060e6261f1d239a9aa7a1a4b799bd9aeee21d7361041140217a6c3d3",
+      "bytes": 248613,
+      "yanked": null
     }
   ]
 }

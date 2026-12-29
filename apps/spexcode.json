@@ -66,6 +66,15 @@
       "sha256": "7f0cecfca1611c9c2942585495adbff91df12c8430464d8c39e84263f688e93d",
       "bytes": 175678,
       "yanked": null
+    },
+    {
+      "version": "0.9.2",
+      "repo": "shuxueshuxue/Spexcode",
+      "path": "distribution/gugu/spexcode",
+      "commit": "3040b6d010ff45c148bee7d49ed17fbdf02f2017",
+      "sha256": "dbe7b93f9b42445d584a926e96c4396fa94c9018ef8ad66e06d6da43ddf9ba2e",
+      "bytes": 152392,
+      "yanked": null
     }
   ]
 }
