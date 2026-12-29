@@ -205,8 +205,7 @@ export async function sync({ client, dir = 'apps', expertsDir = join(dirname(dir
     const app = index.apps.find(row => row.id === image.id);
     if (!app) continue;
     await putObject(client, MARKET_PREFIX + image.key, image.bytes, image.mime, dryRun);
-    if (image.dir === 'covers') app.cover = image.key;
-    else for (const version of app.versions) version.icon = image.key;
+    app.cover = image.key;
   }
   await putObject(client, INDEX_KEY, Buffer.from(JSON.stringify(index)), 'application/json; charset=utf-8', dryRun);
   log(`index.json: ${index.apps.length} 个 App(下架的 ${apps.length - index.apps.length} 个不在里面),${index.experts.length} 个专家`);

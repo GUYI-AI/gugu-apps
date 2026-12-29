@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { fail, sha256 } from './lib.mjs';
 
 const types = {
-  icons: { extension: '.png', mime: 'image/png', limit: 32 * 1024 },
   covers: { extension: '.jpg', mime: 'image/jpeg', limit: 1024 * 1024 },
 };
 
@@ -56,14 +55,7 @@ export function readArtwork(appsDir, apps) {
       const stat = lstatSync(path);
       if (!ids.has(id) || !file.endsWith(extension) || !stat.isFile() || stat.size > limit) fail('Invalid market image: ' + path);
       const bytes = readFileSync(path);
-      if (dir === 'icons') {
-        if (bytes.length < 33 || bytes.toString('hex', 0, 8) !== '89504e470d0a1a0a' || bytes.toString('ascii', 12, 16) !== 'IHDR')
-          fail('Expected a PNG: ' + path);
-        const width = bytes.readUInt32BE(16);
-        if (!width || width !== bytes.readUInt32BE(20) || width > 512) fail('Expected a square icon up to 512 px: ' + path);
-      } else if (bytes.toString('hex', 0, 3) !== 'ffd8ff' || bytes.subarray(-2).toString('hex') !== 'ffd9') {
-        fail('Expected a JPEG: ' + path);
-      }
+      if (bytes.toString('hex', 0, 3) !== 'ffd8ff' || bytes.subarray(-2).toString('hex') !== 'ffd9') fail('Expected a JPEG: ' + path);
       artwork.assets.push({ id, dir, key: 'media/' + id + '/' + sha256(bytes) + extension, bytes, mime });
     }
   }

@@ -2,13 +2,14 @@
 
 ## Market artwork
 
-Use `artwork/icons/<app-id>.png` for a square catalog icon (up to 512 px and 32 KiB) and
-`artwork/covers/<app-id>.jpg` for an optional promotional cover (up to 1 MiB).
-The ID must exist in the index. Review these files as public, app-specific display material.
-Sync publishes content-addressed images before the index. The catalog uses the same icon across
-compatible versions and advertises the cover on the app. The original install ZIP, version metadata,
-release signature and product screenshots stay untouched. Removing an editorial file restores the
-version icon or omits the cover on the next sync.
+Use `artwork/covers/<app-id>.jpg` for an optional promotional cover (up to 1 MiB). The ID must
+exist in the index. Review it as public, app-specific display material. Sync publishes the
+content-addressed image before the index and advertises the cover on the app. The original install
+ZIP, version metadata, release signature and product screenshots stay untouched. Removing the file
+omits the cover on the next sync.
+
+An App's icon has one source, its package: the catalog and the installed App both draw it. To change
+an icon, release a new version.
 
 ### Screenshot galleries
 

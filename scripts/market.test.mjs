@@ -606,10 +606,8 @@ test('catalog artwork is immutable media, independent of releases and reversible
   const publish = () => sync({ client, dir, log: () => {}, loadContract: async () => contract });
   const initial = await publish();
   const originals = new Map([...client.objects].filter(([name]) => name !== INDEX_KEY));
-  const icon = readFileSync(new URL('../artwork/icons/day-calendar.png', import.meta.url));
   const cover = readFileSync(new URL('../artwork/covers/day-calendar.jpg', import.meta.url));
-  for (const folder of ['icons', 'covers']) mkdirSync(join(art, folder), { recursive: true });
-  writeFileSync(join(art, 'icons', 'probe.png'), icon);
+  mkdirSync(join(art, 'covers'), { recursive: true });
   writeFileSync(join(art, 'covers', 'probe.jpg'), cover);
   const gallery = [{ src: 'media/probe/' + sha256(PNG_1x1) + '.png', zh: '查看记录', en: 'View records' }];
   writeFileSync(join(art, 'gallery.json'), JSON.stringify({ probe: gallery }));
@@ -617,15 +615,15 @@ test('catalog artwork is immutable media, independent of releases and reversible
   const app = updated.apps[0];
   assert.deepEqual(app.gallery, gallery);
   assert.equal(app.cover, 'media/probe/' + sha256(cover) + '.jpg');
-  for (const version of app.versions) assert.equal(version.icon, 'media/probe/' + sha256(icon) + '.png');
+  // The icon is the package's own: nothing under artwork/ can stand in for it.
+  assert.deepEqual(app.versions.map(version => version.icon), initial.apps[0].versions.map(version => version.icon));
   assert.deepEqual(client.objects.get('market/' + app.cover), cover);
-  assert.deepEqual(client.objects.get('market/' + app.versions[0].icon), icon);
   for (const [key, bytes] of originals) assert.deepEqual(client.objects.get(key), bytes);
   await assert.rejects(readBack({ index: updated, fetch: async () => ({ ok: true, json: async () => initial }) }), /Stale catalog artwork/);
   client.puts = [];
   await publish();
   assert.deepEqual(client.puts, [INDEX_KEY]);
-  writeFileSync(join(art, 'icons', 'probe.png'), Buffer.alloc(32769));
+  writeFileSync(join(art, 'covers', 'probe.jpg'), Buffer.alloc(1024 * 1024 + 1));
   await assert.rejects(publish(), /Invalid market image/);
   rmSync(art, { recursive: true });
   assert.deepEqual(await publish(), initial);
