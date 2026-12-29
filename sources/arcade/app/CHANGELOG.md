@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- 换了新图标。
+
 ## 0.1.4
 
 Arcade now tells you whether it could not read where it was opened or could not open the group’s game.

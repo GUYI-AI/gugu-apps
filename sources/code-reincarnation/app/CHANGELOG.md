@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.8
+
+- New icon.
+
 ## 0.3.7
 - A category's description is read from the folder the data file names (`skill.folder`), not from a fixed one. A chat
   that moved the folder saw every description as missing.

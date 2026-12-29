@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.9
+
+- 换了新图标。
+
 ## 0.6.8
 
 - On a new computer, an agent that only opens web pages no longer waits for the Computer Use driver to download. It is downloaded the first time an agent opens a program on this computer. Before, the first web task could run out of time on a slow network.

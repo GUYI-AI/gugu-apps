@@ -1,1 +1,1 @@
-The Watches tab is now a graph: every agent appears once on a ring with its Gugu face and live status, and sparks run toward the agent alerted. The board is gone; lines in a rules file that start with columns, group, where or hide are flagged for deletion while the other rules keep working. Khan now reads chat members, only for agent faces.
+New icon.

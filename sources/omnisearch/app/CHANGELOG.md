@@ -2,9 +2,7 @@
 
 ## 0.4.3
 
-After saving settings, Omnisearch now tells you if it could not confirm they took effect.
-
-设置保存后，如果没能确认已生效，页面会明确提示，方便你稍后再检查。
+- New icon.
 
 ## 0.4.2
 

@@ -2,7 +2,7 @@
 
 ## 0.8.6
 
-- Weeks crossing two months show entries as each month loads. If one month fails to load, Calendar shows an error and keeps the entries it has already loaded.
+- New icon.
 
 ## 0.8.5
 

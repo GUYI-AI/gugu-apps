@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- 换了新图标。
+
 ## 0.2.2
 
 Data Lens releases a card’s background resources even when it cannot load the data or the query fails.

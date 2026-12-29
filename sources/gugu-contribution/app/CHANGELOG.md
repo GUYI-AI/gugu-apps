@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5
+
+- 换了新图标。
+
 ## 0.3.4
 
 - 技能里的社区后端仓库名改为 `GUYI-AI/gugu-backend`。

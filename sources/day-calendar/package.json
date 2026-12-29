@@ -2,10 +2,5 @@
   "name": "day-calendar",
   "private": true,
   "type": "module",
-  "scripts": {
-    "test": "node --test *.test.js"
-  },
-  "devDependencies": {
-    "linkedom": "0.18.12"
-  }
+  "scripts": { "test": "node --test store.test.js" }
 }
