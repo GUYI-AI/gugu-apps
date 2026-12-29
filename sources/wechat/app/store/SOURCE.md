@@ -10,3 +10,5 @@ played the scan and the one incoming message. The message, the agent's reply and
 | --- | --- |
 | `1-chat.png` | A message from WeChat in the agent's chat, its reply, and the App connected |
 | `2-connect.png` | The App before connecting: pick the agent, then connect |
+
+The screenshots show 0.1.0: retake them on the current version before listing.

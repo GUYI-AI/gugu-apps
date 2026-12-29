@@ -1,1 +1,1 @@
-First version: scan to connect WeChat and talk to an agent on any of your computers.
+Agents now answer WeChat with a send tool, with pictures and files; agents on your other computers can too.

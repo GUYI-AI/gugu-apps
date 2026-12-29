@@ -68,13 +68,17 @@ export function ilinkClient(fetchImpl = (...args) => fetch(...args)) {
         throw error
       }
     },
-    async send(account, text) {
+    /** One message of one item (text, picture, video, file). A send tried again keeps its `clientId`. */
+    async sendItem(account, item, clientId = `gugu-weixin-${crypto.randomUUID()}`) {
       accepted(await post(account, 'ilink/bot/sendmessage', {
-        msg: {
-          from_user_id: '', to_user_id: account.userId, client_id: `gugu-weixin-${crypto.randomUUID()}`, message_type: 2, message_state: 2,
-          item_list: [{ type: 1, text_item: { text } }], context_token: account.contextToken || undefined,
-        },
+        msg: { from_user_id: '', to_user_id: account.userId, client_id: clientId, message_type: 2, message_state: 2, item_list: [item], context_token: account.contextToken || undefined },
       }), 'sendmessage')
+    },
+    send(account, text) {
+      return this.sendItem(account, textItem(text))
+    },
+    async uploadUrl(account, file) {
+      return accepted(await post(account, 'ilink/bot/getuploadurl', file), 'getuploadurl')
     },
     async typing(account, on) {
       const config = await post(account, 'ilink/bot/getconfig', { ilink_user_id: account.userId, context_token: account.contextToken ?? undefined })
@@ -85,7 +89,9 @@ export function ilinkClient(fetchImpl = (...args) => fetch(...args)) {
   }
 }
 
-/** A long reply cut at paragraph or line breaks, each piece within the limit. */
+export const textItem = (text) => ({ type: 1, text_item: { text } })
+
+/** A long text cut at paragraph or line breaks, each piece within the limit. */
 export function chunks(text, limit = TEXT_LIMIT) {
   const parts = []
   let rest = text

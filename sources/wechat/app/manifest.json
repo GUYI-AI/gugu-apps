@@ -11,8 +11,8 @@
     }
   },
   "author": "咕咕",
-  "version": "0.1.1",
-  "apiVersion": 88,
+  "version": "0.2.0",
+  "apiVersion": 87,
   "platforms": ["desktop", "phone"],
   "engines": { "gugu": ">=0.3.36" },
   "entry": "main.html",
@@ -20,9 +20,13 @@
   "categories": ["productivity"],
   "background": { "entry": "background.html" },
   "permissions": {
-    "capabilities": ["agents:read:all-machines", "agents:control:all-machines", "agents:history:all-machines"],
+    "capabilities": ["agents:read:all-machines", "agents:control:all-machines", "agents:tools"],
     "network": ["*.weixin.qq.com"]
   },
-  "contributes": { "tabs": [{ "name": "main", "title": "微信", "entry": "main.html" }] },
+  "contributes": {
+    "tabs": [{ "name": "main", "title": "微信", "entry": "main.html" }],
+    "mcpServers": [{ "tools": "tools.js" }],
+    "instructions": "send(text, files) sends to your owner in WeChat: answer messages that came from WeChat with it, and tell them what matters when they are away"
+  },
   "license": "MIT"
 }

@@ -1,7 +1,7 @@
 Talk to your agent from WeChat.
 
-Scan once and pick an agent. What you send in WeChat goes into your private chat with it, and its answers come back to WeChat; voice messages arrive as WeChat's transcript. Once you go on in Gugu, answers stay there. Turn on the switch to also get what the agent says on its own.
+Scan once and pick an agent. What you send in WeChat goes to it, and it answers with the WeChat App's send tool; it can use the same tool to tell you when something is done, with pictures and files. Voice messages arrive as WeChat's transcript.
 
-Install it on any computer and talk to an agent on any of your computers. The computer with the App sends and receives, while Gugu is open there; the agent's computer has to be on too. Pictures and files are not carried over yet.
+The computer you scanned on sends and receives, so WeChat works while Gugu is open there. Install the same version on your other computers and their agents can write to you too.
 
-The permissions it asks for: see the agents on all your computers, send them messages, and read their conversations (to send the answers back).
+The permissions it asks for: see the agents on all your computers, send them messages, and give agents a send tool (which reaches only WeChat's servers).

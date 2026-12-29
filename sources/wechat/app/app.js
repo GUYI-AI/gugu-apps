@@ -38,11 +38,12 @@ async function confirmDisconnect() {
   dialog.addEventListener('close', () => { if (dialog.returnValue === 'go') send({ type: 'disconnect' }) }, { once: true })
 }
 
-function intro(chosen, state) {
+function intro(chosen, state, elsewhere) {
   const failed = state.phase === 'failed'
   return [
     el('div', { class: 'stack center' }, icon(), el('h2', {}, words.title),
       failed ? el('p', { role: 'alert' }, words.failed[state.reason] ?? words.failed.protocol) : el('p', { class: 'muted' }, words.pitch)),
+    elsewhere ? el('p', { class: 'muted', role: 'status' }, words.elsewhere(elsewhere)) : null,
     el('div', { class: 'card stack' }, agentPicker(chosen)),
     el('button', { class: 'primary', disabled: !chosen, onclick: () => send({ type: 'login' }) }, failed ? words.again : words.connect),
   ]
@@ -64,16 +65,16 @@ async function scanning(state) {
   return [el('div', { class: 'stack center' }, el('h3', {}, words.scan), canvas, el('p', { class: 'muted', role: 'status' }, words.waiting), cancel)]
 }
 
-function connected(settings, state) {
-  const push = el('input', { type: 'checkbox', role: 'switch', checked: settings.push === true, onchange: () => send({ type: 'push', push: push.checked }) })
+function connected(settings, state, sent) {
   const health = { ok: words.running, retrying: words.retrying, paused: words.paused }[state.health]
-  const last = state.lastAt ? el('gugu-time', { datetime: state.lastAt }) : el('span', { class: 'muted' }, words.none)
+  // Received by the background page, or sent by the tool.
+  const latest = Math.max(state.lastAt ? Date.parse(state.lastAt) : 0, sent?.lastAt ?? 0)
+  const last = latest ? el('gugu-time', { datetime: new Date(latest).toISOString() }) : el('span', { class: 'muted' }, words.none)
   return [
     el('div', { class: 'head' }, icon(), el('div', {}, el('h2', {}, state.health === 'paused' ? words.expiredTitle : words.connected),
       el('p', { class: 'muted', role: 'status' }, el('span', { class: state.health === 'ok' ? 'dot' : 'dot warn' }), health))),
     el('div', { class: 'card stack' },
       agentPicker(settings.agentId),
-      el('label', { class: 'line' }, words.push, push),
       line(words.computer, el('span', { class: 'muted' }, words.thisComputer)),
       line(words.last, last)),
     el('button', { class: 'danger', onclick: confirmDisconnect }, words.disconnect),
@@ -82,20 +83,29 @@ function connected(settings, state) {
 
 let drawing = Promise.resolve()
 let shown = ''
+/** The other computer WeChat is connected on, asked once the page is up: its computers answer in their own time. */
+let elsewhere = null
+async function lookElsewhere() {
+  const answer = await gugu.callProgram('elsewhere')
+  if (!answer.isError) elsewhere = JSON.parse(answer.content[0].text).label
+  await redraw()
+  lookElsewhere().catch((error) => gugu.reportError(error.message))
+}
 async function draw() {
   const state = (await json('state.json')) ?? { phase: 'idle', health: 'ok' }
   const settings = (await json('settings.json')) ?? {}
+  const sent = await json('sent.json')
   // The first of this computer's to begin with. The one chosen is kept when its computer is off: ❌ another in its place.
   const chosen = settings.agentId ?? (await gugu.listAgents())[0]?.agentId
   if (chosen && !settings.agentId) await send({ type: 'agent', agentId: chosen })
   // Redrawn only when something it shows moved: a number being typed stays.
-  const key = JSON.stringify([state, settings, chosen])
+  const key = JSON.stringify([state, settings, chosen, sent?.lastAt, elsewhere])
   if (key === shown) return
   shown = key
-  const parts = state.phase === 'connected' ? connected({ ...settings, agentId: chosen }, state)
+  const parts = state.phase === 'connected' ? connected({ ...settings, agentId: chosen }, state, sent)
     : ['loading', 'qr', 'scanned', 'verify'].includes(state.phase) ? await scanning(state)
-    : intro(chosen, state)
-  page.replaceChildren(...parts)
+    : intro(chosen, state, elsewhere)
+  page.replaceChildren(...parts.filter(Boolean))
 }
 const redraw = () => (drawing = drawing.then(draw).catch((error) => gugu.reportError(error.message)))
 
@@ -106,4 +116,5 @@ if (typeof gugu.sendToBackground !== 'function') {
   gugu.onBackgroundMessage(redraw)
   gugu.onAgentsChanged(redraw)
   await redraw()
+  lookElsewhere().catch((error) => gugu.reportError(error.message))
 }
