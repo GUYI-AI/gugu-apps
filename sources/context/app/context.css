@@ -185,3 +185,17 @@ dialog details summary small { font-weight: 400; margin-inline-start: 6px; }
 .bar button .tag { margin-inline-start: 6px; }
 /* A script is read character by character: != stays two characters. */
 pre.code { font-variant-ligatures: none; }
+
+/* The same scope drives the tiles, counts and rows. */
+.scope { display:flex; flex-wrap:wrap; gap:var(--em-spacing-sm); align-items:center; margin-block:var(--em-spacing-md); }
+.scope small, .computers small, .sources { font-size:var(--em-font-caption); color:var(--em-foreground-muted); }
+.switch { display:inline-flex; padding:3px; background:var(--em-background-3); border-radius:var(--em-radius-control); }
+.switch button { background:transparent; color:var(--em-foreground-muted); border:1px solid transparent; padding:5px 12px; font-size:var(--em-font-caption); }
+.switch button[aria-pressed=true] { background:var(--em-background-1); color:var(--em-foreground); border-color:var(--em-border); font-weight:600; }
+.computers label { display:flex; align-items:center; gap:12px; padding:12px 16px; cursor:pointer; }
+.computers label + label { border-top:1px solid var(--em-border); }
+.computers label:hover { background:var(--em-background-3); }
+.computers label span { flex:1; overflow-wrap:anywhere; }
+.scope-note .link { font-size:var(--em-font-caption); white-space:normal; text-align:left; }
+.sources code { display:block; overflow-wrap:anywhere; margin-top:4px; }
+.phead { height:auto; min-height:36px; padding-block:6px; }

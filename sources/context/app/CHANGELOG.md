@@ -1,3 +1,7 @@
+## 0.6.0
+
+Choose which computers to check, distinguish absolute paths and profiles, and keep active work folders together without removing historical results. Recognize additional Claude user profiles after approval.
+
 ## 0.5.8
 
 - New icon.
