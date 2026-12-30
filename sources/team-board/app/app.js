@@ -67,7 +67,7 @@ function taskRow(task) {
 }
 
 function tasks(now) {
-  const me = ctx.operator?.kind === 'person' ? ctx.userId : null
+  const me = ctx.operator?.kind === 'person' ? f.presence.self.userId : null
   const rows = inReadingOrder(all(f.data.tasks), now)
   const shown = rows.filter((t) => FILTERS[ui.filter](t, me))
   const current = shown.filter((t) => !isFolded(t, now))
