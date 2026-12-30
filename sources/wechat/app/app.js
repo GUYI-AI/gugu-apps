@@ -127,7 +127,14 @@ async function draw() {
     : intro(chosen, state, elsewhere)
   page.replaceChildren(...parts.filter(Boolean))
 }
-const redraw = () => (drawing = drawing.then(draw).catch((error) => gugu.reportError(error.message)))
+/** Asked any number of times before a drawing starts, it is that one drawing. */
+let due = false
+function redraw() {
+  if (due) return drawing
+  due = true
+  drawing = drawing.then(() => { due = false; return draw() }).catch((error) => gugu.reportError(error.message))
+  return drawing
+}
 
 if (typeof gugu.sendToBackground !== 'function') {
   // A phone: WeChat is scanned and carried on the computer.

@@ -109,13 +109,16 @@ export async function createBridge({ gugu, ilink, sleep = (ms) => new Promise((d
     await saveWatch()
   }
 
-  const tick = () => exclusive(async () => {
+  /** Events come faster than a look takes: all that come before it starts are that one look. */
+  let due = null
+  const tick = () => (due ??= exclusive(async () => {
+    due = null
     try {
       await look()
     } catch (error) {
       await log('watch-failed', { code: error.code, error: error.message })
     }
-  })
+  }))
 
   // -- WeChat ------------------------------------------------------------------------------------------------------
   let receiving = null

@@ -344,3 +344,14 @@ test('a login that expired is not sent through', async () => {
   await host.gugu.writeData('state.json', JSON.stringify({ health: 'paused' }))
   await assert.rejects(other.send({ text: 'hi' }), new RegExp(zh.notConnected))
 })
+
+test('agent changes that come while one look is running are one more look, not one each', async () => {
+  const r = await listening()
+  await r.wechat(r.message('1', 'hello'))
+  let listed = 0
+  r.gugu.listAgents = async () => { listed++; await settle(); return [{ ...r.agent }] }
+  await Promise.all(Array.from({ length: 100 }, () => r.bridge.tick()))
+  assert.ok(listed <= 2, `read the agents ${listed} times`)
+  await r.bridge.tick()
+  assert.ok(listed >= 2, 'a change after that is looked at again')
+})
