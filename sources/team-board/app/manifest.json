@@ -50,5 +50,16 @@
     ],
     "skills": "skills",
     "instructions": "Read skill team-board first. team-board__record(chat) reads a chat's board; leads (not sub-agents) record with task / version."
+  },
+  "localized": {
+    "en": {
+      "name": "Team Board",
+      "subtitle": "One reporter for each task",
+      "tabs": {
+        "board": {
+          "title": "Team Board"
+        }
+      }
+    }
   }
 }

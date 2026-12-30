@@ -4,5 +4,6 @@ Rendered with a headless browser from the App's real page code (`app.js`, `style
 
 | File | What it shows |
 | --- | --- |
-| `1.png` | The board (desktop width, light) |
-| `2.png` | The board (side panel width, dark) |
+| `1.png` | The board in Chinese (desktop width, light) |
+| `2.png` | The board in English (desktop width, light) |
+| `3.png` | The board in Chinese (side panel width, dark) |
