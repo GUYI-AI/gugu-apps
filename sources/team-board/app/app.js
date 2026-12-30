@@ -35,6 +35,17 @@ g.sendToBackground?.({ type: 'chat', chat: ctx.chat.id })?.catch((error) => g.re
 const nameOf = (id) => members.get(id)?.name ?? '已离开的成员'
 // The agent's own face, as gugu draws it; `label` names one who has left the chat.
 const face = (id) => h('gugu-avatar', { user: id, size: 'sm', label: members.has(id) ? null : nameOf(id) })
+/** Puts "@name" after whatever is in this chat's composer; the person writes on and sends. The comma keeps the name apart
+ *  from what is typed next (gugu trims a draft, so a trailing space would be lost). */
+const mention = (id) => (event) => {
+  event.stopPropagation()
+  g.dispatch(`@${nameOf(id)}，`, { draft: true, to: { chat: ctx.chat.id } })
+    .catch((error) => g.reportError(`团队看板 could not write into the composer: ${error.message}`))
+}
+/** Someone who can be called: a button. One who has left the chat stays plain. */
+const person = (id, ...content) => (members.has(id)
+  ? h('button', { class: 'who', title: `在输入框里 @${nameOf(id)}`, onclick: mention(id), onkeydown: (e) => e.stopPropagation() }, ...content)
+  : content)
 const time = (iso) => (iso ? h('gugu-time', { datetime: iso }) : '还没记过')
 const all = (map) => Object.entries(map ?? {}).map(([id, value]) => ({ id, ...value }))
 /** What is old, behind a line that says how much there is. */
@@ -57,9 +68,11 @@ function taskRow(task) {
   const open = ui.open.has(task.id)
   const now = Date.now()
   const lost = isLost(task, now)
+  const toggle = () => { ui.open[open ? 'delete' : 'add'](task.id); draw() }
   return h('li', { class: lost ? 'lost' : null },
-    h('button', { class: 'item', 'aria-expanded': String(open), onclick: () => { ui.open[open ? 'delete' : 'add'](task.id); draw() } },
-      h('span', { class: 'title' }, face(task.reporter), h('span', {}, task.title, h('span', { class: `tag ${task.state}` }, TASK_WORDS[task.state]), h('small', {}, lost ? [h('b', {}, `可能跟丢 · ${silent(task.at, now)}没记`), ' · 报告人 ', nameOf(task.reporter)] : ['报告人 ', nameOf(task.reporter), ' · ', time(task.at)]))),
+    // Not a <button>: the reporter inside is one of its own.
+    h('div', { class: 'item', role: 'button', tabindex: '0', 'aria-expanded': String(open), onclick: toggle, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } } },
+      h('span', { class: 'title' }, person(task.reporter, face(task.reporter)), h('span', {}, task.title, h('span', { class: `tag ${task.state}` }, TASK_WORDS[task.state]), h('small', {}, lost ? [h('b', {}, `可能跟丢 · ${silent(task.at, now)}没记`), ' · 报告人 ', person(task.reporter, nameOf(task.reporter))] : ['报告人 ', person(task.reporter, nameOf(task.reporter)), ' · ', time(task.at)]))),
       h('span', { class: 'steps' }, STAGES.map((stage, k) => dot(task, stage, k)),
         h('span', { class: `at ${task.state}` }, `${task.stage} · ${TASK_WORDS[task.state]}`)),
       h('span', { class: 'now' }, task.now)),
@@ -77,8 +90,7 @@ function tasks(now) {
     h('div', { role: 'tablist', class: 'filters' }, Object.entries(FILTERS).filter(([name]) => name !== '我提的' || me).map(([name, test]) =>
       h('button', { role: 'tab', 'aria-selected': String(name === ui.filter), onclick: () => { ui.filter = name; draw() } }, name, h('small', {}, ` ${rows.filter((t) => !isFolded(t, now) && test(t, me)).length}`)))),
     current.length ? [head, h('ul', { class: 'tasks' }, current.map(taskRow))] : h('p', { class: 'muted' }, '这一类现在没有事情'),
-    fold('更早做完的', shown.length - current.length, () => h('ul', { class: 'tasks' }, shown.filter((t) => isFolded(t, now)).map(taskRow))),
-    h('p', { class: 'muted legend' }, '● 走过　○ 还没到　红点被打回　斜纹跳过　大圆点是现在停在哪：蓝 进行中，橙 等人，绿 做完了。点一行看经过。')]
+    fold('更早做完的', shown.length - current.length, () => h('ul', { class: 'tasks' }, shown.filter((t) => isFolded(t, now)).map(taskRow)))]
 }
 
 function versions() {
@@ -95,13 +107,17 @@ function cost() {
   return `催 ${asked} 位报告人 · 每天最多 ${asked * (1440 / every)} 轮对话 · 不会自己停`
 }
 
-const section = (title, body) => h('section', {}, h('h2', {}, title), body)
+const section = (title, body, help) => h('section', {}, h('div', { class: 'heading' }, h('h2', {}, title), help), body)
+/** How to read the dots, out of the way until asked for. */
+const legend = () => h('details', { class: 'help', open: ui.open.has('图例'), ontoggle: (e) => ui.open[e.target.open ? 'add' : 'delete']('图例') },
+  h('summary', { 'aria-label': '图例', title: '图例' }, h('gugu-icon', { name: 'info' })),
+  h('p', { class: 'muted legend' }, '● 走过　○ 还没到　红点被打回　斜纹跳过　大圆点是现在停在哪：蓝 进行中，橙 等人，绿 做完了。点一行看经过；点头像或名字，把 @TA 放进输入框。'))
 
 function draw() {
   const now = Date.now()
   $('#every').value = String(Number(f.data.every) || 0)
   $('#cost').textContent = cost()
-  $('#page').replaceChildren(section('任务图', tasks(now)), section('版本图', versions()))
+  $('#page').replaceChildren(section('任务图', tasks(now), legend()), section('版本图', versions()))
 }
 
 $('#every').addEventListener('change', (event) => { f.data.every = Number(event.target.value) })

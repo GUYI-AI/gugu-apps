@@ -1,7 +1,7 @@
 // 团队看板's one tool. Only a lead records; who records is whoever calls (gugu stamps `agent`, never an argument).
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { MARKS, STAGES, TASK_STATES, boardText, isLead, record as write } from './lib/core.js'
+import { MARKS, STAGES, TASK_STATES, boardText, leadsOf, record as write } from './lib/core.js'
 import { findBoard, openBoard } from './lib/board-file.js'
 
 /** Resolves once the server has the change, so the write is not lost with the program. */
@@ -17,7 +17,7 @@ const stageList = { type: 'array', items: { type: 'string', enum: STAGES } }
 
 export const record = {
   description:
-    "A chat's 团队看板. With only chat: read it. With task or version: record progress; only a lead (总管 in its name) may, and each task has one as its reporter. " +
+    "A chat's 团队看板. With only chat: read it. With task or version: record progress; only a lead (an agent that is not a sub-agent) may, and each task has one as its reporter. " +
     'task is matched by its title; give only what changed, and give now again to say nothing changed.',
   inputSchema: {
     type: 'object',
@@ -48,8 +48,8 @@ export const record = {
       try { return boardText(f.toJSON(), Date.now(), { who }) } finally { f.close() }
     }
     if (!call.agent) throw new Error('only an agent records')
-    const { members } = await gugu.chats.members({ chat })
-    const by = { by: call.agent, now: new Date().toISOString(), leads: members.filter(isLead).map((m) => m.id) }
+    const [{ members }, agents] = await Promise.all([gugu.chats.members({ chat }), gugu.listAgents()])
+    const by = { by: call.agent, now: new Date().toISOString(), leads: leadsOf(members, agents) }
     const f = await openBoard(gugu.files, chat)
     try {
       write(f.toJSON(), input, by) // on a copy first: a refused record leaves the live file as it was

@@ -25,8 +25,17 @@ details > summary { margin: var(--em-spacing-md) 0 var(--em-spacing-sm); color: 
 ul.tasks, ul.rows { list-style: none; margin: 0; padding: 0; }
 ul.tasks > li { border-bottom: 1px solid var(--em-border); margin: 0; }
 .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--em-spacing-xs) var(--em-spacing-md); align-items: center; width: 100%; height: auto; padding: var(--em-spacing-sm); text-align: left; }
-button.item { border: 0; background: none; border-radius: 0; }
-button.item:hover { background: var(--em-hover); }
+.item[role='button'] { cursor: pointer; }
+.item[role='button']:hover { background: var(--em-hover); }
+/* The reporter's face and name: buttons that look like what they are about. */
+button.who { display: inline; min-height: 0; height: auto; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; vertical-align: baseline; cursor: pointer; }
+button.who:has(gugu-avatar) { display: flex; flex: none; border-radius: 50%; }
+button.who:hover { text-decoration: underline; color: var(--em-foreground); }
+.heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--em-spacing-sm); }
+.help > summary { list-style: none; margin: 0; cursor: pointer; }
+.help > summary::-webkit-details-marker { display: none; }
+.help[open] { flex-basis: 100%; }
+.help p { margin: 0 0 var(--em-spacing-md); }
 .item .title { min-width: 0; white-space: normal; }
 .item .title:has(gugu-avatar) { display: flex; align-items: center; gap: var(--em-spacing-sm); }
 .item .title gugu-avatar { flex: none; }

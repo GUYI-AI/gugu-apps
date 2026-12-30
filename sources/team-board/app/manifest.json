@@ -4,7 +4,7 @@
   "defaultLocale": "zh-CN",
   "subtitle": "每件事一个报告人记进度",
   "author": "咕咕",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 85,
   "platforms": [
     "desktop",
@@ -22,6 +22,7 @@
     "capabilities": [
       "chat:read",
       "chat:relay",
+      "agents:read:all-machines",
       "files:read",
       "files:write",
       "agents:tools"
@@ -48,6 +49,6 @@
       }
     ],
     "skills": "skills",
-    "instructions": "Read skill team-board first. team-board__record(chat) reads a chat's board; leads (总管) record with task / version."
+    "instructions": "Read skill team-board first. team-board__record(chat) reads a chat's board; leads (not sub-agents) record with task / version."
   }
 }
