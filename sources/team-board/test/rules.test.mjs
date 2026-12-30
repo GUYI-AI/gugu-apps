@@ -1,0 +1,50 @@
+// The board's rules: who may record, what is lost, what is folded, who is asked.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import * as c from '../app/lib/core.js'
+
+const t0 = Date.parse('2026-12-30T05:00:00Z'), at = new Date(t0).toISOString(), hour = 3600_000
+const [lead, other, lane] = [1, 2, 3].map((n) => `user:${String(n).repeat(8)}-1111-1111-1111-111111111111`)
+const board = () => ({ ...c.emptyBoard(), every: 30 })
+const rec = (b, task, by = lead, when = at) => c.record(b, { task }, { by, now: when, leads: [lead, other] })
+const only = (b) => Object.values(b.tasks)[0]
+
+test('only leads record; only the reporter changes a task', () => {
+  const b = board()
+  assert.throws(() => rec(b, { title: 'x' }, lane), /only a lead/)
+  rec(b, { title: 'x' })
+  assert.throws(() => rec(b, { title: 'x' }, other), /another reporter/)
+  assert.throws(() => rec(b, { title: 'x', reporter: lane }), /is a lead/)
+  rec(b, { title: 'x', reporter: other })
+  assert.equal(only(b).reporter, other)
+})
+
+test('unfinished is never folded; silent for 12 hours it may be lost', () => {
+  for (const state of ['doing', 'wait']) {
+    const b = board(); rec(b, { title: 'x', state })
+    assert.equal(c.isLost(only(b), t0 + 11 * hour), false)
+    assert.equal(c.isLost(only(b), t0 + 500 * hour), true)
+    assert.equal(c.isFolded(only(b), t0 + 500 * hour), false)
+  }
+  const b = board(); rec(b, { title: 'x', state: 'done' })
+  assert.equal(c.isFolded(only(b), t0 + hour), false)
+  assert.equal(c.isFolded(only(b), t0 + 13 * hour), true)
+  assert.equal(c.isLost(only(b), t0 + 13 * hour), false)
+})
+
+test('lost ones are read first, longest silent on top', () => {
+  const b = board()
+  for (const [title, ago] of [['new', 1], ['lost', 20], ['lostest', 40]]) rec(b, { title }, lead, new Date(t0 - ago * hour).toISOString())
+  assert.deepEqual(c.inReadingOrder(Object.values(b.tasks), t0).map((t) => t.title), ['lostest', 'lost', 'new'])
+})
+
+test('in progress is asked about however old; waiting and done are not; off asks nobody', () => {
+  const b = board(); rec(b, { title: 'x' })
+  assert.equal(c.dueReminders(b, t0 + 60_000).reminders.length, 0) // recorded in this slot
+  assert.equal(c.dueReminders(b, t0 + 31 * 60_000).reminders.length, 1)
+  assert.equal(c.dueReminders(b, t0 + 500 * hour).reminders.length, 1)
+  for (const state of ['wait', 'done']) { rec(b, { title: 'x', state }); assert.equal(c.dueReminders(b, t0 + 500 * hour).reminders.length, 0) }
+  rec(b, { title: 'x', state: 'doing' })
+  assert.equal(c.dueReminders({ ...b, every: 0 }, t0 + 500 * hour).reminders.length, 0)
+  assert.equal(c.emptyBoard().every, 0)
+})
