@@ -3,7 +3,7 @@
 // Board: { v, every, tasks: { id: Task }, versions: { name: Version }, asked: { reporter: { slot, by } } }
 // Task:  { title, reporter, from?, made, at, stage, back: [stage], skipped: [stage], state, now, log: [{ at, text }] }
 // Version: { note, rows: [{ mark, text }], at }
-// Every task has one reporter, a lead (a member agent with 总管 in its name). Only leads record, only they are asked.
+// Every task has one reporter, a lead: a member agent that is not another agent's sub-agent. Only leads record, only they are asked.
 // Maps by id everywhere: two agents writing at once both land.
 
 export const STAGES = ['定位', '设计', '拍板', '实现', '我验', '你验', '发布']
@@ -13,7 +13,11 @@ export const MARKS = ['ok', 'bad', 'todo']
 export const OLD_AFTER = 12 * 3600_000
 export const BOARD_NAME = '看板.team-board.json'
 
-export const isLead = (member) => member?.kind === 'agent' && member.name.includes('总管')
+/** The chat's leads: its agents that stand on their own, told by gugu's own list of agents and never by a name. */
+export function leadsOf(members, agents) {
+  const top = new Set(agents.filter((agent) => !agent.parentAgentId).map((agent) => agent.agentId))
+  return members.filter((m) => m.kind === 'agent' && top.has(m.id)).map((m) => m.id)
+}
 
 export const emptyBoard = () => ({ v: 1, every: 0, tasks: {}, versions: {}, asked: {} })
 
@@ -39,7 +43,7 @@ const member = (value, name) => {
 
 /** One record by the lead `by`: one of its tasks, a version. `leads` are the chat's leads. Returns what was written. */
 export function record(board, input, { by, now, leads }) {
-  if (!leads.includes(by)) fail('only a lead (an agent of this chat with 总管 in its name) records on this board')
+  if (!leads.includes(by)) fail('only a lead records on this board: an agent of this chat that is not a sub-agent. Tell the one that started you')
   const did = []
   if (input.task) {
     const t = input.task

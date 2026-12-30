@@ -9,6 +9,13 @@ const board = () => ({ ...c.emptyBoard(), every: 30 })
 const rec = (b, task, by = lead, when = at) => c.record(b, { task }, { by, now: when, leads: [lead, other] })
 const only = (b) => Object.values(b.tasks)[0]
 
+test('a lead is a member agent that is no sub-agent, whatever it is called', () => {
+  const members = [{ id: lead, kind: 'agent', name: 'Ayaka' }, { id: lane, kind: 'agent', name: '起什么名字都没用' }, { id: other, kind: 'human', name: '人' }]
+  const agents = [{ agentId: lead, parentAgentId: null }, { agentId: lane, parentAgentId: lead }, { agentId: other, parentAgentId: null }]
+  assert.deepEqual(c.leadsOf(members, agents), [lead])
+  assert.deepEqual(c.leadsOf(members, []), [])
+})
+
 test('only leads record; only the reporter changes a task', () => {
   const b = board()
   assert.throws(() => rec(b, { title: 'x' }, lane), /only a lead/)
