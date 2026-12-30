@@ -108,7 +108,6 @@ async function lookElsewhere() {
   const answer = await gugu.callProgram('elsewhere')
   if (!answer.isError) elsewhere = JSON.parse(answer.content[0].text).label
   await redraw()
-  lookElsewhere().catch((error) => gugu.reportError(error.message))
 }
 async function draw() {
   const state = (await json('state.json')) ?? { phase: 'idle', health: 'ok' }
