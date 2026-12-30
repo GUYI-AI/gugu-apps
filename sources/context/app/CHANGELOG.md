@@ -1,3 +1,11 @@
+## 0.6.0
+
+Choose which computers to check, distinguish absolute paths and profiles, and keep active work folders together without removing historical results. Recognize additional Claude user profiles after approval.
+
+## 0.5.8
+
+- New icon.
+
 ## 0.5.7
 
 The Codex finder reads only the first 2 KB of each session file (one `head -c 2048` over all of them) to find the folder it started in. That first line is about 20 KB of instructions with the folder within its first few hundred bytes, and `grep` read every whole line: on a machine with about 10,000 sessions a cold first run took up to 19 s alone, against the host's 20 s limit. Now it takes 6 to 10 s cold, 2.6 s warm, with the same rows.

@@ -1,0 +1,78 @@
+/* 团队看板：只写版面，颜色和字号都取咕咕的刻度。 */
+body { margin: 0 auto; max-width: 1000px; container-type: inline-size; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-spacing-sm) var(--em-spacing-lg); padding: var(--em-spacing-lg) var(--em-spacing-lg) 0; }
+.top label { display: flex; align-items: center; gap: var(--em-spacing-sm); margin: 0; white-space: nowrap; }
+.top select { margin: 0; width: auto; }
+.top { justify-content: space-between; }
+.top small { font-size: var(--em-font-caption); }
+#note { margin: var(--em-spacing-sm) var(--em-spacing-lg) 0; }
+#note:empty { display: none; }
+#page { padding: 0 var(--em-spacing-lg) var(--em-spacing-2xl); }
+h2 { margin: var(--em-spacing-2xl) 0 var(--em-spacing-md); font-size: var(--em-font-title); }
+details > summary { margin: var(--em-spacing-md) 0 var(--em-spacing-sm); color: var(--em-foreground-muted); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--em-spacing-md); align-items: start; }
+.card { border: 1px solid var(--em-border-1); border-radius: var(--em-radius-control); padding: var(--em-spacing-sm) var(--em-spacing-md); margin: 0; min-width: 0; }
+.card small { display: block; color: var(--em-foreground-muted); font-size: var(--em-font-caption); }
+
+.filters { max-width: 100%; overflow-x: auto; white-space: nowrap; margin-bottom: var(--em-spacing-md); }
+.filters small { color: var(--em-foreground-passive); }
+/* The state in words beside the title, inside the title's own line: it adds no height. Narrow says it under the dots. */
+.tag { display: none; margin-left: var(--em-spacing-sm); padding: 0 6px; border-radius: var(--em-radius-capsule); font-size: var(--em-font-caption); line-height: 18px; vertical-align: 1px; white-space: nowrap; }
+.tag.doing { background: var(--em-background-info); color: var(--em-foreground-info); }
+.tag.wait { background: var(--em-background-warning); color: var(--em-foreground-warning); }
+.tag.done { background: var(--em-background-success); color: var(--em-foreground-success); }
+ul.tasks, ul.rows { list-style: none; margin: 0; padding: 0; }
+ul.tasks > li { border-bottom: 1px solid var(--em-border); margin: 0; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--em-spacing-xs) var(--em-spacing-md); align-items: center; width: 100%; height: auto; padding: var(--em-spacing-sm); text-align: left; }
+.item[role='button'] { cursor: pointer; }
+.item[role='button']:hover { background: var(--em-hover); }
+/* The reporter's face and name: buttons that look like what they are about. */
+button.who { display: inline; min-height: 0; height: auto; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; vertical-align: baseline; cursor: pointer; }
+button.who:has(gugu-avatar) { display: flex; flex: none; border-radius: 50%; }
+button.who:hover { text-decoration: underline; color: var(--em-foreground); }
+.heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--em-spacing-sm); }
+.help > summary { list-style: none; margin: 0; cursor: pointer; }
+.help > summary::-webkit-details-marker { display: none; }
+.help[open] { flex-basis: 100%; }
+.help p { margin: 0 0 var(--em-spacing-md); }
+.item .title { min-width: 0; white-space: normal; }
+.item .title:has(gugu-avatar) { display: flex; align-items: center; gap: var(--em-spacing-sm); }
+.item .title gugu-avatar { flex: none; }
+.item .title small { display: block; color: var(--em-foreground-muted); font-size: var(--em-font-caption); }
+.steps { display: grid; grid-template-columns: repeat(7, 20px); justify-items: center; align-items: center; }
+.item .now { grid-column: 1 / -1; color: var(--em-foreground-muted); font-size: var(--em-font-caption); white-space: normal; }
+.headrow { display: none; }
+li.lost { background: var(--em-background-warning); }
+li.lost small b { color: var(--em-foreground-warning); }
+/* Narrow has no column heads: the stage it stands at is said in words under the dots. */
+.at { grid-column: 1 / -1; justify-self: end; font-size: var(--em-font-caption); font-weight: 600; }
+.at.doing { color: var(--em-foreground-info); }
+.at.wait { color: var(--em-foreground-warning); }
+.at.done { color: var(--em-foreground-success); }
+.dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--em-foreground-muted); }
+.dot.n { background: none; border: 1px solid var(--em-border-1); }
+.dot.x { background: var(--em-danger); }
+.dot.s { background: repeating-linear-gradient(45deg, var(--em-foreground-muted) 0 1px, transparent 1px 3px); border: 1px solid var(--em-foreground-muted); }
+.dot.cur { width: 15px; height: 15px; background: var(--em-foreground-info); }
+.dot.cur.wait { background: var(--em-warn); }
+.dot.cur.done { background: var(--em-foreground-success); }
+.log { padding: 0 0 var(--em-spacing-md) var(--em-spacing-md); font-size: var(--em-font-caption); }
+.log small { color: var(--em-foreground-muted); }
+.legend { font-size: var(--em-font-caption); }
+ul.rows li { margin-top: var(--em-spacing-xs); }
+li.ok::before { content: '✓ '; color: var(--em-foreground-success); }
+li.bad::before { content: '✗ '; color: var(--em-foreground-destructive); }
+li.todo::before { content: '○ '; color: var(--em-foreground-warning); }
+
+/* Wide: one line a task, as a table. */
+@container (min-width: 820px) {
+  .item { grid-template-columns: minmax(0, 2fr) 336px minmax(0, 2fr); }
+  .item .now { grid-column: auto; }
+  .steps { grid-template-columns: repeat(7, 48px); }
+  .at { display: none; }
+  .tag { display: inline-block; }
+  .headrow { display: grid; font-weight: 600; border-bottom: 1px solid var(--em-border-1); }
+  /* English stage names are longer than the column at body size. */
+  .headrow .steps:lang(en) { font-size: var(--em-font-caption); }
+}

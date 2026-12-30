@@ -1,4 +1,5 @@
 import { sprite, bar } from './pixel-kit.js'
+import { agentCounts, folderKey, inFocus, isRecent, selectedTargets, short, sourceHomes } from './scope.js'
 import { wordsFor } from './words.js'
 
 const g = window.gugu
@@ -28,7 +29,7 @@ const readJson = async (file, otherwise) => { const text = await g.readData(file
 const writeJson = (file, value) => g.writeData(file, `${JSON.stringify(value, null, 2)}\n`)
 const jsonIn = async (dir) => Promise.all((await g.listData(dir).catch(() => [])).filter((entry) => entry.kind === 'file' && entry.path.endsWith('.json')).map((entry) => readJson(entry.path, null)))
 
-const state = { view: 'home', folder: null, target: 'here', menu: false, all: false, busy: new Map(), error: '' }
+const state = { view: 'home', folder: null, target: 'here', menu: false, all: false, history: false, busy: new Map(), error: '' }
 const data = { scripts: [], stats: '', approved: {}, names: [], self: null, devices: [], readings: {}, findings: {}, away: {}, decisions: {}, agents: new Map() }
 
 /** The finder scripts: the two of the bundle, and those an agent saved (one of the same id replaces the bundle's). */
@@ -46,11 +47,14 @@ const runnable = (script) => data.approved[script.id] !== undefined
 
 async function load() {
   await loadScripts()
-  const [approved, names, decisions, report] = await Promise.all([
-    readJson('approved.json', {}), readJson('ssh-names.json', []), readJson('decisions.json', {}),
-    g.listAgents({ report: true }).catch(() => ({ agents: [], devices: [] })),
+  const [approved, names, decisions, scope, report] = await Promise.all([
+    readJson('approved.json', {}), readJson('ssh-names.json', []), readJson('decisions.json', {}), readJson('scope.json', { folders: {}, targets: null }),
+    g.listAgents({ report: true }).catch(error => {
+      state.error = t.error(error.message)
+      return { agents: [], devices: [] }
+    }),
   ])
-  Object.assign(data, { approved, names, decisions, self: (report.devices ?? []).find((device) => device.thisMachine) ?? null, devices: (report.devices ?? []).filter((device) => !device.thisMachine) })
+  Object.assign(data, { approved, names, decisions, scope, counts: agentCounts(report), self: (report.devices ?? []).find((device) => device.thisMachine) ?? null, devices: (report.devices ?? []).filter((device) => !device.thisMachine) })
   data.agents = new Map((report.agents ?? []).map((agent) => [agent.agentId, agent.title]))
   data.readings = {}
   for (const target of targets()) {
@@ -81,7 +85,34 @@ function targets() {
   ]
 }
 const named = (target) => `${esc(target.name)}${target.ssh ? '<span class="ssh">ssh</span>' : ''}`
-const targetOf = (key) => targets().find((target) => target.key === key) ?? targets()[0]
+const targetOf = (key) => {
+  const target = targets().find((one) => one.key === key)
+  if (!target) throw new Error(t.targetGone)
+  return target
+}
+const selected = () => selectedTargets(targets(), data.scope.targets, data.readings)
+const agentCount = (target) => data.counts.get(target.device?.slice('device:'.length)) ?? 0
+
+async function setScope(patch) {
+  const scope = { ...data.scope, ...patch }
+  await writeJson('scope.json', scope)
+  data.scope = scope
+  state.all = false
+}
+
+function computers() {
+  const chosen = selected().map(one => one.key)
+  const devices = targets().sort((a, b) => agentCount(b) - agentCount(a))
+  return `<nav class="crumb"><button type="button" class="link" data-do="home">${t.back}</button><span>/</span>${t.computers}</nav>
+    <h2>${t.computers}</h2><p class="muted">${t.scopeNote}</p>
+    <form data-form="computers"><div class="box computers">${devices.map(target => {
+      const count = agentCount(target)
+      return `<label><input type="checkbox" name="target" value="${esc(target.key)}" ${chosen.includes(target.key) ? 'checked' : ''}>
+        <span>${named(target)}</span><small>${target.online ? count ? t.agentsOn(count) : '' : t.offline}</small></label>`
+    }).join('')}</div>
+    <div class="bar"><button type="button" class="link" data-do="pipes">${t.pipelines}</button><span class="grow"></span>
+      <button type="button" data-do="home">${t.cancelScope}</button><button class="primary" type="submit">${t.saveScope}</button></div></form>`
+}
 
 /* ── Running: the host runs an enabled text with bash -s; the page only parses what came back ── */
 // An eighth column is the folder a session started in, when its finder gave one (stats.sh).
@@ -110,30 +141,30 @@ async function run(target, script) {
   state.busy.delete(busy)
   draw()
 }
-/** Check again: every enabled script, on this computer and on each machine checked before; machines side by side, scripts in turn. */
-const checkAgain = () => Promise.all(targets().filter((target) => target.key === 'here' || data.readings[target.key]).map(async (target) => {
+// Only explicitly selected machines (or the original set before the first selection).
+const checkAgain = () => Promise.all(selected().filter(target => target.online).map(async (target) => {
   for (const script of data.scripts.filter(runnable)) await run(target, { ...script, script: scriptEnabled(script) })
 }))
 // What runs is the text the person enabled, even while a newer one waits.
 const scriptEnabled = (script) => enabled(script) ? script.script : data.approved[script.id].slice(2, data.approved[script.id].indexOf('\n} | {\n'))
 
-async function enable(scripts) {
+async function enable(scripts, destinations = [targetOf(state.target)]) {
   if (!g.approveScripts) { state.error = t.notSupported; return draw() }
   const answer = await g.approveScripts(scripts.map((script) => ({ name: script.name, script: whole(script) })))
   if (!answer.approved) return
   for (const script of scripts) data.approved[script.id] = whole(script)
   await writeJson('approved.json', data.approved)
-  await Promise.all(scripts.map((script) => run(targetOf(state.target), script)))
+  await Promise.all(destinations.filter(target => target.online).map(async target => {
+    for (const script of scripts) await run(target, script)
+  }))
 }
 
 /* ── What the readings say: folders, each with its tasks, its newest session's start, and its memory indexes ── */
-const HOME = /^(\/home\/[^/]+|\/Users\/[^/]+|\/root)(?=\/|$)/
-const short = (file) => file.replace(HOME, '~').replace(/\/\/+/g, '/')
 const dirOf = (file) => file.slice(0, file.lastIndexOf('/'))
 
-function folders() {
+function folders(targetsToRead = targets()) {
   const found = new Map()
-  for (const target of targets()) {
+  for (const target of targetsToRead) {
     const reading = data.readings[target.key]
     if (!reading) continue
     const rows = Object.values(reading).flatMap((one) => one.rows.map((row) => ({ ...row, script: one.script })))
@@ -145,11 +176,11 @@ function folders() {
       if (!row.folder && !record) continue
       const folder = row.folder ?? places.get(record[2]) ?? record[2], where = short(folder)
       // @@@row-per-machine - one row is one folder on one machine: `~` here and `~` on another machine are two homes.
-      const key = `${target.key}:${where}`
+      const key = folderKey(target, folder)
       const entry = found.get(key) ?? found.set(key, { key, where, folder, target, name: row.folder || places.has(record[2]) ? where.split('/').filter(Boolean).pop() ?? where : where.replace(/^-(?:home|Users)-[^-]+-/, ''), heat: 0, start: null, memory: [], on: new Map() }).get(key)
       const here = entry.on.get(target.key) ?? entry.on.set(target.key, { target, at: reading[row.script].foundAt, rows: [] }).get(target.key)
       here.rows.push({ ...row, account: record?.[1] })
-      if (row.kind === 'session') entry.heat += 1
+      if (row.kind === 'session' && isRecent(row, reading[row.script].foundAt)) entry.heat += 1
       if (row.kind === 'latest-session' && row.tokens !== null && (!entry.start || row.day > entry.start.day)) entry.start = row
       if (row.kind === 'memory-index') entry.memory.push(row)
     }
@@ -192,27 +223,41 @@ const pills = (entry) => [...entry.on.values()].map(({ target, at }) => pill(nam
 
 /* ── Home ── */
 function home() {
-  const list = folders(), waiting = data.scripts.filter((script) => !enabled(script)).length
+  const machines = selected(), entries = folders(machines)
+  const recent = entries.filter(entry => inFocus(entry, data.scope.folders))
+  const list = state.history ? entries : recent
+  const waiting = data.scripts.filter((script) => !enabled(script)).length
   const pipesButton = `<button type="button" data-do="pipes">${t.pipelines}${waiting ? `<span class="tag wait">${t.waitingCount(waiting)}</span>` : ''}</button>`
-  const here = data.readings.here
-  if (!here) return `<header class="bar"><h1>${t.app}</h1><span class="grow"></span>${pipesButton}</header>
-    <div class="empty"><h3>${t.empty}</h3><p>${t.emptyBody}</p><button type="button" class="primary" data-do="check">${t.check}</button></div>`
-  const checked = Object.values(here).map((reading) => reading.at).sort().pop()
+  const readings = machines.map(target => Object.values(data.readings[target.key] ?? {}))
+  const checked = readings.flatMap(rows => rows.map(reading => reading.foundAt)).filter(Boolean).sort().pop()
+  const measured = readings.filter(rows => rows.some(reading => reading.foundAt)).length
+  const other = targets().filter(target => target.online && agentCount(target) && !machines.some(one => one.key === target.key)).length
+  const header = `<header class="bar"><h1>${t.app}</h1><span class="sub">${checked ? t.summary(list.length, measured, ago(checked)) : ''}</span><span class="grow"></span>
+    <button type="button" data-do="computers" ${state.busy.size ? 'disabled' : ''}>${icon('monitor')} ${t.choose(machines.length)}</button>${pipesButton}
+    <button type="button" class="primary" data-do="check" ${state.busy.size || !machines.some(target => target.online) ? 'disabled' : ''}>${checked ? t.recheck : t.check}</button></header>
+    ${running()}${failures(machines)}
+    ${other ? `<p class="scope-note"><button type="button" class="link" data-do="computers">${t.unselected(other)}</button></p>` : ''}
+    ${machines.some(target => !target.online) ? `<p class="muted">${t.cachedOnly}</p>` : ''}
+    ${data.scripts.some(script => runnable(script) && !enabled(script)) ? `<div class="note wait"><span>${t.updateFinder}</span><button type="button" data-do="pipes">${t.pipelines}</button></div>` : ''}`
+  if (!checked) return `${header}<div class="empty"><h3>${t.empty}</h3><p>${t.emptyBody}</p></div>`
   const started = list.filter((entry) => entry.start).sort((a, b) => b.start.day.localeCompare(a.start.day))[0]
   const full = list.filter((entry) => entry.memory.length).sort((a, b) => fullness(b) - fullness(a))[0]
   const total = list.reduce((sum, entry) => sum + entry.heat, 0), top = Math.max(1, ...list.map((entry) => entry.heat))
   const shown = state.all ? list : list.slice(0, 8)
   const row = (entry) => { const [text, tone] = look(entry), memory = fullest(entry)
     return `<button type="button" class="prow" data-folder="${esc(entry.key)}">
-      <span class="who">${sprite(entry.name).outerHTML}<div><div class="name">${esc(entry.name)}</div><div class="path">${esc(entry.where)}</div></div></span>
+      <span class="who">${sprite(entry.name).outerHTML}<div><div class="name">${esc(entry.name)}</div><div class="path" title="${esc(entry.folder)}">${esc(entry.folder)}</div></div></span>
       <span class="todo"><div class="txt ${tone}">${esc(text)}</div><div class="pills">${pills(entry)}</div></span>
       <span class="metric"><b>${t.heat(entry.heat)}</b>${bar('hot', Math.ceil(entry.heat / top * 10)).outerHTML}</span>
       <span class="metric">${entry.start ? `<b>${k(entry.start.tokens)}</b><span>${t.startOf(dayWord(entry.start.day))}</span>` : ''}</span>
       <span class="metric ${memory && ratio(memory) >= 0.7 ? 'yellow' : ''}"><b>${memory ? written(memory) : t.noMemory}</b>${memory ? bar('capacity', cells(ratio(memory))).outerHTML : ''}</span></button>` }
-  return `<header class="bar"><h1>${t.app}</h1><span class="sub">${t.summary(list.length, Object.values(data.readings).filter((readings) => Object.values(readings).some((reading) => reading.foundAt)).length, ago(checked))}</span><span class="grow"></span>
-      ${pipesButton}<button type="button" class="primary" data-do="check" ${state.busy.size ? 'disabled' : ''}>${t.recheck}</button></header>
-    ${running()}
-    ${failures()}
+  const view = `${header}
+    <div class="scope"><div class="switch" role="group" aria-label="${t.folders}">
+      <button type="button" data-do="focus" aria-pressed="${!state.history}">${t.focus} · ${recent.length}</button>
+      <button type="button" data-do="history" aria-pressed="${state.history}">${t.history} · ${entries.length}</button>
+    </div><small>${state.history ? t.historyNote : t.focusNote}</small></div>`
+  if (!list.length) return `${view}<div class="empty"><h3>${t.noRecent}</h3>${entries.length ? `<button type="button" data-do="history">${t.history}</button>` : ''}</div>`
+  return `${view}
     <div class="tiles">
       <div class="tile"><div class="k">${t.tileStart}</div><div class="v">${started ? k(started.start.tokens) : '—'}</div><div class="n">${started ? t.tileStartNote(esc(started.name), dayWord(started.start.day)) : t.tileStartNone}</div></div>
       <div class="tile"><div class="k">${t.tileMemory}</div><div class="v ${full && fullness(full) >= 0.7 ? 'yellow' : ''}">${full ? split(written(fullest(full))) : '—'}</div><div class="n">${full ? t.tileMemoryNote(esc(full.name)) : t.tileMemoryNone}</div>${full ? bar('capacity', cells(fullness(full))).outerHTML : ''}</div>
@@ -223,8 +268,8 @@ function home() {
     ${list.length > shown.length ? `<p class="muted">${t.more(list.length - shown.length)} <button type="button" class="link" data-do="all">${t.showAll}</button></p>` : ''}`
 }
 /** A script that did not finish (stopped at the host's limit, exited, unreachable) is said, never shown as no folders. */
-function failures() {
-  const notes = targets().flatMap((target) => Object.values(data.readings[target.key] ?? {}).filter((reading) => reading.problem && !state.busy.has(`${target.key}/${reading.script}`)).map((reading) => {
+function failures(machines) {
+  const notes = machines.flatMap((target) => Object.values(data.readings[target.key] ?? {}).filter((reading) => reading.problem && !state.busy.has(`${target.key}/${reading.script}`)).map((reading) => {
     const script = data.scripts.find((one) => one.id === reading.script)
     return `<div class="note bad" role="alert"><span><strong>${esc(t.scanFailed(script?.name ?? reading.script, target.name))}</strong>${esc(reading.problem)}<br>${reading.foundAt ? esc(t.scanKept(ago(reading.foundAt))) : t.scanNone}</span>${script && target.online ? `<button type="button" data-retry="${esc(`${target.key}/${script.id}`)}">${t.retry}</button>` : ''}</div>`
   }))
@@ -244,12 +289,15 @@ function folder() {
   if (!entry) { state.view = 'home'; return home() }
   const memory = fullest(entry), others = entry.memory.filter((row) => row !== memory)
   return `<nav class="crumb"><button type="button" class="link" data-do="home">${t.back}</button><span>/</span><span>${esc(entry.name)}</span></nav>
-    <div class="hero">${sprite(entry.name, 48).outerHTML}<div><h1>${esc(entry.name)}</h1><div class="path">${esc(entry.where)}</div><div class="pills">${pills(entry)}</div></div></div>
+    <div class="hero">${sprite(entry.name, 48).outerHTML}<div><h1>${esc(entry.name)}</h1><div class="path" title="${esc(entry.folder)}">${esc(entry.folder)}</div><div class="pills">${pills(entry)}</div></div></div>
     <div class="tiles">
       <div class="tile"><div class="k">${t.heatTile}</div><div class="v">${entry.heat} <small>${t.tasks}</small></div>${bar('hot', Math.min(10, entry.heat), { big: true }).outerHTML}</div>
       <div class="tile"><div class="k">${t.tileStart}</div><div class="v">${entry.start ? k(entry.start.tokens) : '—'}</div><div class="n">${entry.start ? t.startOf(dayWord(entry.start.day)) : t.tileStartNone}</div></div>
       <div class="tile"><div class="k">${t.memoryTile}</div><div class="v ${memory && ratio(memory) >= 0.7 ? 'yellow' : ''}">${memory ? split(written(memory)) : '—'}</div><div class="n">${memory ? `${others.length ? t.memoryTwo(written(others[0])) : ''}${t.memoryNote}` : t.tileMemoryNone}</div>${memory ? bar('capacity', cells(ratio(memory)), { big: true }).outerHTML : ''}</div>
     </div>
+    <div class="scope"><span class="muted">${t.visibleIn(inFocus(entry, data.scope.folders))}</span>
+      <button type="button" data-do="toggle">${inFocus(entry, data.scope.folders) ? t.hide : t.pin}</button>
+      ${Object.hasOwn(data.scope.folders, entry.key) ? `<button type="button" class="link" data-do="reset">${t.automatic}</button>` : ''}</div>
     ${deep(entry)}
     <details class="fold"><summary>${t.files} <small>${t.filesNote}</small></summary>${loads(entry)}</details>`
 }
@@ -303,12 +351,15 @@ function loads(entry) {
     if (codex.length) { const folderBytes = codex.filter((row) => row.kind === 'folder-rule').reduce((sum, row) => sum + row.bytes, 0)
       groups.push([`${target.name} · Codex`, at, codex.map((row) => part(t.kind[row.kind], short(row.file), amount(row), row.kind === 'folder-rule' ? t.limitCodex : t.limitNone, row.kind === 'folder-rule' ? (folderBytes > LIMIT.codex ? [t.cut, 'near'] : [t.fits, 'fine']) : null)), codex.reduce((sum, row) => sum + row.bytes, 0)]) }
   }
-  return groups.map(([title, at, list, total]) => `<div class="box load"><div class="lhead">${esc(title)}<span class="grow"></span><span>${at ? ago(at) : ''}</span></div><ul>${list.join('')}<li class="sum"><div class="what"><b>${t.total}</b></div><div class="size">${size(total)}</div><div class="cap2"></div></li></ul></div>`).join('')
+  const sources = sourceHomes([...entry.on.values()].flatMap(one => one.rows))
+  return (sources.length ? `<div class="sources"><strong>${t.profiles}</strong>${sources.map(path => `<code>${esc(path)}</code>`).join('')}</div>` : '') + groups.map(([title, at, list, total]) => `<div class="box load"><div class="lhead">${esc(title)}<span class="grow"></span><span>${at ? ago(at) : ''}</span></div><ul>${list.join('')}<li class="sum"><div class="what"><b>${t.total}</b></div><div class="size">${size(total)}</div><div class="cap2"></div></li></ul></div>`).join('')
 }
 
 /* ── Pipelines: pick a machine; one finder script per kind of agent, its text in view ── */
 function pipes() {
-  const target = targetOf(state.target), readings = data.readings[target.key] ?? {}
+  const target = targets().find(one => one.key === state.target)
+  if (!target) return `<button type="button" data-do="home">${t.back}</button><p role="alert">${t.targetGone}</p>`
+  const readings = data.readings[target.key] ?? {}
   const waiting = data.scripts.filter((script) => !enabled(script))
   const item = (one) => `<button type="button" role="menuitem" data-target="${esc(one.key)}">${icon('monitor')}${esc(one.name)}${one.online ? '' : `<small>${t.offline}</small>`}${one.key === target.key ? `<small>${icon('check')}</small>` : ''}</button>`
   const all = targets()
@@ -341,7 +392,7 @@ function pipes() {
 }
 
 function draw() {
-  root.innerHTML = `${state.error ? `<div class="note bad" role="alert"><span>${esc(state.error)}</span></div>` : ''}${{ home, folder, pipes }[state.view]()}`
+  root.innerHTML = `${state.error ? `<div class="note bad" role="alert"><span>${esc(state.error)}</span></div>` : ''}${{ home, folder, pipes, computers }[state.view]()}`
 }
 
 /* ── What the person does ── */
@@ -350,9 +401,31 @@ function draw() {
 // the agent is on, findings_save keeps what it found on the folder's machine, and the page reads every machine's (load).
 // `checker`: the agent recorded as having checked the folder (a finding's `by`), ticked in the sheet (API 85); none, none ticked.
 const hand = (words, checker) => g.dispatch(words, { offer: ['my-agent', 'new-agent'], spawn: { chat: 'not_in_any_chat' }, ...(checker ? { preselect: checker } : {}) })
+async function chooseFolder(reset) {
+  const entry = folders().find(one => one.key === state.folder)
+  if (!entry) throw new Error(t.targetGone)
+  const foldersNext = { ...data.scope.folders }
+  if (reset) delete foldersNext[entry.key]
+  else foldersNext[entry.key] = !inFocus(entry, foldersNext)
+  await setScope({ folders: foldersNext })
+}
+
 const act = {
+  computers: () => { state.view = 'computers' },
+  focus: () => { state.history = false; state.all = false },
+  history: () => { state.history = true; state.all = false },
+  toggle: () => chooseFolder(false), reset: () => chooseFolder(true),
   home: () => { state.view = 'home' }, pipes: () => { state.view = 'pipes' }, all: () => { state.all = true },
-  check: () => data.scripts.some(runnable) ? void checkAgain() : (state.view = 'pipes', void enable(data.scripts.filter((script) => script.by === undefined))),
+  check: async () => {
+    if (data.scripts.some(runnable)) return checkAgain()
+    state.view = 'pipes'
+    const online = selected().filter(target => target.online)
+    if (!online.length) throw new Error(t.targetGone)
+    state.target = online[0].key
+    draw()
+    const bundled = data.scripts.filter(script => script.by === undefined)
+    if (bundled.length) await enable(bundled, online)
+  },
   'enable-all': () => void enable(data.scripts.filter((script) => !enabled(script))),
   new: () => hand(t.newWords),
   ask: () => { const entry = folders().find((one) => one.key === state.folder); return hand(t.checkWords(entry.folder, itemOf(entry))) },
@@ -383,6 +456,15 @@ root.addEventListener('click', async (event) => {
 })
 root.addEventListener('submit', async (event) => {
   event.preventDefault()
+  if (event.target.dataset.form === 'computers') {
+    const keys = new FormData(event.target).getAll('target')
+    if (!keys.length) { state.error = t.pickOne; draw(); return }
+    try {
+      await setScope({ targets: keys })
+      Object.assign(state, { error: '', view: 'home', target: keys[0], menu: false })
+    } catch (error) { state.error = t.error(error.message) }
+    return draw()
+  }
   const name = new FormData(event.target).get('name').trim()
   if (!name) return
   if (!data.names.includes(name)) { data.names.push(name); await writeJson('ssh-names.json', data.names) }

@@ -1,0 +1,25 @@
+{
+  "id": "team-board",
+  "unlisted": false,
+  "deprecated": null,
+  "versions": [
+    {
+      "version": "0.1.1",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/team-board/app",
+      "commit": "839b78eefa98831329ae8101969e3a22331c85c7",
+      "sha256": "dda66f00cbded838ea97b090b0f361aec73fa552da0e4b4e5f60a69581876ad0",
+      "bytes": 14700,
+      "yanked": null
+    },
+    {
+      "version": "0.1.2",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/team-board/app",
+      "commit": "92cdb667c28fcda28730175074eb741f98c38c2d",
+      "sha256": "e8cc763effb45a643977a916f005163ca4f218167531a10c5e571d3e191096cc",
+      "bytes": 26727,
+      "yanked": null
+    }
+  ]
+}

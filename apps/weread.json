@@ -56,6 +56,15 @@
       "sha256": "635c61a88ae9c843d613c56f1357279ecefa61200daa698d9609de7558cb3c14",
       "bytes": 53391,
       "yanked": null
+    },
+    {
+      "version": "0.2.5",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/weread/app",
+      "commit": "bfba86b0292584a5ca1484ea488e5d737a6a6b1b",
+      "sha256": "c97b8943c4db58e4af62c07528874d3eedaf5e46906cb9f4d4cddcd8a1fcf0cb",
+      "bytes": 37912,
+      "yanked": null
     }
   ]
 }

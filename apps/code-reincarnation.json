@@ -56,6 +56,15 @@
       "sha256": "da85acb9a131d0504e52ff515bad7f407faa32a4021eca922091333aea247657",
       "bytes": 42668,
       "yanked": null
+    },
+    {
+      "version": "0.3.8",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/code-reincarnation/app",
+      "commit": "bfba86b0292584a5ca1484ea488e5d737a6a6b1b",
+      "sha256": "36ea7d35b68c9b30e358d40830959b1e51d7120068176874c244457dd1d8f877",
+      "bytes": 26472,
+      "yanked": null
     }
   ]
 }

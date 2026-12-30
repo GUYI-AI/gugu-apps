@@ -1,0 +1,65 @@
+{
+  "id": "team-board",
+  "name": "团队看板",
+  "defaultLocale": "zh-CN",
+  "subtitle": "每件事一个报告人记进度",
+  "author": "咕咕",
+  "version": "0.1.2",
+  "apiVersion": 85,
+  "platforms": [
+    "desktop",
+    "phone"
+  ],
+  "engines": {
+    "gugu": ">=0.3.18"
+  },
+  "entry": "main.html",
+  "icon": "icon.png",
+  "background": {
+    "entry": "background.html"
+  },
+  "permissions": {
+    "capabilities": [
+      "chat:read",
+      "chat:relay",
+      "agents:read:all-machines",
+      "files:read",
+      "files:write",
+      "agents:tools"
+    ]
+  },
+  "contributes": {
+    "tabs": [
+      {
+        "name": "board",
+        "title": "团队看板",
+        "entry": "main.html",
+        "opensFiles": {
+          "chat": [
+            ".team-board.json"
+          ]
+        },
+        "chatFile": "看板.team-board.json",
+        "sideWidth": 960
+      }
+    ],
+    "mcpServers": [
+      {
+        "tools": "tools.js"
+      }
+    ],
+    "skills": "skills",
+    "instructions": "Read skill team-board first. team-board__record(chat) reads a chat's board; leads (not sub-agents) record with task / version."
+  },
+  "localized": {
+    "en": {
+      "name": "Team Board",
+      "subtitle": "One reporter for each task",
+      "tabs": {
+        "board": {
+          "title": "Team Board"
+        }
+      }
+    }
+  }
+}

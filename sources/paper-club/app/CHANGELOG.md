@@ -1,8 +1,12 @@
-## 0.6.4
+## 0.6.5
 
 The bookshelf identifies a paper whose notes did not load in that paper’s subtitle. The paper can still be opened.
 
 书架会在对应论文的副标题中显示「笔记没读到」，论文仍可打开。
+
+## 0.6.4
+
+- New icon.
 
 ## 0.6.3
 
