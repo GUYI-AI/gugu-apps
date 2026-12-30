@@ -1,0 +1,16 @@
+{
+  "id": "team-board",
+  "unlisted": false,
+  "deprecated": null,
+  "versions": [
+    {
+      "version": "0.1.1",
+      "repo": "shuxueshuxue/gugu-apps",
+      "path": "sources/team-board/app",
+      "commit": "839b78eefa98831329ae8101969e3a22331c85c7",
+      "sha256": "dda66f00cbded838ea97b090b0f361aec73fa552da0e4b4e5f60a69581876ad0",
+      "bytes": 14700,
+      "yanked": null
+    }
+  ]
+}
