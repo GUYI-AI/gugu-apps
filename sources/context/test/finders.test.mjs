@@ -108,3 +108,21 @@ test('Codex: the homes Gugu runs Codex with, and every session with the folder i
 test('no finder names a machine or a way to reach one', async () => {
   for (const name of ['claude-code', 'codex', 'stats']) assert.doesNotMatch(await finder(name), /\bssh\b|\bscp\b|tunnel|curl|wget/)
 })
+
+test('Claude: alternate user profiles, spaced paths and an alias of the configured home', async () => {
+  const dir = await home()
+  const profiles = ['.local/share/ccr-home/.claudr', '.server-claude/.claudr', '.claudr', '.claude']
+  const work = path.join(dir, 'Work area')
+  await fs.mkdir(work)
+  for (const root of profiles) {
+    await put(path.join(dir, root, 'projects', work.replace(/[^A-Za-z0-9]/g, '-'), 'a.jsonl'), JSON.stringify({ cwd: work }) + '\n')
+  }
+  const alias = path.join(dir, 'alternate home')
+  await fs.symlink(path.join(dir, profiles[0]), alias)
+  const rows = await run('claude-code', dir, dir, { CLAUDE_CONFIG_DIR: alias })
+  assert.equal(rows.filter(row => row[0] === 'session').length, profiles.length)
+  assert.deepEqual(rows.filter(row => row[0] === 'folder').map(row => row[1]), [work])
+  assert.deepEqual(rows.filter(row => row[0] === 'latest-session').map(row => row[1].split('/projects/')[0]).sort(),
+    profiles.map(root => path.join(dir, root)).sort())
+  await fs.rm(dir, { recursive: true })
+})
