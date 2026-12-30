@@ -1,0 +1,1 @@
+New icon; the legend is behind an i icon; click a reporter to put an @ in the message box; the whole App now reads in English too; who may record is decided by not being a sub-agent, and upgrading asks for one new permission (seeing agents on your computers).

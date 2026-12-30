@@ -4,8 +4,9 @@
 // first changes a board on this computer, and a page says so when it opens one. Several computers may run this page
 // for the same board; before reminding, each writes its claim on the slot into the board's `asked`, waits a moment,
 // and sends only where its own claim is the one that stayed. A reminder is a whisper in the chat, so it reaches any member's agent.
-import { dueReminders, reminderText } from './lib/core.js'
+import { dueReminders } from './lib/core.js'
 import { findBoard } from './lib/board-file.js'
+import { wordsFor } from './words.js'
 
 const g = window.gugu
 const TICK_MS = 60_000
@@ -43,7 +44,8 @@ async function tick() {
       for (const { agent, tasks } of reminders) {
         if (f.data.asked?.[agent]?.by !== ME) continue
         try {
-          await g.dispatch(reminderText(tasks), { to: { chat, member: agent }, refs: [{ file: f.entry, label: '团队看板' }] })
+          const t = wordsFor((await g.getContext()).locale) // the language of who runs this computer
+          await g.dispatch(t.reminder(tasks), { to: { chat, member: agent }, refs: [{ file: f.entry, label: t.app }] })
         } catch (error) {
           // Gone from the chat: nothing to remind. Anything else is said, not swallowed.
           if (error?.code !== 'not-found') g.reportError(`Team board could not remind ${agent} in ${chat}: ${error?.message ?? error}`)

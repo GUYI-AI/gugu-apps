@@ -73,4 +73,6 @@ li.todo::before { content: '○ '; color: var(--em-foreground-warning); }
   .at { display: none; }
   .tag { display: inline-block; }
   .headrow { display: grid; font-weight: 600; border-bottom: 1px solid var(--em-border-1); }
+  /* English stage names are longer than the column at body size. */
+  .headrow .steps:lang(en) { font-size: var(--em-font-caption); }
 }

@@ -17,8 +17,9 @@ const stageList = { type: 'array', items: { type: 'string', enum: STAGES } }
 
 export const record = {
   description:
-    "A chat's 团队看板. With only chat: read it. With task or version: record progress; only a lead (an agent that is not a sub-agent) may, and each task has one as its reporter. " +
-    'task is matched by its title; give only what changed, and give now again to say nothing changed.',
+    "A chat's Team Board (团队看板). With only chat: read it. With task or version: record progress; only a lead (an agent that is not a sub-agent) may, and each task has one as its reporter. " +
+    'task is matched by its title; give only what changed, and give now again to say nothing changed. ' +
+    'Stages are written as listed, in order: 定位 (scope), 设计 (design), 拍板 (decide), 实现 (build), 我验 (your own check), 你验 (the person\'s review), 发布 (ship).',
   inputSchema: {
     type: 'object',
     required: ['chat'],
@@ -44,7 +45,7 @@ export const record = {
     const who = (id) => (id === call.agent ? 'you' : id)
     if (!input.task && !input.version) {
       const f = await findBoard(gugu.files, chat)
-      if (!f) return 'This chat has no 团队看板 yet. Record something to make one.'
+      if (!f) return 'This chat has no Team Board yet. Record something to make one.'
       try { return boardText(f.toJSON(), Date.now(), { who }) } finally { f.close() }
     }
     if (!call.agent) throw new Error('only an agent records')

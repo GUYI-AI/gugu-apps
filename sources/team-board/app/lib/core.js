@@ -108,5 +108,3 @@ export function dueReminders(board, now) {
     .filter((reminder) => reminder.tasks.length)
   return { slot, reminders }
 }
-
-export const reminderText = (tasks) => `团队看板到点了：请用 team-board__record 记一下进度（${tasks.map((t) => `「${t}」`).join('')}）。改了什么写什么；没变化就原样再记一次 task.now。记完即可，不用回复。`
