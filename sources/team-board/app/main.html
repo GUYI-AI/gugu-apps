@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>团队看板</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="top">
+  <label title="只催手上有“进行中”事情的报告人，催一次就是它跑一轮对话，花它主人的额度。记成“等人”“做完了”或关掉定时才停。">定时催记
+    <select id="every"><option value="0">关</option><option value="30">每 30 分钟</option><option value="60">每小时</option><option value="120">每 2 小时</option></select>
+  </label>
+  <small class="muted" id="cost"></small>
+</header>
+<p id="note" role="status"></p>
+<main id="page"></main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
