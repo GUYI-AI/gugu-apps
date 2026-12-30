@@ -1,7 +1,8 @@
 # 微信 (wechat)
 
-Talk to your agents from WeChat (ClawBot). No server of ours in between. Install it on each computer whose agents should
-reach you, in the same version.
+Talk to your agents from WeChat (ClawBot). No server of ours in between. Picking an agent on another computer puts the App there
+(`gugu.installOn`), and opening the page again brings that computer up to this version. Agents on further computers
+can write to you once the App is installed there too, in the same version.
 
 The computer where WeChat was scanned is the front: it keeps the login, its background page long-polls WeChat and hands
 each message to the chosen agent (on any of the person's computers), saying to answer with the `send` tool. What an agent

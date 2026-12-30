@@ -21,10 +21,29 @@ function el(tag, props = {}, ...children) {
 }
 const icon = () => el('img', { src: 'icon.png', alt: '' })
 
+/** The agent whose computer this page last put the App on, and how that stands: nothing to say once it is there. */
+let there = { agentId: undefined, busy: false, failed: null }
+/** An agent answers WeChat with this App's tool, so the App goes to its computer (gugu asks nothing; one here has it). */
+async function putThere(agentId) {
+  there = { agentId, busy: true, failed: null }
+  redraw()
+  const failed = await gugu.installOn({ agent: agentId }).then(() => null, (error) => error.message)
+  if (there.agentId !== agentId) return
+  there = { agentId, busy: false, failed }
+  redraw()
+}
+
 /** gugu's own picker: any of the person's agents, on any of their computers. */
 function agentPicker(chosen) {
-  const picker = el('gugu-agent-picker', { value: chosen, onchange: () => send({ type: 'agent', agentId: picker.value }) })
-  return el('div', { class: 'line' }, el('span', {}, words.agent), picker)
+  const picker = el('gugu-agent-picker', { value: chosen, onchange: () => {
+    send({ type: 'agent', agentId: picker.value })
+    putThere(picker.value)
+  } })
+  return [
+    el('div', { class: 'line' }, el('span', {}, words.agent), picker),
+    there.busy ? el('p', { class: 'muted', role: 'status' }, words.installing) : null,
+    there.failed ? el('p', { role: 'alert' }, words.installFailed(there.failed)) : null,
+  ].filter(Boolean)
 }
 const line = (label, value) => el('div', { class: 'line' }, el('span', {}, label), value)
 
@@ -44,7 +63,7 @@ function intro(chosen, state, elsewhere) {
     el('div', { class: 'stack center' }, icon(), el('h2', {}, words.title),
       failed ? el('p', { role: 'alert' }, words.failed[state.reason] ?? words.failed.protocol) : el('p', { class: 'muted' }, words.pitch)),
     elsewhere ? el('p', { class: 'muted', role: 'status' }, words.elsewhere(elsewhere)) : null,
-    el('div', { class: 'card stack' }, agentPicker(chosen)),
+    el('div', { class: 'card stack' }, ...agentPicker(chosen)),
     el('button', { class: 'primary', disabled: !chosen, onclick: () => send({ type: 'login' }) }, failed ? words.again : words.connect),
   ]
 }
@@ -74,7 +93,7 @@ function connected(settings, state, sent) {
     el('div', { class: 'head' }, icon(), el('div', {}, el('h2', {}, state.health === 'paused' ? words.expiredTitle : words.connected),
       el('p', { class: 'muted', role: 'status' }, el('span', { class: state.health === 'ok' ? 'dot' : 'dot warn' }), health))),
     el('div', { class: 'card stack' },
-      agentPicker(settings.agentId),
+      ...agentPicker(settings.agentId),
       line(words.computer, el('span', { class: 'muted' }, words.thisComputer)),
       line(words.last, last)),
     el('button', { class: 'danger', onclick: confirmDisconnect }, words.disconnect),
@@ -98,8 +117,10 @@ async function draw() {
   // The first of this computer's to begin with. The one chosen is kept when its computer is off: ❌ another in its place.
   const chosen = settings.agentId ?? (await gugu.listAgents())[0]?.agentId
   if (chosen && !settings.agentId) await send({ type: 'agent', agentId: chosen })
+  // Also once as the page opens: a newer version of the App goes to the chosen agent's computer too.
+  if (chosen && there.agentId === undefined) putThere(chosen)
   // Redrawn only when something it shows moved: a number being typed stays.
-  const key = JSON.stringify([state, settings, chosen, sent?.lastAt, elsewhere])
+  const key = JSON.stringify([state, settings, chosen, sent?.lastAt, elsewhere, there])
   if (key === shown) return
   shown = key
   const parts = state.phase === 'connected' ? connected({ ...settings, agentId: chosen }, state, sent)
