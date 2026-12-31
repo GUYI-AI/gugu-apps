@@ -17,6 +17,10 @@ scales, data bars and icon sets are still not drawn.
 （包含、不包含、开头是、结尾是）的规则，现在画出字色、加粗、斜体、下划线、删除线和底色。要算公式的规则、色阶、数据条
 和图标集仍不画。
 
+## 0.6.8
+
+- 更新了市场里的截图。
+
 ## 0.6.7
 
 **An open document says when its update is being read.** The previous view stays visible while the new file opens. If
