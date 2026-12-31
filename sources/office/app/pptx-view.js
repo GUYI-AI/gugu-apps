@@ -12,8 +12,7 @@
 //   on a slide draws a box — the deck is read-only, so a drag means nothing else. On a desktop a plain click or drag
 //   replaces what is picked and Shift / ⌘ / Ctrl adds (a picked one clicked so takes it back); a click on nothing clears.
 //   With a finger a tap adds or takes back, one finger dragging scrolls, and holding still ~0.35 s then dragging draws.
-// - Picks wait here until the person puts them in the composer at once (the bar the page floats by the last of them,
-//   app.js): draft dispatch closes the panel on a phone, so a pick each would mean opening it again for each.
+// - A stationary hold opens the same file menu as a right click. Multiple picks travel together.
 // - Each waiting pick stays visible on its slide, numbered in the order its pill goes; its number takes it back.
 // - A pill clicked opens the file here at its place (`reveal`, from the page's onLink): its slide scrolled to and the
 //   place framed until the next press.
@@ -91,7 +90,7 @@ function shapesOn(text, part, layouts) {
  * shows by then (another file, or picks made on the deck this one would replace): no, and it resolves to null with
  * nothing of it left.
  */
-export async function mountPptx(host, bytes, { t, onPicks, wanted = () => true }) {
+export async function mountPptx(host, bytes, { t, onPicks, onMenu, wanted = () => true }) {
   const { convertPptxToSvg } = await loadGlimpse()
   // Read first: a part whose zip lies about its size is refused here, said as such — pptx-glimpse would inflate it cut
   // to that size and fail on the cut XML. Then drawn with the options the editor session drew with (text as text).
@@ -189,10 +188,13 @@ export async function mountPptx(host, bytes, { t, onPicks, wanted = () => true }
     }
     pick(pickOf(shape), add)
   }
-  const pickAt = (clientX, clientY) => {
-    const target = document.elementFromPoint(clientX, clientY)?.closest('.pptx-hit')
+  const pickAt = (clientX, clientY, hit = document.elementFromPoint(clientX, clientY)) => {
+    // A right click can focus the hit button. Enter after dismissing the menu should
+    // cite the selection, not activate that button and replace a multi-selection.
+    if (document.activeElement?.classList.contains('pptx-hit')) takeKeys()
+    const target = hit?.closest('.pptx-hit')
     const shape = target && shapeOf.get(target)
-    if (!shape || picks.some((p) => p.shape === shape || p.shapes?.includes(shape))) return
+    if (!shape || picks.some((p) => p.shape === shape || shape.groups.includes(p.shape) || p.shapes?.includes(shape))) return
     pickShape(Number(target.closest('figure').dataset.n), shape, false)
   }
   const clear = () => {
@@ -341,6 +343,7 @@ export async function mountPptx(host, bytes, { t, onPicks, wanted = () => true }
       e.preventDefault()
       const rect = card.getBoundingClientRect()
       if (!press.band) {
+        if (Math.hypot(p.clientX - press.x, p.clientY - press.y) <= 8) return
         press.band = document.createElement('div')
         press.band.className = 'pptx-band'
         card.append(press.band)
@@ -363,7 +366,15 @@ export async function mountPptx(host, bytes, { t, onPicks, wanted = () => true }
         }
         return
       }
-      if (press.scrolled || press.armed) return
+      if (press.scrolled) return
+      if (press.armed) {
+        e.preventDefault()
+        if (!gone) {
+          pickAt(press.x, press.y, press.target)
+          onMenu(press.x, press.y)
+        }
+        return
+      }
       // A tap: answered here, so the browser's own click after it (which would pick it again) is not made — nor the
       // focus it would have moved: the App takes the keyboard itself, as the mouse's press does (a tablet's Enter).
       e.preventDefault()
@@ -422,7 +433,7 @@ export async function mountPptx(host, bytes, { t, onPicks, wanted = () => true }
     /** A pick's words: its shape's, or the words of the shapes a box holds, a line each. */
     textOf: (pick) => (pick.box ? pick.shapes.map((shape) => shape.text).filter(Boolean).join('\n') : pick.shape.text ?? ''),
     clear,
-    /** The last waiting pick's mark (a picked shape's box, a box's frame): what the page floats its bar by. */
+    /** The last waiting pick's mark (a picked shape's box, a box's frame): anchor for the keyboard menu. */
     anchor: () => lastMark,
     /** The mouse pressed on a slide, or a finger held to draw a box, right now: replacing the deck would drop it. */
     dragging: () => dragging,

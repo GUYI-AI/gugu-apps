@@ -205,7 +205,7 @@ function readStyles(text, themeText) {
         theme.push(c?.attrs.val && c.local === 'srgbClr' ? c.attrs.val : (c?.attrs.lastClr ?? undefined))
       }
   }
-  if (!text) return { xfs: [{ fmt: 'General' }], theme, count: 1 }
+  if (!text) return { xfs: [{ fmt: 'General' }], theme, count: 1, dxfs: [] }
   const els = scanXml(text)
   const kids = (parent, local) => els.filter((e) => e.parent === parent?.index && (!local || e.local === local))
   const one = (parent, local) => els.find((e) => e.parent === parent.index && e.local === local)
@@ -241,7 +241,21 @@ function readStyles(text, themeText) {
       border: borders[Number(x.attrs.borderId ?? 0)], h: al.horizontal, v: al.vertical, wrap: /^(1|true)$/.test(al.wrapText ?? ''), indent: Number(al.indent ?? 0),
     }
   })
-  return { xfs: xfs.length ? xfs : [{ fmt: 'General' }], theme, count: xfs.length, fmts }
+  // What a conditional format puts over a cell's own style: only what it names (a solid fill's colour is its bgColor).
+  const dxfs = kids(section('dxfs'), 'dxf').map((d) => {
+    const font = one(d, 'font')
+    const flag = (local) => font && els.some((e) => e.parent === font.index && e.local === local) ? on(one(font, local)) : undefined
+    const u = font && one(font, 'u')
+    const fill = one(d, 'fill')
+    const inFill = (local) => fill && els.find((e) => e.local === local && e.start > fill.start && e.end <= fill.end)
+    const off = inFill('patternFill')?.attrs.patternType === 'none'
+    return {
+      b: flag('b'), i: flag('i'), strike: flag('strike'), u: u ? u.attrs.val !== 'none' : undefined,
+      color: font ? colorOf(one(font, 'color'), theme) : undefined,
+      fill: off ? undefined : (colorOf(inFill('bgColor'), theme) ?? colorOf(inFill('fgColor'), theme)),
+    }
+  })
+  return { xfs: xfs.length ? xfs : [{ fmt: 'General' }], theme, count: xfs.length, fmts, dxfs }
 }
 
 // ─── a sheet ────────────────────────────────────────────────────────────────
@@ -289,6 +303,8 @@ export function readSheet(xml, book) {
     if (ca && cb) merges.push({ r0: Math.min(ca.r, cb.r), c0: Math.min(ca.c, cb.c), r1: Math.max(ca.r, cb.r), c1: Math.max(ca.c, cb.c) })
   }
 
+  const conditional = readConditional(tail)
+
   // The rows: start of each <row>, its number (one without r is the one after the last), height, hidden, style.
   const starts = []
   const nums = []
@@ -322,7 +338,7 @@ export function readSheet(xml, book) {
   const dimEnd = dimension ? parseCell(dimension.split(':').pop() ?? '') : null
   const sheet = {
     xml, dataStart, innerStart, innerEnd, dataEnd, defaultHeight, defaultWidth, cols, frozen, merges, heights, rowStyle, rowNums: sorted, dimension,
-    tail,
+    tail, conditional,
     /** Where row r's element lies: { start, openEnd (after its start tag), end (after </row>), selfClosing }; null if none. */
     rowSpan(r) {
       const k = at.get(r)
@@ -352,6 +368,84 @@ export function readSheet(xml, book) {
   sheet.rowCount = Math.max((sorted.at(-1) ?? -1) + 1, dimEnd ? dimEnd.r + 1 : 0, ...merges.map((m) => m.r1 + 1))
   sheet.colCount = Math.max(maxCol + 1, dimEnd ? dimEnd.c + 1 : 0, ...merges.map((m) => m.c1 + 1))
   return sheet
+}
+
+// ─── conditional formats ────────────────────────────────────────────────────
+// Two kinds are drawn: a cell's value against numbers or words written in the rule, and its text containing, starting or
+// ending with some. A rule that needs a formula worked out (another cell, a function), and colour scales, data bars and
+// icon sets, are left alone.
+
+const literal = (text) => {
+  const s = String(text ?? '').trim()
+  const quoted = /^"((?:[^"]|"")*)"$/.exec(s)
+  if (quoted) return quoted[1].replace(/""/g, '"').toLowerCase()
+  return s !== '' && Number.isFinite(Number(s)) ? Number(s) : undefined
+}
+const COMPARE = {
+  lessThan: (v, a) => v < a, lessThanOrEqual: (v, a) => v <= a, greaterThan: (v, a) => v > a, greaterThanOrEqual: (v, a) => v >= a,
+  equal: (v, a) => v === a, notEqual: (v, a) => v !== a,
+  between: (v, a, b) => v >= Math.min(a, b) && v <= Math.max(a, b), notBetween: (v, a, b) => v < Math.min(a, b) || v > Math.max(a, b),
+}
+const TEXT = {
+  containsText: (v, t) => v.includes(t), notContainsText: (v, t) => !v.includes(t),
+  beginsWith: (v, t) => v.startsWith(t), endsWith: (v, t) => v.endsWith(t),
+}
+/** A rule as a test of a cell's stored value, or null for a kind this does not draw. An empty cell matches nothing. */
+function testOf(tag, body) {
+  const type = attr(tag, 'type')
+  if (type === 'cellIs') {
+    const operator = attr(tag, 'operator')
+    const args = [...body.matchAll(/<(?:[\w.-]+:)?formula\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?formula>/g)].map((m) => literal(unescape(m[1])))
+    const need = /between/i.test(operator ?? '') ? 2 : 1
+    if (!COMPARE[operator] || args.length < need || args.slice(0, need).includes(undefined)) return null
+    return (v) => {
+      const value = typeof v === 'string' ? v.toLowerCase() : v
+      // A number is only compared with numbers, words with words.
+      return typeof value === typeof args[0] && COMPARE[operator](value, args[0], args[1])
+    }
+  }
+  const words = attr(tag, 'text')
+  if (!TEXT[type] || words === undefined) return null
+  const wanted = unescape(words).toLowerCase()
+  return (v) => (typeof v === 'string' || typeof v === 'number') && TEXT[type](String(v).toLowerCase(), wanted)
+}
+
+/** The rules of a sheet this draws, the first in priority first: { ranges, priority, stop, dxf, test }. */
+function readConditional(tail) {
+  const rules = []
+  const blocks = /<((?:[\w.-]+:)?)conditionalFormatting\b([^>]*)>([\s\S]*?)<\/\1conditionalFormatting>/g
+  for (const [, , head, inner] of tail.matchAll(blocks)) {
+    const ranges = (attr(head, 'sqref') ?? '').split(/\s+/).flatMap((ref) => {
+      const [a, b = a] = ref.split(':')
+      const from = parseCell(a)
+      const to = parseCell(b)
+      return from && to ? [{ r0: Math.min(from.r, to.r), c0: Math.min(from.c, to.c), r1: Math.max(from.r, to.r), c1: Math.max(from.c, to.c) }] : []
+    })
+    if (!ranges.length) continue
+    for (const [, tag, body = ''] of inner.matchAll(/<(?:[\w.-]+:)?cfRule\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w.-]+:)?cfRule>)/g)) {
+      const test = testOf(tag, body)
+      if (test && attr(tag, 'dxfId') !== undefined) {
+        rules.push({ ranges, test, dxf: Number(attr(tag, 'dxfId')), priority: Number(attr(tag, 'priority') ?? 0), stop: /^(1|true)$/.test(attr(tag, 'stopIfTrue') ?? '') })
+      }
+    }
+  }
+  return rules.sort((a, b) => a.priority - b.priority)
+}
+
+/**
+ * What the sheet's conditional formats put on the cell at r, c: { b?, i?, u?, strike?, color?, fill? }, or null. Every
+ * matching rule adds what no rule before it named.
+ */
+export function conditionalStyle(sheet, book, r, c, cell) {
+  if (cell?.v === undefined) return null
+  let out = null
+  for (const rule of sheet.conditional) {
+    if (!rule.ranges.some((g) => r >= g.r0 && r <= g.r1 && c >= g.c0 && c <= g.c1) || !rule.test(cell.v)) continue
+    out ??= {}
+    for (const [key, value] of Object.entries(book.styles.dxfs[rule.dxf] ?? {})) if (value !== undefined) out[key] ??= value
+    if (rule.stop) break
+  }
+  return out
 }
 
 /** Row r's cells: Map c → cell. Cached (a few thousand rows) — the page scrolls back and forth over the same ones. */

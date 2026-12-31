@@ -1,12 +1,32 @@
 # Changelog
 
+## 0.6.10
+
+表格和演示稿选中后不再出现浮条，也不再预留底部空白。右键或长按选区打开文件菜单，点「引用」放进聊天草稿，在「更多」里交给智能体或取消选择。按住后拖动仍可框选。
+
+Sheets and slides now share the file menu. Select content and right-click or hold to cite it. Find Hand to agent and Clear selection under More. Holding and dragging still selects a range. The floating toolbar and its reserved space are gone.
+
+## 0.6.9
+
+**The sheet shows conditional formats on values and text.** A rule that compares a cell with numbers or words written in
+it (greater, less, equal, between and their opposites), or looks for text in it (contains, does not contain, begins,
+ends), now draws its font colour, bold, italic, underline, strike and fill. Rules that need a formula worked out, colour
+scales, data bars and icon sets are still not drawn.
+
+**表格页画出按数值和文字设的条件格式。** 和规则里写的数字或文字比较（大于、小于、等于、介于及其反面）、按文字匹配
+（包含、不包含、开头是、结尾是）的规则，现在画出字色、加粗、斜体、下划线、删除线和底色。要算公式的规则、色阶、数据条
+和图标集仍不画。
+
 ## 0.6.8
 
 - 更新了市场里的截图。
 
 ## 0.6.7
 
-- New icon.
+**An open document says when its update is being read.** The previous view stays visible while the new file opens. If
+the read fails, the previous view remains and the existing error and retry appear. This change adds no cache or extra file read.
+
+**文件更新时会提示正在读取新版本。** 旧版本在读取期间继续显示。若读取失败，保留旧版本并提示出错、可重试；不增加文件缓存。
 
 ## 0.6.6
 

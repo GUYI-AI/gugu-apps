@@ -14,7 +14,7 @@ const SHICHEN = '子丑寅卯辰巳午未申酉戌亥'
 const COMPASS = ['西北', '北', '东北', '西', null, '东', '西南', '南', '东南']
 
 const $ = (sel) => document.querySelector(sel)
-const ctx = await window.gugu.getContext()
+const ctx = await window.gugu.getContext().catch(() => null)
 
 /** An element with text (never markup: others wrote it) and children; the host's own elements read attributes. */
 function h(tag, props = {}, ...children) {
@@ -25,18 +25,28 @@ function h(tag, props = {}, ...children) {
 }
 
 function fail(what, e) {
-  const message = `${what}：${e?.message ?? e}`
+  const message = e === undefined ? what : `${what}：${e?.message ?? e}`
   $('#status').setAttribute('role', 'alert')
   $('#status').textContent = message
   window.gugu.reportError(message).catch((err) => console.error('reportError failed', err))
 }
 
-if (!ctx.file) {
+if (!ctx) {
+  fail('没能读取西游的打开位置')
+} else if (!ctx.file) {
   $('#world').replaceChildren(h('gugu-empty', { icon: 'compass' }, h('strong', {}, '在群里打开'), h('small', {}, '群聊 → 应用 → 西游：群里的人和智能体从长安出发走西行路。')))
 } else {
-  const f = await window.gugu.files.open(ctx.file)
+  await openWorld(ctx)
+}
+
+async function openWorld(ctx) {
+  const f = await window.gugu.files.open(ctx.file).catch(() => null)
+  if (!f) return fail('没能打开这个群的西游世界')
   // Names as the chat shows them now (the context's copy can be older: a task renamed since).
-  const fresh = await window.gugu.chats.members({ chat: f.entry.chat }).then((r) => r.members, () => ctx.chat?.members ?? [])
+  const fresh = await window.gugu.chats.members({ chat: f.entry.chat }).then((r) => r.members, () => {
+    fail('没能读取最新的群成员，暂时使用上次的名单。')
+    return ctx.chat?.members ?? []
+  })
   const members = new Map(fresh.map((m) => [m.id, m.name]))
   let me = f.presence.self.userId || null
   // The last log line this page has shown: what comes after it is new.
