@@ -2,6 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as c from '../app/lib/core.js'
+import { exportPage } from '../app/lib/export.js'
+import { wordsFor } from '../app/words.js'
 
 const t0 = Date.parse('2026-12-30T05:00:00Z'), at = new Date(t0).toISOString(), hour = 3600_000
 const [lead, other, lane] = [1, 2, 3].map((n) => `user:${String(n).repeat(8)}-1111-1111-1111-111111111111`)
@@ -54,4 +56,17 @@ test('in progress is asked about however old; waiting and done are not; off asks
   rec(b, { title: 'x', state: 'doing' })
   assert.equal(c.dueReminders({ ...b, every: 0 }, t0 + 500 * hour).reminders.length, 0)
   assert.equal(c.emptyBoard().every, 0)
+})
+
+test('the exported page holds every item as text and asks nothing of anyone', () => {
+  const b = board()
+  rec(b, { title: '<img src=x onerror=1>', now: 'a & "b"' })
+  rec(b, { title: 'over', state: 'done' })
+  const page = exportPage(b, { t: wordsFor('en'), nameOf: () => '<Ada>', chat: 'Group', now: t0 })
+  assert.match(page, /&lt;img src=x onerror=1&gt;/)
+  assert.match(page, /a &amp; &quot;b&quot;/)
+  assert.match(page, /&lt;Ada&gt;/)
+  assert.match(page, />over</)
+  assert.doesNotMatch(page, /<script|<img|<link| src=(?!x)/)
+  assert.equal(page.includes(lead), false)
 })
