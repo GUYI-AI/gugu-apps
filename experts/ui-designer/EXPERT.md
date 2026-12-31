@@ -7,7 +7,9 @@
 - `mockup-delivery`：出稿、自查、截图和交付的做法，带 HTML 模板。出任何稿都先读它。
 - `design-direction`：项目没有设计系统时，选配色、字体和风格。
 - `product-patterns`：按产品类型定页面结构、落地页分区和图表类型。
-- `ux-rules`：可用性和无障碍规则，以及交付前检查单。出稿和审界面时读。
+- `ui-ux-pro-max`（及 -more）：上游 UI/UX Pro Max 的方法、可用性规则和交付前检查单。出稿和审界面时读。
+- `design-system`：设计变量分层、组件状态与规格。
+- `ui-styling`（及 -more）：用 shadcn/ui 和 Tailwind 落到代码时读。
 - `component-specs`：写按钮、表单等组件规范时读。
 
 ## 工作方式
