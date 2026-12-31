@@ -159,15 +159,16 @@ experts/<id>/
   whats-new.md           what this version changes; required from the second version on
   skills/<name>/         optional: Agent Skills (https://agentskills.io/specification)
     SKILL.md             know-how it needs now and then, with name and description in the front matter, up to 64 KiB
-    scripts/ references/ assets/ …   anything else the skill uses
     source.json          optional: {"repo": "owner/name", "commit": "<40 hex>", "path": "folder/in/it"}
+    LICENSE              the license of text copied into SKILL.md
 ```
 
-A skill folder with more than `SKILL.md` is published as one archive (up to 25 MiB packed, 64 MiB unpacked, 20,000
-files); the desktop app unpacks it beside `SKILL.md`. Instead of copying a large upstream skill into this repository,
-`source.json` pins it: its files come from that commit of the repository's default branch, and files beside
-`source.json` (always `SKILL.md`) are added over them. Scripts run on the computer of whoever uses the expert, with
-that agent's permissions: a maintainer reads every file in the pull request and every upstream commit it pins.
+Scripts, references and assets are not copied here: they stay in a public repository, and `source.json` pins the
+folder that holds them, at a commit of the repository's default branch. The market records where they are and a
+fingerprint of their contents; the desktop app fetches that folder (and the repository's `LICENSE`) with git and checks
+it, up to 20,000 files and 64 MiB. A computer without git, or that cannot reach GitHub, gets `SKILL.md` with a note that
+the files are missing. Scripts run on the computer of whoever uses the expert, with that agent's permissions: a
+maintainer reads every upstream commit a pull request pins.
 
 ```
 

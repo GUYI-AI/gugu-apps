@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { loadClientContract } from './client-contract.mjs';
-import { bundleSkills, expertDocument, inspectExpertDir, pictureExtras, readExperts } from './experts.mjs';
+import { expertDocument, folderFingerprint, inspectExpertDir, pictureExtras, readExperts } from './experts.mjs';
 import { inspectAppDir, packDir, sha256 } from './lib.mjs';
 import { INDEX_KEY, putObject, readBack, sync } from './sync.mjs';
 
@@ -495,23 +495,16 @@ test('experts: a folder is refused for what an account could not install, and sa
   assert.match(problems({}, { 'run.sh': 'x' }), /unknown files run\.sh/);
   assert.match(problems({}, { 'skills/house-style/SKILL.md': '# no front matter' }), /front matter/);
   assert.match(problems({}, { 'skills/house-style/source.json': '{"repo":"x"}' }), /source\.json: \{"repo"/);
-  assert.match(problems({}, { 'skills/house-style/notes.md': '看\u200B看' }), /notes\.md: holds a character nobody sees/);
+  assert.match(problems({}, { 'skills/house-style/helper.py': 'x' }), /helper\.py: keep other files in a public repository/);
 });
 
-test('experts: a skill folder is one archive the document names', async () => {
-  const dir = writeExpert({}, { 'skills/house-style/b.py': 'print(1)', 'skills/house-style/a.md': '# a' });
-  const skill = async () => {
-    const expert = await bundleSkills(inspectExpertDir(dir, 'proofreader'));
-    return { expert, document: JSON.parse(expertDocument(expert)).skills[0] };
-  };
-  const { expert, document } = await skill();
-  assert.deepEqual(expert.skills[0].files.map(([path]) => path), ['a.md', 'b.py']);
-  assert.match(document.bundle.path, /^experts\/proofreader\/skills\/house-style-[0-9a-f]{64}\.zip$/);
-  assert.equal(document.bundle.bytes, expert.skills[0].archive.bytes.byteLength);
-  assert.deepEqual((await skill()).document, document);
-  assert.throws(() => expertDocument(inspectExpertDir(dir, 'proofreader')), /not packed/);
-  writeExpert();
-  assert.equal('bundle' in (await skill()).document, false);
+test('experts: a skill with pinned files names where they are and what they hash to', () => {
+  // The rule the client checks against (gugu `skill-library/pinned-folder.ts`), written out.
+  const line = (path, text) => `${path}\0${sha256(Buffer.from(text))}\n`;
+  assert.equal(folderFingerprint(new Map([['b.py', Buffer.from('2')], ['LICENSE', Buffer.from('1')]])),
+    sha256(Buffer.from(line('LICENSE', '1') + line('b.py', '2'))));
+  const dir = writeExpert();
+  assert.equal('source' in JSON.parse(expertDocument(inspectExpertDir(dir, 'proofreader'))).skills[0], false);
 });
 
 test('experts: a text is all visible and only text', () => {

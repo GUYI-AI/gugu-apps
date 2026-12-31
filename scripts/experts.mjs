@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { BUNDLE_SKIP_NAMES, fail, fetchSource, MAX_BUNDLE_BYTES, packFiles, sha256 } from './lib.mjs';
+import { fail, fetchSource, sha256 } from './lib.mjs';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const SEMVER = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
@@ -16,11 +16,12 @@ const TEXT_KEYS = ['name', 'profession', 'description', 'tags', 'quickPrompts', 
 const TEXT_LIMITS = { name: 40, profession: 40, description: 200, summary: 300 };
 const BODY_LIMIT = 20_000;
 const SKILL_BYTES = 65_536;
-// The client's limits for a skill's archive (market.ts MAX_SKILL_BUNDLE_ENTRIES, MAX_BUNDLE_UNPACKED_BYTES).
+// The client's limits for the files a skill fetches (gugu `skill-library/pinned-folder.ts`).
 const SKILL_FILES = 20_000;
-const SKILL_UNPACKED_BYTES = 64 * 1024 * 1024;
-const SKIPPED = new Set([...BUNDLE_SKIP_NAMES, '__pycache__']);
+const SKILL_FILE_BYTES = 64 * 1024 * 1024;
 const SOURCE_FILE = 'source.json';
+const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
+const FOLDER = /^(?!.*(^|\/)\.\.?(\/|$))[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 const AVATAR_BYTES = 64 * 1024;
 const WHATS_NEW_LIMIT = 1000;
 const PICTURES = {
@@ -118,73 +119,61 @@ function textProblems(texts, where) {
   return problems;
 }
 
-/** A path every computer can write and no archive can use to leave its folder. */
-const unsafePath = (path) => /[\\:*?"<>|\p{Cc}]|[ .](\/|$)/u.test(path) || /^_gugu(\/|$)/i.test(path);
+/** A path every computer can write. */
+const unsafePath = (path) => /[\\:*?"<>|\p{Cc}]|[ .](\/|$)/u.test(path);
 
-/** The files under `root`, as `path → bytes`; links are refused, not followed. */
+/** Every file under `root`, as `path → bytes`; links are refused, not followed. */
 function folderFiles(root, problems, where, at = '') {
   const files = new Map();
   for (const entry of readdirSync(join(root, at), { withFileTypes: true })) {
-    if (SKIPPED.has(entry.name)) continue;
     const path = at ? `${at}/${entry.name}` : entry.name;
     if (unsafePath(path)) problems.push(`${where}/${path}: a file name not every computer can hold`);
-    else if (entry.isSymbolicLink()) problems.push(`${where}/${path}: a symbolic link`);
     else if (entry.isDirectory()) for (const [inner, bytes] of folderFiles(root, problems, where, path)) files.set(inner, bytes);
     else if (entry.isFile()) files.set(path, readFileSync(join(root, path)));
+    else problems.push(`${where}/${path}: not a plain file`);
   }
   return files;
 }
 
-/** `source.json` {repo, commit, path}: the rest of the folder is that upstream folder, at that commit of its default branch. */
-function upstreamFiles(bytes, where, problems) {
-  const source = JSON.parse(bytes.toString('utf8'));
-  const { repo, commit, path, ...extra } = source;
-  if (Object.keys(extra).length || !/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo ?? '') || !/^[0-9a-f]{40}$/.test(commit ?? '')
-    || typeof path !== 'string' || !path || path.startsWith('/') || path.split('/').includes('..')) {
+/**
+ * The fingerprint the client checks what it fetched against: for every file sorted by path,
+ * `<path>\0<sha256 of its bytes>\n`.
+ */
+export const folderFingerprint = (files) => sha256(Buffer.from([...files.keys()].sort((a, b) => (a < b ? -1 : 1))
+  .map((path) => `${path}\0${sha256(files.get(path))}\n`).join('')));
+
+/**
+ * `source.json` {repo, commit, path}: the skill's other files are that folder of a public repository, at a commit of its
+ * default branch, plus the repository's LICENSE when the folder has none. The market keeps where they are and what they
+ * hash to; the client fetches them from the repository.
+ */
+function pinnedSource(bytes, where, problems) {
+  const { repo, commit, path, ...extra } = JSON.parse(bytes.toString('utf8'));
+  if (Object.keys(extra).length || !REPO.test(repo ?? '') || !/^[0-9a-f]{40}$/.test(commit ?? '') || !FOLDER.test(path ?? '')) {
     problems.push(`${where}/${SOURCE_FILE}: {"repo": "owner/name", "commit": "<40 hex>", "path": "folder/in/it"}`);
-    return new Map();
+    return undefined;
   }
-  const fetched = fetchSource(source, { sparse: true });
+  const fetched = fetchSource({ repo, commit, path }, { sparse: true });
   try {
-    return folderFiles(fetched.dir, problems, `${repo}/${path}`);
+    const files = folderFiles(fetched.dir, problems, `${repo}/${path}`);
+    const license = join(fetched.root, 'LICENSE');
+    if (!files.has('LICENSE') && existsSync(license) && lstatSync(license).isFile()) files.set('LICENSE', readFileSync(license));
+    const size = [...files.values()].reduce((sum, content) => sum + content.byteLength, 0);
+    if (files.size > SKILL_FILES) problems.push(`${where}: ${files.size} files, at most ${SKILL_FILES}`);
+    if (size > SKILL_FILE_BYTES) problems.push(`${where}: ${size} bytes of files, at most ${SKILL_FILE_BYTES}`);
+    return { repo, commit, path, sha256: folderFingerprint(files) };
   } finally {
     fetched.cleanup();
   }
 }
 
-/** The folder beside SKILL.md (scripts/, references/, assets/, anything), in the order its archive holds it. */
-function skillFiles(dir, name, problems) {
+/** The skill folder here holds our SKILL.md, where its other files are, and the license of the text we copied. */
+function skillSource(dir, name, problems) {
   const where = `skills/${name}`;
-  const own = folderFiles(join(dir, where), problems, where);
-  own.delete('SKILL.md');
-  const source = own.get(SOURCE_FILE);
-  own.delete(SOURCE_FILE);
-  // Text written or copied into this repository is read by the agent: all of it has to be visible in the pull request.
-  for (const [path, bytes] of own) {
-    if (path.endsWith('.md')) {
-      const hidden = HIDDEN.exec(bytes.toString('utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n').replace(EMOJI_JOINS, ''));
-      if (hidden) problems.push(`${where}/${path}: holds a character nobody sees, U+${hidden[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
-    }
-  }
-  const files = source ? upstreamFiles(source, where, problems) : new Map();
-  files.delete('SKILL.md');
-  for (const [path, bytes] of own) files.set(path, bytes);
-  const size = [...files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0);
-  if (files.size > SKILL_FILES) problems.push(`${where}: ${files.size} files, at most ${SKILL_FILES}`);
-  if (size > SKILL_UNPACKED_BYTES) problems.push(`${where}: ${size} bytes of files, at most ${SKILL_UNPACKED_BYTES}`);
-  return [...files].sort(([a], [b]) => (a < b ? -1 : 1));
-}
-
-/** Packs each skill's folder; what an account installs names the archive, so this runs before `expertDocument`. */
-export async function bundleSkills(expert) {
-  for (const skill of expert.skills) {
-    if (!skill.files.length) continue;
-    const bytes = await packFiles(skill.files);
-    if (bytes.byteLength > MAX_BUNDLE_BYTES) fail(`experts/${expert.id} skills/${skill.name}: the archive is over 25 MiB`);
-    const digest = sha256(bytes);
-    skill.archive = { path: `experts/${expert.id}/skills/${skill.name}-${digest}.zip`, sha256: digest, bytes };
-  }
-  return expert;
+  const others = readdirSync(join(dir, where)).filter((file) => !['SKILL.md', SOURCE_FILE, 'LICENSE'].includes(file));
+  if (others.length) problems.push(`${where}: ${others.join(', ')}: keep other files in a public repository and pin them with ${SOURCE_FILE}`);
+  const source = join(dir, where, SOURCE_FILE);
+  return existsSync(source) ? pinnedSource(readFileSync(source), where, problems) : undefined;
 }
 
 /** SKILL.md: `name` and `description` in its front matter, then the text. */
@@ -204,8 +193,8 @@ function readSkill(dir, name) {
   if (!front.description || length(front.description) > 1024) problems.push(`${path}: description, on one line, 1–1024 characters`);
   if (SHELL_IN_SKILL.test(body)) problems.push(`${path}: "!" straight before code; put a space between them`);
   if (!body || Buffer.byteLength(body) > SKILL_BYTES) problems.push(`${path}: 1–${SKILL_BYTES} bytes of text`);
-  const files = skillFiles(dir, name, problems);
-  return { problems, skill: { name, description: front.description, body, files } };
+  const source = skillSource(dir, name, problems);
+  return { problems, skill: { name, description: front.description, body, ...(source ? { source } : {}) } };
 }
 
 /** `experts/<id>/`, checked. Throws with every problem it has. */
@@ -272,11 +261,7 @@ export const expertKey = (expert) => `experts/${expert.id}/${expert.version}-${s
 
 /** What an account installs: the whole expert, in one file. */
 export function expertDocument(expert) {
-  const { id, version, category, texts, localized, body } = expert;
-  const skills = expert.skills.map(({ name, description, body: text, files, archive }) => {
-    if (files.length && !archive) fail(`experts/${id} skills/${name}: not packed (bundleSkills first)`);
-    return { name, description, body: text, ...(archive ? { bundle: { path: archive.path, sha256: archive.sha256, bytes: archive.bytes.byteLength } } : {}) };
-  });
+  const { id, version, category, texts, localized, body, skills } = expert;
   return Buffer.from(JSON.stringify({ id, version, category, ...texts, localized, avatar: expert.avatar.key, body, skills }));
 }
 

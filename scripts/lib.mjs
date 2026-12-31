@@ -125,7 +125,12 @@ export function fetchSource(version, { sparse = false } = {}) {
     } catch {
       fail(`${version.commit} 不在 ${version.repo} 默认分支的历史里(只在某个 fork 或别的分支上)`);
     }
-    if (sparse) git('sparse-checkout', 'set', '--cone', version.path);
+    // A pinned skill folder is fingerprinted: the same bytes on every computer.
+    if (sparse) {
+      git('config', 'core.autocrlf', 'false');
+      git('config', 'core.eol', 'lf');
+      git('sparse-checkout', 'set', '--cone', version.path);
+    }
     git('checkout', '-q', version.commit);
     const dir = resolve(root, version.path);
     if (dir !== root && !dir.startsWith(root + sep)) fail(`path 越出仓外: ${version.path}`);
@@ -160,17 +165,12 @@ function collectFiles(root) {
 export async function packDir(dir) {
   const files = collectFiles(dir);
   if (files.length > MAX_BUNDLE_ENTRIES) fail(`包里文件太多:${files.length} > ${MAX_BUNDLE_ENTRIES}`);
-  return packFiles(files.map((file) => [relative(dir, file).split(sep).join('/'), readFileSync(file)]));
-}
-
-/** `[path, bytes]` in the order given: the same list is always the same zip. */
-export async function packFiles(files) {
   const zip = new JSZip();
-  for (const [path, content] of files) {
+  for (const file of files) {
     // 固定时间戳:zip 会把 mtime 写进去,不固定的话同一份源码每次打包 sha256 都不同。
     // createFolders: false —— jszip 默认替子目录补一条目录条目,而那一条的时间戳是「现在」(固定不了):
     // 带子目录的 App 隔两秒再打就是另一份字节(测试实撞)。不要目录条目,解包时按文件路径建目录。
-    zip.file(path, content, { date: new Date(0), createFolders: false });
+    zip.file(relative(dir, file).split(sep).join('/'), readFileSync(file), { date: new Date(0), createFolders: false });
   }
   const bytes = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 9 } });
   if (bytes.byteLength > MAX_BUNDLE_BYTES) fail(`包超过 25 MiB: ${(bytes.byteLength / 1024 / 1024).toFixed(1)} MiB`);
