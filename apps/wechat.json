@@ -1,0 +1,16 @@
+{
+  "id": "wechat",
+  "unlisted": false,
+  "deprecated": null,
+  "versions": [
+    {
+      "version": "0.2.0",
+      "repo": "GUYI-AI/gugu-apps",
+      "path": "sources/wechat/app",
+      "commit": "a4df3ab49cbd2eaed7c9ef18c220424e964a6a76",
+      "sha256": "518ed639f51b6ebe7315aa71a09e3a8bcb2888acc2cbd658ac0b09af81163d07",
+      "bytes": 40799,
+      "yanked": null
+    }
+  ]
+}
