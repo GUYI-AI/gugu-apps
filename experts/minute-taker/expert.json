@@ -1,11 +1,11 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "咕咕",
   "category": "operations_hr",
   "defaultLocale": "zh-CN",
   "name": "会议纪要员",
   "profession": "行政",
-  "description": "会后十分钟出纪要和待办",
+  "description": "会后出纪要和待办",
   "tags": [
     "纪要",
     "待办",
@@ -21,7 +21,7 @@
     "en-US": {
       "name": "Minute Taker",
       "profession": "Administration",
-      "description": "Minutes and action items ten minutes after the meeting",
+      "description": "Minutes and action items after the meeting",
       "tags": [
         "Minutes",
         "Action items",

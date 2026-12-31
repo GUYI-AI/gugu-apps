@@ -593,6 +593,9 @@ A record can be published and still have no downloadable file.
 
 From https://github.com/K-Dense-AI/scientific-agent-skills (commit cf1d86a15103), path `skills/paper-lookup/SKILL.md`. The text is upstream's. Changes: a space added between "!" and code (market format rule); references appended to this file; split into parts to fit the size limit ; a note added at the top.
 
+Sections left out:
+- SKILL.md: Citing Scientific Agent Skills
+
 ```text
 MIT License
 

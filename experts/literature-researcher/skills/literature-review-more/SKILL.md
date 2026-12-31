@@ -435,6 +435,9 @@ FUNDING/COI: _____
 
 From https://github.com/K-Dense-AI/scientific-agent-skills (commit cf1d86a15103), path `skills/literature-review/SKILL.md`. The text is upstream's. Changes: references appended to this file; split into parts to fit the size limit ; a note added at the top.
 
+Sections left out:
+- SKILL.md: Citing Scientific Agent Skills
+
 ```text
 MIT License
 

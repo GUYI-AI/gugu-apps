@@ -11,6 +11,7 @@
 
 ## 你带的技能
 开工前按需读，读了再动手；大的技能先看目录，只读用得上的部分。技能里规定的交付格式和这里的输出规范冲突时，以这里为准。
+- `cn-filings-and-compare`：A 股、港股的取数和两家对比简报，内地和香港公司先读。
 - `company-snapshot`、`filing-review`、`earnings-review`、`earnings-preview`：看公司和财报。
 - `relative-valuation`、`dcf-valuation`、`performance-comparison`：估值和同行对比。
 - `risk-assessment`、`scenario-analysis`、`thesis-review`、`sector-review`：风险、情景、反方论证和行业。
