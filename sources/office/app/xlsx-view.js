@@ -21,7 +21,7 @@
 //   view replacing this one at the same sheet and scroll, the cells that changed flashing once.
 
 import { openParts, relationships, relsOf, unescape } from './skills/office/lib/ooxml-read.js'
-import { MAX_COLS, MAX_ROWS, colName, conditionalStyle, display, formatRange, parseCell, parseRange, readBook, readSheet } from './skills/office/lib/xlsx-read.js'
+import { MAX_COLS, MAX_ROWS, colName, display, formatRange, parseCell, parseRange, readBook, readSheet } from './skills/office/lib/xlsx-read.js'
 
 const PT = 4 / 3
 const HH = 22
@@ -50,13 +50,13 @@ const extentOf = (sheet) => ({ rows: Math.min(MAX_ROWS, Math.max(sheet.rowCount 
 
 /**
  * Draw `bytes` into `host`; `onPicks(picks)` hears the waiting picks change. Resolves to the view's handle: `picks()`, `pickAt(x, y)`,
- * `clear()`, `anchor()`, `dragging()`, `reveal(query)`, `keep()`, `destroy()`. Rejects if the file cannot be read. The file menu,
+ * `clear()`, `anchor()`, `dragging()`, `reveal(query)`, `keep()`, `destroy()`. Rejects if the file cannot be read. The bar that gathers the picks,
  * Esc and Enter are the page's (app.js).
  * `wanted()` is asked once more before the sheet replaces what `host` shows: no, and it resolves to null. `previous`:
  * the view of the version before, which this one replaces — its sheet and scroll kept, the cells it showed that read
  * otherwise now flashing once (its `keep()`).
  */
-export async function mountXlsx(host, bytes, { t, onPicks, onMenu, wanted = () => true, previous = null }) {
+export async function mountXlsx(host, bytes, { t, onPicks, wanted = () => true, previous = null }) {
   const locale = t.xlsxLocale ?? 'en'
   const parts = openParts(bytes)
   const book = await readBook(parts.text)
@@ -190,18 +190,16 @@ export async function mountXlsx(host, bytes, { t, onPicks, onMenu, wanted = () =
     let css = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`
     const xf = book.styles.xfs[d?.s ?? sheet.rowStyle.get(r) ?? sheet.col(c).style ?? 0]
     const shownText = d ? display(book, d, locale) : { text: '' }
-    const over = conditionalStyle(sheet, book, r, c, d)
-    const fill = over?.fill ?? xf?.fill
-    if (fill) css += `;background:${fill}`
+    if (xf?.fill) css += `;background:${xf.fill}`
     else if (shownText.text) css += ';background:#fff'
-    const font = over ? { ...xf?.font, ...over } : xf?.font
+    const font = xf?.font
     if (font) {
       if (font.b) css += ';font-weight:600'
       if (font.i) css += ';font-style:italic'
       if (font.u || font.strike) css += `;text-decoration:${font.u ? 'underline' : ''} ${font.strike ? 'line-through' : ''}`
       if (font.sz && font.sz !== 11) css += `;font-size:${Math.round(font.sz * PT * 0.9)}px`
     }
-    const color = over?.color ?? shownText.color ?? font?.color
+    const color = shownText.color ?? font?.color
     if (color) css += `;color:${color}`
     const b = xf?.border
     if (b?.l) css += `;border-left:${b.l}`
@@ -605,65 +603,68 @@ export async function mountXlsx(host, bytes, { t, onPicks, onMenu, wanted = () =
     scroll.addEventListener('pointercancel', end)
   })
 
-  // A stationary hold and a hold followed by a drag share one gesture. Wait for movement
-  // before starting another range so opening the menu inside a selection preserves it.
-  let cancelPress
-  scroll.addEventListener('contextmenu', (e) => {
-    if (cancelPress) e.preventDefault()
-  })
-  scroll.addEventListener('touchstart', (start) => {
-    cancelPress?.()
-    if (start.touches.length !== 1 || start.target.closest('.xlsx-badge')) return
-    const t0 = start.touches[0]
-    const hit = hitAt(t0.clientX, t0.clientY)
-    const on = start.target
-    let p = on.closest('.xlsx-handle') && picks.at(-1)?.sheet === current.name ? picks.at(-1) : null
-    let armed = false
-    const arm = () => {
-      armed = dragging = true
-      navigator.vibrate?.(10)
-    }
-    let timer
-    if (p) {
-      start.preventDefault()
-      arm()
-    } else timer = setTimeout(arm, LONG_PRESS)
-
-    const move = (e) => {
-      if (e.touches.length !== 1) return cancel()
-      const next = e.touches[0]
-      if (armed) e.preventDefault()
-      if (!p && Math.hypot(next.clientX - t0.clientX, next.clientY - t0.clientY) <= 8) return
-      if (!armed) return cancel()
-      if (!p) {
-        p = newPick(kindOf(hit.zone), hit)
-        picks = [...picks, p]
+  // A finger: a tap adds (or takes back) a cell, a row or a column; a long press then a drag adds a range; the round
+  // handle resizes the last one; any other drag scrolls, as always.
+  scroll.addEventListener(
+    'touchstart',
+    (start) => {
+      if (start.touches.length !== 1 || start.target.closest('.xlsx-badge')) return
+      const t0 = start.touches[0]
+      const hit = hitAt(t0.clientX, t0.clientY)
+      const onHandle = !!start.target.closest('.xlsx-handle')
+      let p = null
+      let moved = false
+      let timer = 0
+      const begin = (pick) => {
+        p = pick
+        dragging = true
+        navigator.vibrate?.(10)
       }
-      moveFocus(p, hitAt(next.clientX, next.clientY))
-    }
-    // A redraw can detach the original cell. Its remaining touch events still arrive there.
-    const cancel = () => {
-      clearTimeout(timer)
-      on.removeEventListener('touchmove', move)
-      on.removeEventListener('touchend', end)
-      on.removeEventListener('touchcancel', cancel)
-      cancelPress = null
-      dragging = false
-      if (p) changed()
-    }
-    const end = (e) => {
-      cancel()
-      e.preventDefault()
-      if (p) return
-      if (!armed) return toggle(newPick(kindOf(hit.zone), hit))
-      pickAt(t0.clientX, t0.clientY)
-      onMenu(t0.clientX, t0.clientY)
-    }
-    cancelPress = cancel
-    on.addEventListener('touchmove', move, { passive: false })
-    on.addEventListener('touchend', end)
-    on.addEventListener('touchcancel', cancel)
-  }, { passive: false })
+      if (onHandle && picks.length && picks.at(-1).sheet === current.name) {
+        start.preventDefault()
+        begin(picks.at(-1))
+      } else
+        timer = setTimeout(() => {
+          const fresh = newPick(kindOf(hit.zone), hit)
+          picks = [...picks, fresh]
+          begin(fresh)
+          draw()
+        }, LONG_PRESS)
+      const move = (e) => {
+        const touch = e.touches[0]
+        if (!p) {
+          if (Math.hypot(touch.clientX - t0.clientX, touch.clientY - t0.clientY) > 8) {
+            moved = true
+            clearTimeout(timer)
+          }
+          return
+        }
+        e.preventDefault()
+        moveFocus(p, hitAt(touch.clientX, touch.clientY))
+      }
+      // A touch's events go to the element it started on, even once a redraw took that cell out of the page (the long
+      // press draws its pick) — and then they no longer reach the sheet: they are heard on that element itself.
+      const on = start.target
+      const end = (e) => {
+        clearTimeout(timer)
+        on.removeEventListener('touchmove', move)
+        on.removeEventListener('touchend', end)
+        on.removeEventListener('touchcancel', end)
+        if (p) {
+          dragging = false
+          changed()
+          return
+        }
+        if (moved || e.type === 'touchcancel') return
+        e.preventDefault()
+        toggle(newPick(kindOf(hit.zone), hit))
+      }
+      on.addEventListener('touchmove', move, { passive: false })
+      on.addEventListener('touchend', end)
+      on.addEventListener('touchcancel', end)
+    },
+    { passive: false },
+  )
 
   // Keys, as a spreadsheet's: arrows move, Shift + arrows extend, ⌘/Ctrl + A the sheet (Esc and Enter: the page's).
   scroll.addEventListener('keydown', (e) => {
@@ -793,8 +794,11 @@ export async function mountXlsx(host, bytes, { t, onPicks, onMenu, wanted = () =
       picks = []
       changed()
     },
-    /** The visible end of the last pick anchors the keyboard menu. */
-    anchor: () => root.querySelector('.xlsx-handle') ?? root.querySelector('.xlsx-mark'),
+    /**
+     * No mark for the bar to sit by: a sheet's cells fill the panel, and by a pick the bar covers the cell picked next
+     * (the 10-15 A/B: ⌘ on C3 after B2 landed on the bar). The page keeps it at the bottom, in the room left for it.
+     */
+    anchor: () => null,
     /** A range being dragged right now: replacing the sheet would drop it. */
     dragging: () => dragging,
     /** What a view of the next version takes over (its `previous`): the sheet and scroll on screen, the cells' texts. */
@@ -855,7 +859,6 @@ export async function mountXlsx(host, bytes, { t, onPicks, onMenu, wanted = () =
       return true
     },
     destroy() {
-      cancelPress?.()
       clearInterval(edgeTimer)
       cancelAnimationFrame(raf)
       resized?.disconnect()

@@ -2,9 +2,7 @@
 
 ## 0.7.3
 
-Journey to the West now explains when it cannot open the group’s world. If it cannot refresh the member list, it says it is using the last known list.
-
-打不开群里的西游世界时会提示原因；读取最新群成员失败时，会说明暂时使用上次的名单。
+- 更新了市场里的截图。
 
 ## 0.7.2
 
