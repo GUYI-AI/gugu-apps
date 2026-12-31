@@ -39,6 +39,13 @@ button.who:hover { text-decoration: underline; color: var(--em-foreground); }
 .item .title { min-width: 0; white-space: normal; }
 .item .title:has(gugu-avatar) { display: flex; align-items: center; gap: var(--em-spacing-sm); }
 .item .title gugu-avatar { flex: none; }
+.item .title .what { flex: 1; min-width: 0; }
+/* Cite: out of the way until the row is pointed at; always there where nothing can point. */
+.item button.cite { flex: none; min-height: 0; height: auto; width: auto; margin: 0; padding: var(--em-spacing-xs); border: 0; background: none; color: var(--em-foreground-muted); opacity: 0; cursor: pointer; }
+.item button.cite:hover { color: var(--em-foreground); }
+.item:hover button.cite, .item button.cite:focus-visible { opacity: 1; }
+@media (hover: none) { .item button.cite { opacity: 1; } }
+li[aria-current] > .item { box-shadow: inset 3px 0 0 var(--em-foreground-info); }
 .item .title small { display: block; color: var(--em-foreground-muted); font-size: var(--em-font-caption); }
 .steps { display: grid; grid-template-columns: repeat(7, 20px); justify-items: center; align-items: center; }
 .item .now { grid-column: 1 / -1; color: var(--em-foreground-muted); font-size: var(--em-font-caption); white-space: normal; }

@@ -4,7 +4,7 @@
   "defaultLocale": "zh-CN",
   "subtitle": "每件事一个报告人记进度",
   "author": "咕咕",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "apiVersion": 85,
   "platforms": [
     "desktop",

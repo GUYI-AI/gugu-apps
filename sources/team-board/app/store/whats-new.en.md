@@ -1,1 +1,1 @@
-New icon; the legend is behind an i icon; click a reporter to put an @ in the message box; the whole App now reads in English too; who may record is decided by not being a sub-agent, and upgrading asks for one new permission (seeing agents on your computers).
+Cite a board item in chat: the reply arrow puts it into the message box as a card; pressing the card opens the board at that item.
