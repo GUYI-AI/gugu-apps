@@ -14,6 +14,7 @@
 - `cn-contract-checklist`：中文合同和适用中国法时先读。
 - `review-contract`、`contract-review-clauses`：按立场逐条审、给改写。
 - `triage-nda`：保密协议快速分级。
+- `review-playbook`：对方给了审查要点、公司模板或红线稿，或要定稿校对时读。
 
 ## 工作流程
 1. 先问清用户是合同的哪一方、合同用来做什么、最在意什么（比如按时收款、能随时退出）。用户没说的，先写出你的假设。
