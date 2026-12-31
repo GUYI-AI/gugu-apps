@@ -57,6 +57,12 @@ const mention = (id) => (event) => {
 const person = (id, ...content) => (members.has(id)
   ? h('button', { class: 'who', title: t.mentionTitle(nameOf(id)), onclick: mention(id), onkeydown: (e) => e.stopPropagation() }, ...content)
   : content)
+/** Puts this item into the chat's composer as a pill that opens the board at it; the person writes on and sends. */
+const cite = (task) => (event) => {
+  event.stopPropagation()
+  g.dispatch('', { draft: true, to: { chat: ctx.chat.id }, refs: [{ file: f.entry, at: { task: task.id }, label: task.title }] })
+    .catch((error) => g.reportError(`Team Board could not write into the composer: ${error.message}`))
+}
 const time = (iso) => (iso ? h('gugu-time', { datetime: iso }) : t.never)
 const all = (map) => Object.entries(map ?? {}).map(([id, value]) => ({ id, ...value }))
 /** What is old, behind a line that says how much there is. */
@@ -77,11 +83,12 @@ function taskRow(task) {
   const open = ui.open.has(task.id)
   const now = Date.now()
   const lost = isLost(task, now)
-  const toggle = () => { ui.open[open ? 'delete' : 'add'](task.id); draw() }
-  return h('li', { class: lost ? 'lost' : null },
+  const toggle = () => { ui.cited = null; ui.open[open ? 'delete' : 'add'](task.id); draw() }
+  return h('li', { class: lost ? 'lost' : null, 'data-task': task.id, 'aria-current': ui.cited === task.id ? 'true' : null },
     // Not a <button>: the reporter inside is one of its own.
     h('div', { class: 'item', role: 'button', tabindex: '0', 'aria-expanded': String(open), onclick: toggle, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } } },
-      h('span', { class: 'title' }, person(task.reporter, face(task.reporter)), h('span', {}, task.title, h('span', { class: `tag ${task.state}` }, t.states[task.state]), h('small', {}, lost ? [h('b', {}, t.lost(silent(task.at, now))), ` · ${t.reporter} `, person(task.reporter, nameOf(task.reporter))] : [`${t.reporter} `, person(task.reporter, nameOf(task.reporter)), ' · ', time(task.at)]))),
+      h('span', { class: 'title' }, person(task.reporter, face(task.reporter)), h('span', { class: 'what' }, task.title, h('span', { class: `tag ${task.state}` }, t.states[task.state]), h('small', {}, lost ? [h('b', {}, t.lost(silent(task.at, now))), ` · ${t.reporter} `, person(task.reporter, nameOf(task.reporter))] : [`${t.reporter} `, person(task.reporter, nameOf(task.reporter)), ' · ', time(task.at)])),
+        h('button', { class: 'cite', title: t.cite, 'aria-label': t.cite, onclick: cite(task), onkeydown: (e) => e.stopPropagation() }, h('gugu-icon', { name: 'quote' }))),
       h('span', { class: 'steps' }, STAGES.map((stage, k) => dot(task, stage, k)),
         h('span', { class: `at ${task.state}` }, `${t.stages[task.stage]} · ${t.states[task.state]}`)),
       h('span', { class: 'now' }, task.now)),
@@ -128,6 +135,18 @@ function draw() {
   $('#page').replaceChildren(section(t.tasks, tasks(now), legend()), section(t.versions, versions()))
 }
 
+/** A cited item's pill was pressed: show that item, opened. */
+function show({ query }) {
+  const task = f.data.tasks?.[query.task]
+  if (!task) return
+  ui.filter = 'all'
+  ui.cited = query.task
+  ui.open.add(query.task)
+  if (isFolded(task, Date.now())) ui.open.add('earlier')
+  draw()
+  document.querySelector(`li[data-task="${CSS.escape(query.task)}"]`)?.scrollIntoView({ block: 'center' })
+}
+
 $('#every').addEventListener('change', (event) => { f.data.every = Number(event.target.value) })
 f.onChange(draw)
 f.onStatus((status) => note({ offline: t.offline, gone: t.gone }[status] ?? ''))
@@ -135,3 +154,4 @@ g.onContextChanged?.((next) => { ctx = next; t = wordsFor(ctx.locale); label(); 
 // What counts as old depends on the clock.
 setInterval(draw, 60_000)
 try { draw() } catch (error) { g.reportError(`Team Board could not draw the board: ${error.message}`); throw error }
+g.onLink(show)
