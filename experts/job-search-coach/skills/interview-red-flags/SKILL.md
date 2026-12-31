@@ -4,6 +4,8 @@ description: "Read warning signs from an interview or a company. Use when the us
 ---
 
 > This is a mode file from career-ops. It assumes a local career-ops workspace (`cv.md`, `config/profile.yml`, trackers, `*.mjs` scripts, slash commands, other mode files). Unless the user has that workspace: use the resume and preferences they give you, skip tracker and file bookkeeping, and do not say a script check ran. Scripts and data are not in this package. To use them, first tell the user you are about to download and run code from https://github.com/career-ops-hq/career-ops, and go on only if they agree and this computer has git and the needed runtime: `git clone https://github.com/career-ops-hq/career-ops ~/.cache/expert-tools/career-ops && git -C ~/.cache/expert-tools/career-ops checkout 2b4c042f69d521cd5685712c323f49fb13dd2a1f`. The full workspace (scripts, templates, job scanning) is that repository; it needs Node.js. Otherwise do the step by hand and say that you did.
+> 
+> Sections of the upstream text that need its local workspace or scripts are left out; they are listed at the end.
 
 # Mode: interview-redflag — Company Red-Flag Detector
 
@@ -12,10 +14,6 @@ description: "Read warning signs from an interview or a company. Use when the us
 Analyse the **interviewer's side** of session transcripts to surface structural red flags about a company before the candidate accepts an offer or re-applies. Complements `patterns` (tracker-level win/loss) and `#960` / `realign-targeting` (candidate-side answer clustering).
 
 This mode answers: *"Even if I win this process — is this company safe to join?"*
-
-## Dependency
-
-Requires real-interview transcripts under `interview-prep/sessions/` (gitignored): those produced by `modes/interview/debrief.md` (#956), or written by hand (`source: manual`). `modes/interview/practice.md` writes to the same directory, but the `**Interviewer:**` turns in its files are the AI's own mock questions, not the company's, so this mode skips them (see Step 1). If no eligible session files exist, exit gracefully with an onboarding message.
 
 ## Inputs
 
@@ -43,44 +41,6 @@ If session files exist but every one is a practice or mock session:
 In that case, run the stale red-flag file check (Step 1) before exiting.
 
 Either way, exit gracefully.
-
-## Step 1 — Discover Sessions
-
-List all `.md` files in `interview-prep/sessions/` except `README.md`, and read each file's YAML front matter `source` field.
-
-**Skip every file with `source: practice` or `source: mock`**, even when its front matter or filename names a real company. In those files the `**Interviewer:**` turns are mock questions (in a `practice` file, the questions the AI asked while role-playing), so they say nothing about how the company interviews. A skipped file contributes nothing to Steps 2–6: no signals, no Step 2c observations, no session count. A file without a `source` field is treated as a real interview, as before.
-
-**Stale red-flag file check.** Earlier versions of this mode counted practice sessions, so an existing `interview-prep/{company-slug}-redflags.md` may rest on them, and the evaluation report's Risk Summary (`modes/oferta.md`) shows its warning level unless the file carries the unverified marker below. A company with at least one eligible session gets that file rewritten in Step 5 from eligible sessions only. Start from the files: for each existing `interview-prep/*-redflags.md`, take its `{company-slug}`. If no eligible session belongs to that company but at least one skipped file does (its front matter `company`, slugified, equals the slug; for a file without that field, its filename starts with `{company-slug}-`), tell the user that red-flag file may have been built from practice sessions and offer to delete it. Delete it only on the user's explicit yes. Otherwise keep it, add this note on the line below its `# Red-Flag Analysis` heading, which is the file's first line (`# Red-Flag Analysis — {Company}`), so the note starts on line 2 (once; skip it if the note is already there, and if the note is there without the marker comment, add only the marker comment above it), and say so in the summary:
-
-```markdown
-<!-- career-ops:redflags-unverified -->
-> [Render in {language.output}: "Unverified: this analysis may rest on practice or mock sessions, which this mode no longer counts, and no real-interview session for this company is on file. Do not treat its warning level as evidence about how the company interviews."]
-```
-
-The first line is a fixed marker: write `<!-- career-ops:redflags-unverified -->` exactly as shown, never translated. The Risk Summary (`modes/oferta.md`, `batch/batch-prompt.md`) looks for this marker, not for the sentence, so it finds the note in any output language and shows the row as not evaluated instead of the file's warning level.
-
-A later run that finds an eligible session for the company rewrites the file in Step 5, which drops the note and its marker.
-
-Parse each remaining filename using the `YYYY-MM-DD` date segment as the anchor:
-
-```
-{company-slug}-{role-slug}-{round}-{YYYY-MM-DD}.md
-         ↑            ↑        ↑          ↑
- everything     segment    round      date anchor
- before round   immediately label      (trailing)
-                before round
-```
-
-- `YYYY-MM-DD` is the anchor — find the date, work left from it.
-- `round` = segment immediately before the date anchor.
-- `company+role` = everything before `round`.
-
-Example: `acme-corp-swe-hr-2024-01-15.md` → company=`acme-corp`, role=`swe`, round=`hr`, date=`2024-01-15`.
-
-Group files by `{company-slug}`. For each company group, note:
-- Number of rounds on file
-- Date range of sessions
-- Role slugs covered (a company may have sessions across multiple roles)
 
 ## Step 2 — Classify Interviewer Signals Per Session
 
@@ -302,6 +262,10 @@ Company          Rounds   Level
 ## Source and license
 
 From https://github.com/career-ops-hq/career-ops (commit 2b4c042f69d5), path `modes/interview-redflag.md`. The text is upstream's. Changes: none to the text ; a note added at the top.
+
+Sections left out:
+- interview-redflag.md: Dependency
+- interview-redflag.md: Step 1 — Discover Sessions
 
 ```text
 MIT License

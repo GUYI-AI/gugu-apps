@@ -599,6 +599,10 @@ A second run of the same commands is safe: a sentence, contact or pin already re
 
 From https://github.com/career-ops-hq/career-ops (commit 2b4c042f69d5), path `modes/interview-prep.md`. The text is upstream's. Changes: references appended to this file; split into parts to fit the size limit ; a note added at the top.
 
+Sections left out:
+- interview-prep.md: Coffee Chat Cross-Reference (optional, North America-specific)
+- interview-prep.md: URL entry — prep for a role that was never evaluated
+
 ```text
 MIT License
 

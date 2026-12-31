@@ -4,6 +4,8 @@ description: "Weigh an offer and prepare a salary negotiation. Use when the user
 ---
 
 > This is a mode file from career-ops. It assumes a local career-ops workspace (`cv.md`, `config/profile.yml`, trackers, `*.mjs` scripts, slash commands, other mode files). Unless the user has that workspace: use the resume and preferences they give you, skip tracker and file bookkeeping, and do not say a script check ran. Scripts and data are not in this package. To use them, first tell the user you are about to download and run code from https://github.com/career-ops-hq/career-ops, and go on only if they agree and this computer has git and the needed runtime: `git clone https://github.com/career-ops-hq/career-ops ~/.cache/expert-tools/career-ops && git -C ~/.cache/expert-tools/career-ops checkout 2b4c042f69d521cd5685712c323f49fb13dd2a1f`. The full workspace (scripts, templates, job scanning) is that repository; it needs Node.js. Otherwise do the step by hand and say that you did.
+> 
+> Sections of the upstream text that need its local workspace or scripts are left out; they are listed at the end.
 
 # Mode: offer-prep — Contract Reading Companion (Offer Stage)
 
@@ -678,24 +680,6 @@ Every output ends with this disclaimer:
 If any `[ask your lawyer]` items exist, the closing explicitly recommends
 taking the list to a lawyer before signing.
 
-## Step 7 — Tracker
-
-Record the prep on the existing tracker row with the canonical CLI. Never add
-a row, and never edit `data/applications.md` by hand:
-
-```bash
-node set-status.mjs --report <report#> Offer --note "Offer prep: [prep-{YYYY-MM-DD}](offers/{company-slug}/prep-{YYYY-MM-DD}.md)"
-```
-
-If the row has no report, select it by company:
-`node set-status.mjs "<company>" Offer --role "..." --note "..."`. If the
-offer arrived on an earlier day, add `--on YYYY-MM-DD`. If the row is already
-`Offer`, run the same command: the status stays as it is and only the note is
-added. Running it twice is safe, because the same note is never added twice.
-The link is relative to the tracker, so from `data/applications.md` it
-resolves to `data/offers/...`. If there is no tracker row, skip this step
-(see Error handling).
-
 ## Step 8 — Reply draft (optional, on request)
 
 After delivering the prep report, offer once: "Want me to draft the reply
@@ -769,6 +753,9 @@ signature}
 ## Source and license
 
 From https://github.com/career-ops-hq/career-ops (commit 2b4c042f69d5), path `modes/offer-prep.md`. The text is upstream's. Changes: none to the text ; a note added at the top.
+
+Sections left out:
+- offer-prep.md: Step 7 — Tracker
 
 ```text
 MIT License

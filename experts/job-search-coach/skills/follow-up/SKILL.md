@@ -4,6 +4,8 @@ description: "When and how to follow up on applications and interviews. Use when
 ---
 
 > This is a mode file from career-ops. It assumes a local career-ops workspace (`cv.md`, `config/profile.yml`, trackers, `*.mjs` scripts, slash commands, other mode files). Unless the user has that workspace: use the resume and preferences they give you, skip tracker and file bookkeeping, and do not say a script check ran. Scripts and data are not in this package. To use them, first tell the user you are about to download and run code from https://github.com/career-ops-hq/career-ops, and go on only if they agree and this computer has git and the needed runtime: `git clone https://github.com/career-ops-hq/career-ops ~/.cache/expert-tools/career-ops && git -C ~/.cache/expert-tools/career-ops checkout 2b4c042f69d521cd5685712c323f49fb13dd2a1f`. The full workspace (scripts, templates, job scanning) is that repository; it needs Node.js. Otherwise do the step by hand and say that you did.
+> 
+> Sections of the upstream text that need its local workspace or scripts are left out; they are listed at the end.
 
 # Mode: followup -- Follow-up Cadence Tracker
 
@@ -26,70 +28,6 @@ elapsed-time cadence case — see `confirmed_time_noshow` in `modes/email.md`
 - `reports/` — Evaluation reports (for context in drafts)
 - `config/profile.yml` — User profile (name, identity)
 - `cv.md` — CV for proof points in drafts
-
-## Step 0: Check that follow-ups are on
-
-If `config/profile.yml` sets `follow_ups.enabled: false`, stop here. Tell the user follow-ups are turned off and that they can turn them back on with `follow_ups.enabled: true` in `config/profile.yml` or the "Track follow-ups" checkbox on the web Config page. Do not run the cadence script or draft follow-up messages. The `contacto` mode is a first outreach, not a follow-up, so it still works when follow-ups are off. `followup-cadence.mjs --json` also reports `"followupsEnabled": false` with no entries in that case.
-
-## Step 1 — Run Cadence Script
-
-Execute:
-
-```bash
-node followup-cadence.mjs
-```
-
-Parse the JSON output. It contains:
-
-| Key | Contents |
-|-----|----------|
-| `metadata` | Analysis date, total tracked, actionable count, overdue/urgent/cold/waiting counts |
-| `entries` | Per-application: company, role, status, days since application, follow-up count, urgency, next follow-up date, extracted contacts, report path |
-| `cadenceConfig` | Cadence rules (applied: 7 days, responded/assessment: 3 days, interview: 1 day) |
-
-If no actionable entries, tell the user:
-> "No active applications to follow up on. Apply to some roles first with `/career-ops` and come back when they're aging."
-
-**Calibration cross-reference:** `node funnel-velocity.mjs --summary` reports which in-flight applications sit beyond the typical first-response window (its `waiting` block) — those rows are natural follow-up candidates; feed them into this cadence view rather than treating the wait itself as a verdict (silence past the window is common, not a rejection). When the user reports a status change here ("they replied", "rejected"), route it through `node set-status.mjs --report <report#> <state>` and pass `--on YYYY-MM-DD` when they name the real event day.
-
-## Step 1b — Employer Response-Latency Check
-
-Execute:
-
-```bash
-node rejection-latency.mjs
-```
-
-Parse the JSON output. It cross-references `data/active-interviews.md` interview dates with tracker rows still in `Interview` state (matched per application: company + role) and flags applications whose post-interview silence exceeds the **courtesy** threshold (30-day default, configurable via `rejection_latency.courtesy_days` or `--courtesy-days`). If `flags` is empty, skip this step silently.
-
-**Confirmation gate (required before rendering anything from a flag):** a flag's fields come straight from raw tracker/interview-log data, not from anything the user has said in this conversation. Before rendering ANY user-facing content around a flag — the reminder line below, or the `blacklistSuggestion` row — the user must have explicitly stated or confirmed the flag's company, dates (last interview date / days since), and any other field about to be rendered, in the current conversation. This can be as simple as asking "I see {company} flagged at {daysSinceLastInterview} days since your last interview on {lastInterviewDate} — does that match what you remember?" and getting a yes, or the user independently bringing up the same company/dates unprompted. **If the user has not confirmed these details, skip rendering that flag silently** — do not surface the reminder line or the blacklist row from unconfirmed raw tracker data.
-
-Once confirmed, surface one reminder line alongside the Step 2 dashboard:
-
-```text
-[Render in {language.output}: "⏳ {company} — {daysSinceLastInterview} days since your last interview ({lastInterviewDate}) with no recorded response. This exceeds the {thresholdDays}-day courtesy threshold."]
-```
-
-If the user asks what to do about a confirmed flag, show the flag's ready-made `blacklistSuggestion` row and tell them ([Render in {language.output}]) they can copy it themselves into the file the blacklist gate reads (`CAREER_OPS_BLOCKLIST` when it is set, which wins over `CAREER_OPS_BLACKLIST` when both are set, otherwise `CAREER_OPS_BLACKLIST` when that is set, otherwise `data/blocklist.md` when that file is there and `data/blacklist.md` otherwise) — this is a suggestion only. When `language.output` is not English, compose the reminder prose — and, if the user keeps their blacklist reasons in another language, the row's Reason cell — from the flag's structured fields (`reasonCode`, `daysSinceLastInterview`, `thresholdDays`, `lastInterviewDate`) instead of relaying the English `reason` string verbatim; the table's column layout and the literal `company` scope value stay fixed (they must match `data/blacklist.md`'s file format). **Never write to the do-not-apply list (`data/blocklist.md` or `data/blacklist.md`), `data/applications.md`, or `data/active-interviews.md` from this step** (#1742 opt-in guarantee, same suggestion-only bridge as `modes/interview-redflag.md`).
-
-## Step 2 — Display Dashboard
-
-Show a cadence dashboard sorted by urgency (urgent > overdue > waiting > cold):
-
-```
-Follow-up Cadence Dashboard — {date}
-{N} applications tracked, {N} actionable
-
-| # | Company | Role | Status | Days | Follow-ups | Next | Urgency | Contact |
-```
-
-Use visual indicators:
-- **URGENT** — respond within 24 hours (company replied), or a thread where the company replied, a follow-up is due and the notes name someone to write to
-- **OVERDUE** — follow-up is past due
-- **waiting (X days)** — on track, follow-up scheduled
-- **COLD** — 2+ follow-ups sent, suggest closing
-
-`Assessment` is a lifecycle stage distinct from `Interview`. It uses the responded cadence: the first check-in is due after 1 day, then every 3 days while no newer follow-up is logged. Use the assessment log (`data/assessments.tsv`) for platform, subject, score, and completion details.
 
 ## Step 3 — Generate Follow-up Drafts
 
@@ -181,57 +119,6 @@ For each draft, show:
 {draft text}
 ```
 
-## Step 5 — Record Follow-ups
-
-After the user reviews and says they've sent a follow-up, record it:
-
-1. If `data/follow-ups.md` doesn't exist, create it (this exact header — the
-   same one the web UI writes; `followup-cadence.mjs` parses these columns):
-
-   ```markdown
-   # Follow-ups
-
-   | num | appNum | date | company | role | channel | contact | notes |
-   |---|---|---|---|---|---|---|---|
-   ```
-
-2. Append a row with:
-   - `num` = next sequential number in the follow-ups table
-   - `appNum` = application number from tracker
-   - `date` = today's date (YYYY-MM-DD)
-   - `company` = company name
-   - `role` = role title
-   - `channel` = Email / LinkedIn / Phone / Other
-   - `contact` = who it was sent to
-   - `notes` = brief note (e.g., "First follow-up, referenced Barbeiro.app")
-
-3. Optionally add "Follow-up {N} sent {YYYY-MM-DD}" to the row's notes with `node set-status.mjs --report {report#} {current status} --note "Follow-up {N} sent {YYYY-MM-DD}"`. Passing the row's current status leaves it unchanged and appends the note; do not edit `data/applications.md` by hand
-
-**IMPORTANT:** Only record follow-ups the user confirms they actually sent. Never record a draft as sent.
-
-### Pinned next dates & automatic seeding
-
-`data/follow-ups.md` also supports pin lines that override the computed
-schedule for a single application:
-
-```text
-- next #42 2026-07-10 (set 2026-07-02)
-```
-
-`#42` is the application number, the first date is the pinned NEXT follow-up
-date, and `(set …)` is the day the pin was made. Pins take precedence over
-the computed schedule until a follow-up is logged on or after the set-date;
-the latest pin per application wins; deleting the line clears the pin. The pin
-seeded at apply time stops counting once `status-log.tsv` shows the application
-moved on to Responded, Assessment or Interview.
-
-Pins may be seeded AUTOMATICALLY when an application turns Applied —
-`node followup-seed.mjs <num>` (run by the `apply` mode's Step 9) appends a
-pin scheduling the first follow-up at apply date + the `applied_first`
-cadence. Seeding is idempotent, and a stale pin left behind by a later
-Rejected/Discarded transition is harmless because the cadence analysis
-ignores non-actionable statuses.
-
 ## Step 6 — Summary
 
 After showing all drafts, summarize:
@@ -263,6 +150,13 @@ These defaults can be overridden via `node followup-cadence.mjs --applied-days N
 ## Source and license
 
 From https://github.com/career-ops-hq/career-ops (commit 2b4c042f69d5), path `modes/followup.md`. The text is upstream's. Changes: none to the text ; a note added at the top.
+
+Sections left out:
+- followup.md: Step 0: Check that follow-ups are on
+- followup.md: Step 1 — Run Cadence Script
+- followup.md: Step 1b — Employer Response-Latency Check
+- followup.md: Step 2 — Display Dashboard
+- followup.md: Step 5 — Record Follow-ups
 
 ```text
 MIT License

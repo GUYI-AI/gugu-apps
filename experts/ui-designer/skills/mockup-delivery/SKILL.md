@@ -36,6 +36,7 @@ description: How to turn a brief into a high-fidelity mock people can open and s
   .row { display:flex; gap:32px; align-items:flex-start; margin-bottom:40px; }
   figure figcaption { font-size:14px; margin-bottom:8px; }
   .screen { width:390px; height:844px; background:var(--bg); color:var(--fg); border-radius:32px; overflow:hidden; display:flex; flex-direction:column; border:1px solid var(--line); }
+  .screen.auto { height:auto; min-height:120px; padding-bottom:16px; } /* 组件规范画板：高度随内容 */
   .screen.desktop { width:1280px; height:800px; border-radius:12px; }
   .top, .bottom { padding:16px; flex:none; }
   .content { flex:1; min-height:0; overflow:hidden; padding:0 16px; display:flex; flex-direction:column; gap:12px; }
@@ -119,7 +120,7 @@ addEventListener('load', () => {
 
 ```bash
 # 1. 自查：输出里的 AUDIT 行给出页面尺寸和问题数
-<browser> --headless=new --disable-gpu --dump-dom "file:///绝对路径/mock.html" | sed -n '/<pre id="audit"/,/<\/pre>/p'
+<browser> --headless=new --disable-gpu --dump-dom "file:///绝对路径/mock.html" | grep -zo '<pre id="audit"[^<]*' | tr -d '\0'
 # 2. 截图：窗口宽高用上一步 AUDIT 给出的 size（宽不小于 500）
 <browser> --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=宽,高 --screenshot="/绝对路径/mock.png" "file:///绝对路径/mock.html"
 ```

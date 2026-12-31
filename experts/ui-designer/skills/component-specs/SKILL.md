@@ -27,4 +27,4 @@ description: Rules for writing component specs developers can build from: sizes,
 - 断点：小于 640 单列；640 到 1023 两列或侧栏收起；1024 起侧栏常驻。
 
 ## 交付
-规范要能看见：按 `mockup-delivery` 的模板做一页 HTML，把每个组件的每个状态摆出来（悬停、按下这类用固定的类名画出静态样子），亮暗各一份，再附上面的表。
+规范要能看见：按 `mockup-delivery` 的模板做一页 HTML，把每个组件的每个状态摆出来（悬停、按下这类用固定的类名画出静态样子），亮暗各一份（画板用 `.screen.auto`），再附上面的表。按钮边框和聚焦环对背景的对比度要 3:1，模板的自查不查这两项，自己算。

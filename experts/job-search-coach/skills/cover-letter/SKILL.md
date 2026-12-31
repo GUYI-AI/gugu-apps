@@ -4,6 +4,8 @@ description: "Write a cover letter for one job from the candidate's real experie
 ---
 
 > This is a mode file from career-ops. It assumes a local career-ops workspace (`cv.md`, `config/profile.yml`, trackers, `*.mjs` scripts, slash commands, other mode files). Unless the user has that workspace: use the resume and preferences they give you, skip tracker and file bookkeeping, and do not say a script check ran. Scripts and data are not in this package. To use them, first tell the user you are about to download and run code from https://github.com/career-ops-hq/career-ops, and go on only if they agree and this computer has git and the needed runtime: `git clone https://github.com/career-ops-hq/career-ops ~/.cache/expert-tools/career-ops && git -C ~/.cache/expert-tools/career-ops checkout 2b4c042f69d521cd5685712c323f49fb13dd2a1f`. The full workspace (scripts, templates, job scanning) is that repository; it needs Node.js. Otherwise do the step by hand and say that you did.
+> 
+> Sections of the upstream text that need its local workspace or scripts are left out; they are listed at the end.
 
 # Mode: cover — Cover Letter Generator
 
@@ -300,112 +302,17 @@ Resolve the cover-letter template with the shared resolver (do not hardcode `cov
 
 Fill the resolved template's `{{...}}` placeholders. A non-zero exit means the named template is missing/invalid — surface it, do not silently fall back.
 
-## Step 9 — Generate PDF
-
-Only after explicit user approval.
-
-Before rendering, run the shared fact validator against the assembled cover
-letter HTML. It checks metric-like claims plus explicitly asserted employers,
-titles, and tools against `cv.md`, `article-digest.md`, and the optional
-`config/cv-facts.json` allowlist. The answers on this payload count only for a
-number the letter states as a plan. The validator returns a stable `pass`, `warn`, or `block` verdict. Advisory
-`warn_phrases` do not stop PDF generation. A block verdict stops PDF generation.
-
-Copy each Step 5 answer and each Step 6 answer into `user_inputs` verbatim.
-A number the candidate wrote there supports the same number when the letter
-states it as a plan, as in "I will read the last 6 months of incident reviews".
-It never supports an employer, a title, a tool, or past experience. "I have 6
-months of incident-response experience" still needs `cv.md` or
-`article-digest.md`, whatever the answers say. A number that is in none of
-`cv.md`, `article-digest.md`, and `user_inputs` still blocks the PDF. Do not rewrite the candidate's wording to get past the gate, and do not
-add a plan to cv.md to make the gate pass. Career evidence belongs in `cv.md`
-or `article-digest.md`. A verified exception belongs in `config/cv-facts.json`.
-
-An `answers` object is also a source. Its string values count, including a
-nested list such as gap answers. The rendered letter is not a source for itself.
-
-Assemble the JSON payload:
-
-```json
-{
-  "candidate": {
-    "name": "{from profile.yml}",
-    "email": "{from profile.yml}",
-    "phone": "{from profile.yml, omit if empty}",
-    "location": "{from profile.yml}",
-    "linkedin": "{from profile.yml, omit if empty}",
-    "github": "{from profile.yml, omit if empty}",
-    "credentials": ["{degree}", "{MBA}", "{cert}"]
-  },
-  "letter": {
-    "role_title": "{exact from JD}",
-    "company": "{company name}",
-    "city": "{JD city}",
-    "date": "{YYYY-MM-DD}",
-    "greeting": "{optional salutation, e.g. 'Dear Jane Smith,'; omit the key to skip the salutation}",
-    "opening": "{approved opening paragraph}",
-    "profile_intro": "{approved profile intro}",
-    "achievements": [
-      {"lead": "...", "impact": "..."}
-    ],
-    "problems_section": "{approved problems paragraph}",
-    "closing": "{approved closing, including the AI-use note if approved}",
-    "language_closing": "{approved language sentence or null}"
-  },
-  "user_inputs": [
-    "{each Step 5 answer, verbatim}",
-    "{Step 6 answer A, verbatim}",
-    "{Step 6 answer B, verbatim}",
-    "{Step 6 answer C, verbatim}",
-    "{Step 6 answer D, verbatim}"
-  ]
-}
-```
-
-Each `achievements[].lead` must be a bare phrase with no trailing comma or other punctuation — `generate-cover-letter.mjs` appends the comma when rendering (see Step 7).
-
-Write payload to `/tmp/cover-payload-{company-slug}.json`.
-
-Leave `output_path` out of the payload. The script names the file itself: with a report it is `output/{NNN}-{company-slug}-cover-{candidate-slug}-{YYYY-MM-DD}.pdf` (the one standard in `lib/output-names.mjs`), so the cover letter sorts next to the CV for the same application.
-
-Cover drafts, coverage reports and other agent working files are not deliverables: write them to `output/diagnostics/{NNN}-{company-slug}-{kind}.{ext}` (the rule in `DATA_CONTRACT.md`), never loose in `output/`. Delete the payload JSON after a successful render.
-
-Run, passing the report number when an evaluation report exists for this role (slug mode, or any role already in the tracker):
-```bash
-node generate-cover-letter.mjs --payload /tmp/cover-payload-{company-slug}.json --report {NNN}
-```
-
-With no report, omit `--report`; the file falls back to `output/{company}-{role}-cover.pdf`.
-
-Report the output path and file size. If the script reports the cover letter over its page budget, nothing was written: there is no path to report and no `PDF generated` note to add; trim and rerun first.
-
----
-
-## Step 10 — Post-generation note
-
-After the PDF is confirmed, add a brief note:
-
-- Any JD keywords from Step 4 that could not be incorporated naturally (flag for manual review)
-- Which gap acknowledgments were included and which were omitted, and why
-- Whether the word count hit the 350-420 target (if short or long, note it)
-
----
-
-## Slug mode specifics
-
-When invoked as `/career-ops cover {slug}`:
-
-1. Find the matching report in `reports/` by slug
-2. Extract the `## Cover Letter Draft` section — use it as a pre-populated starting point for the draft
-3. Run all steps as normal (research, keywords, prompts, gaps) — the draft is a starting point, not the final output
-4. When presenting the draft in Step 8, show what was auto-generated and what was changed based on the user's answers
-5. After PDF generation, update the report's `## Cover Letter Draft` section with a note: `PDF generated: output/{path} on {date}`
 
 ---
 
 ## Source and license
 
 From https://github.com/career-ops-hq/career-ops (commit 2b4c042f69d5), path `modes/cover.md`. The text is upstream's. Changes: none to the text ; a note added at the top.
+
+Sections left out:
+- cover.md: Step 9 — Generate PDF
+- cover.md: Step 10 — Post-generation note
+- cover.md: Slug mode specifics
 
 ```text
 MIT License
