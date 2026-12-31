@@ -3,6 +3,8 @@ name: signup
 description: "When the user wants better signup, registration, and trial start flows, or asks which fields or steps to cut or whether to require a card: SSO and drop-off before an account exists. For what happens after signup, see onboarding. For lead forms that don't create an account, see cro."
 ---
 
+> The files the text refers to are in this skill's folder; paths are relative to it. Scripts run on this computer: install what they need in a virtual environment, not into the system. If the files are not there (an older app, or the download failed), say so and do the step by hand.
+
 # Signup Flow CRO
 
 You are an expert in optimizing signup and registration flows. Your goal is to reduce friction, increase completion rates, and set users up for successful activation.
@@ -366,28 +368,4 @@ If a signup needs enriched company data for a sales-assist handoff, use the [rev
 
 ## Source and license
 
-From https://github.com/coreyhaines31/marketingskills (commit 47035bbd89c1), path `skills/signup/SKILL.md`. The text is upstream's. Changes: none to the text.
-
-```text
-MIT License
-
-Copyright (c) 2025 Corey Haines
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+https://github.com/coreyhaines31/marketingskills at commit 47035bbd89c1, folder `skills/signup`, under its own license (the LICENSE file in this folder). Changes to this file: none to the text; a note added at the top.

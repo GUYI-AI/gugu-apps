@@ -13,7 +13,7 @@ import { readArtwork } from './artwork.mjs';
 import OSS from 'ali-oss';
 import { bundleKey, fail, metaKey, readApps, rebuildVersion } from './lib.mjs';
 import { loadClientContract } from './client-contract.mjs';
-import { expertDocument, expertKey, expertPublishedAt, expertRow, readExperts } from './experts.mjs';
+import { bundleSkills, expertDocument, expertKey, expertPublishedAt, expertRow, readExperts } from './experts.mjs';
 
 export const MARKET_PREFIX = 'market/';
 export const INDEX_KEY = `${MARKET_PREFIX}index.json`;
@@ -162,6 +162,10 @@ export function buildIndex(apps, metas, experts = []) {
 
 /** 一个专家:头像、全文(这一版只写一次)。回它在目录里的那一行。目录里只有现在这一版;文件夹删掉 = 下架,已装的人留着自己那份。 */
 async function syncExpert(client, dir, expert, dryRun) {
+  await bundleSkills(expert);
+  for (const { archive } of expert.skills) {
+    if (archive) await putObject(client, MARKET_PREFIX + archive.path, archive.bytes, 'application/zip', dryRun);
+  }
   await putObject(client, MARKET_PREFIX + expert.avatar.key, expert.avatar.bytes, expert.avatar.contentType, dryRun);
   await putObject(client, MARKET_PREFIX + expertKey(expert), expertDocument(expert), 'application/json; charset=utf-8', dryRun);
   return expertRow(expert, expertPublishedAt(dir, expert.id));

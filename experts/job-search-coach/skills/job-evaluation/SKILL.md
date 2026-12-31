@@ -3,7 +3,7 @@ name: job-evaluation
 description: "Evaluate one job posting against the candidate: fit, gaps, level, pay, interview plan and whether the posting looks real. Use when the user pastes a job and asks whether to apply."
 ---
 
-> This is a mode file from career-ops. It assumes a local career-ops workspace (`cv.md`, `config/profile.yml`, trackers, `*.mjs` scripts, slash commands, other mode files). Unless the user has that workspace: use the resume and preferences they give you, skip tracker and file bookkeeping, and do not say a script check ran. Scripts and data are not in this package. To use them, first tell the user you are about to download and run code from https://github.com/career-ops-hq/career-ops, and go on only if they agree and this computer has git and the needed runtime: `git clone https://github.com/career-ops-hq/career-ops ~/.cache/expert-tools/career-ops && git -C ~/.cache/expert-tools/career-ops checkout 2b4c042f69d521cd5685712c323f49fb13dd2a1f`. The full workspace (scripts, templates, job scanning) is that repository; it needs Node.js. Otherwise do the step by hand and say that you did.
+> This is a mode file from career-ops. It assumes a local career-ops workspace (`cv.md`, `config/profile.yml`, trackers, `*.mjs` scripts, slash commands, other mode files). Unless the user has that workspace: use the resume and preferences they give you, skip tracker and file bookkeeping, and do not say a script check ran. The workspace's scripts (PDF output, job scanning) are not part of this skill: career-ops is installed as its own workspace, from https://github.com/career-ops-hq/career-ops. Without it, do the step by hand and say so.
 > 
 > This skill is in 2 parts: `job-evaluation`, `job-evaluation-more`.
 > 

@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fail, readApps, rebuildVersion, validateApp } from './lib.mjs';
 import { loadClientContract } from './client-contract.mjs';
-import { expertChangeProblems, inspectExpertDir } from './experts.mjs';
+import { bundleSkills, expertChangeProblems, inspectExpertDir } from './experts.mjs';
 
 const { values } = parseArgs({ options: { base: { type: 'string' }, dir: { type: 'string', default: 'apps' }, experts: { type: 'string', default: 'experts' } } });
 
@@ -61,7 +61,7 @@ if (values.base) {
 const experts = existsSync(values.experts) ? readdirSync(values.experts) : [];
 for (const id of experts) {
   try {
-    const expert = inspectExpertDir(join(values.experts, id), id);
+    const expert = await bundleSkills(inspectExpertDir(join(values.experts, id), id));
     if (values.base) problems.push(...expertChangeProblems(expert, values.experts, values.base));
   } catch (error) {
     problems.push(error.message);

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { loadClientContract } from './client-contract.mjs';
-import { inspectExpertDir, pictureExtras, readExperts } from './experts.mjs';
+import { bundleSkills, expertDocument, inspectExpertDir, pictureExtras, readExperts } from './experts.mjs';
 import { inspectAppDir, packDir, sha256 } from './lib.mjs';
 import { INDEX_KEY, putObject, readBack, sync } from './sync.mjs';
 
@@ -468,7 +468,11 @@ function writeExpert(expert = {}, files = {}) {
 }
 
 test('experts: every published one passes its own check', () => {
-  const experts = readExperts(join(scripts, '..', 'experts'));
+  // Their pinned upstream folders are fetched from where they are, not from this test's local repositories.
+  const base = process.env.GUGU_APPS_GIT_BASE;
+  delete process.env.GUGU_APPS_GIT_BASE;
+  let experts;
+  try { experts = readExperts(join(scripts, '..', 'experts')); } finally { process.env.GUGU_APPS_GIT_BASE = base; }
   assert.ok(experts.length > 0);
   assert.equal(new Set(experts.map((expert) => expert.texts.name)).size, experts.length);
 });
@@ -490,7 +494,24 @@ test('experts: a folder is refused for what an account could not install, and sa
   assert.match(problems({}, { 'avatar.webp': PNG }), /one picture named avatar/);
   assert.match(problems({}, { 'run.sh': 'x' }), /unknown files run\.sh/);
   assert.match(problems({}, { 'skills/house-style/SKILL.md': '# no front matter' }), /front matter/);
-  assert.match(problems({}, { 'skills/house-style/helper.py': 'x' }), /one SKILL\.md and nothing else/);
+  assert.match(problems({}, { 'skills/house-style/source.json': '{"repo":"x"}' }), /source\.json: \{"repo"/);
+  assert.match(problems({}, { 'skills/house-style/notes.md': '看\u200B看' }), /notes\.md: holds a character nobody sees/);
+});
+
+test('experts: a skill folder is one archive the document names', async () => {
+  const dir = writeExpert({}, { 'skills/house-style/b.py': 'print(1)', 'skills/house-style/a.md': '# a' });
+  const skill = async () => {
+    const expert = await bundleSkills(inspectExpertDir(dir, 'proofreader'));
+    return { expert, document: JSON.parse(expertDocument(expert)).skills[0] };
+  };
+  const { expert, document } = await skill();
+  assert.deepEqual(expert.skills[0].files.map(([path]) => path), ['a.md', 'b.py']);
+  assert.match(document.bundle.path, /^experts\/proofreader\/skills\/house-style-[0-9a-f]{64}\.zip$/);
+  assert.equal(document.bundle.bytes, expert.skills[0].archive.bytes.byteLength);
+  assert.deepEqual((await skill()).document, document);
+  assert.throws(() => expertDocument(inspectExpertDir(dir, 'proofreader')), /not packed/);
+  writeExpert();
+  assert.equal('bundle' in (await skill()).document, false);
 });
 
 test('experts: a text is all visible and only text', () => {

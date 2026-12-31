@@ -1,6 +1,6 @@
 ---
 name: deck-local
-description: 用本机现有工具做可编辑的 .pptx、加备注和原生图表、渲染检查。没有取 ppt-master 脚本时就按这个做。
+description: 用本机现有工具做可编辑的 .pptx、加备注和原生图表、渲染检查。本机跑不了 ppt-master 的脚本时就按这个做。
 ---
 
 # 本机做稿
