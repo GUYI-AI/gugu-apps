@@ -357,6 +357,23 @@
       "hide": true
     }
   ],
+  "team-board": [
+    {
+      "src": "media/team-board/cb7c74d28a752b48958d765ff52c080e657379daf11116a224a46505ccc12174.png",
+      "zh": "一张表看清每件事走到哪一步",
+      "en": "See where each task stands"
+    },
+    {
+      "src": "media/team-board/4f2d6f751f832b6e99bdbd0aec0a17a1b6e18dd5db193e95236904951689b09a.png",
+      "zh": "定时提醒报告人更新进度",
+      "en": "Remind reporters to update progress"
+    },
+    {
+      "src": "media/team-board/60e0bca8187f8ef7f7a40cc28d4920aaae8038668d387be0b7845a643723f7fa.png",
+      "zh": "在深色侧栏里查看任务进度",
+      "en": "Check progress in a dark side panel"
+    }
+  ],
   "turtle-soup": [
     {
       "src": "media/turtle-soup/ac5df95fc41ff375b0516b61e9bc1b34a248e9bd335152f015c1f4cca503f0cc.jpg",
