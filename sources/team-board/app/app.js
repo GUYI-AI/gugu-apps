@@ -1,6 +1,7 @@
 // 团队看板's page: draws the chat's board. It writes one thing only, how often reporters are asked. Progress is what
 // each reporter records through the tool.
 import { STAGES, inReadingOrder, isFolded, isLost, reportersToAsk } from './lib/core.js'
+import { exportPage } from './lib/export.js'
 import { wordsFor } from './words.js'
 
 const g = window.gugu
@@ -27,6 +28,8 @@ function label() {
   $('#every-name').textContent = t.every
   $('header label').title = t.everyHelp
   for (const option of $('#every').options) option.textContent = t.intervals[option.value]
+  $('#export').textContent = t.export
+  $('#export').title = t.exportHelp
 }
 label()
 const note = (text) => { $('#note').textContent = text }
@@ -149,6 +152,26 @@ function show({ query }) {
 }
 
 $('#every').addEventListener('change', (event) => { f.data.every = Number(event.target.value) })
+
+/** The board as a page of its own, kept in the chat's folder; saving it out or forwarding it is a click of its own. */
+async function exportBoard() {
+  const now = Date.now()
+  const pad = (n) => String(n).padStart(2, '0')
+  const d = new Date(now)
+  const name = `${t.app} ${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}.html`
+  const html = exportPage(f.data, { t, nameOf, chat: ctx.chat.name, now })
+  const [entry] = await g.files.upload({ chat: ctx.chat.id }, new File([html], name, { type: 'text/html' }))
+  const act = (call) => () => g.files[call](entry).catch((error) => g.reportError(`Team Board could not ${call} the export: ${error.message}`))
+  $('#exported').replaceChildren(h('span', {}, t.exported(entry.name)),
+    h('button', { onclick: act('download') }, t.saveAs), h('button', { onclick: act('forward') }, t.forward))
+}
+$('#export').addEventListener('click', (event) => {
+  const button = event.currentTarget
+  button.disabled = true
+  exportBoard()
+    .catch((error) => g.reportError(`Team Board could not export the board: ${error.message}`))
+    .finally(() => { button.disabled = false })
+})
 f.onChange(draw)
 f.onStatus((status) => note({ offline: t.offline, gone: t.gone }[status] ?? ''))
 g.onContextChanged?.((next) => { ctx = next; t = wordsFor(ctx.locale); label(); draw() })

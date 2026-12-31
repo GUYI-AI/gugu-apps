@@ -7,6 +7,8 @@ body { margin: 0 auto; max-width: 1000px; container-type: inline-size; }
 .top small { font-size: var(--em-font-caption); }
 #note { margin: var(--em-spacing-sm) var(--em-spacing-lg) 0; }
 #note:empty { display: none; }
+#exported { display: flex; flex-wrap: wrap; align-items: center; gap: var(--em-spacing-sm); margin: var(--em-spacing-sm) var(--em-spacing-lg) 0; }
+#exported:empty { display: none; }
 #page { padding: 0 var(--em-spacing-lg) var(--em-spacing-2xl); }
 h2 { margin: var(--em-spacing-2xl) 0 var(--em-spacing-md); font-size: var(--em-font-title); }
 details > summary { margin: var(--em-spacing-md) 0 var(--em-spacing-sm); color: var(--em-foreground-muted); }
