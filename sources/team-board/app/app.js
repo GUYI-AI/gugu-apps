@@ -57,10 +57,11 @@ const mention = (id) => (event) => {
 const person = (id, ...content) => (members.has(id)
   ? h('button', { class: 'who', title: t.mentionTitle(nameOf(id)), onclick: mention(id), onkeydown: (e) => e.stopPropagation() }, ...content)
   : content)
-/** Puts this item into the chat's composer as a pill that opens the board at it; the person writes on and sends. */
+/** Puts this item into the chat's composer as a pill that opens the board at it; the person writes on and sends. No `to`:
+ *  a draft with refs goes to the chat the board's file is in, and gugu refuses both at once. */
 const cite = (task) => (event) => {
   event.stopPropagation()
-  g.dispatch('', { draft: true, to: { chat: ctx.chat.id }, refs: [{ file: f.entry, at: { task: task.id }, label: task.title }] })
+  g.dispatch('', { draft: true, refs: [{ file: f.entry, at: { task: task.id }, label: task.title }] })
     .catch((error) => g.reportError(`Team Board could not write into the composer: ${error.message}`))
 }
 const time = (iso) => (iso ? h('gugu-time', { datetime: iso }) : t.never)
@@ -88,7 +89,7 @@ function taskRow(task) {
     // Not a <button>: the reporter inside is one of its own.
     h('div', { class: 'item', role: 'button', tabindex: '0', 'aria-expanded': String(open), onclick: toggle, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } } },
       h('span', { class: 'title' }, person(task.reporter, face(task.reporter)), h('span', { class: 'what' }, task.title, h('span', { class: `tag ${task.state}` }, t.states[task.state]), h('small', {}, lost ? [h('b', {}, t.lost(silent(task.at, now))), ` · ${t.reporter} `, person(task.reporter, nameOf(task.reporter))] : [`${t.reporter} `, person(task.reporter, nameOf(task.reporter)), ' · ', time(task.at)])),
-        h('button', { class: 'cite', title: t.cite, 'aria-label': t.cite, onclick: cite(task), onkeydown: (e) => e.stopPropagation() }, h('gugu-icon', { name: 'quote' }))),
+        h('button', { class: 'cite', title: t.cite, 'aria-label': t.cite, onclick: cite(task), onkeydown: (e) => e.stopPropagation() }, h('gugu-icon', { name: 'reply' }))),
       h('span', { class: 'steps' }, STAGES.map((stage, k) => dot(task, stage, k)),
         h('span', { class: `at ${task.state}` }, `${t.stages[task.stage]} · ${t.states[task.state]}`)),
       h('span', { class: 'now' }, task.now)),

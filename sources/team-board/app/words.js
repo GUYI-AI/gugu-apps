@@ -17,7 +17,7 @@ const ZH = {
   filters: { all: '全部', mine: '我提的', wait: '等人', doing: '进行中', back: '被打回', done: '做完了' },
   thing: '事情', now: '现在', nothing: '这一类现在没有事情', earlier: '更早做完的', noVersions: '还没有版本记录', oldVersions: '旧版本',
   tasks: '任务图', versions: '版本图', legendName: '图例',
-  legend: '● 走过　○ 还没到　红点被打回　斜纹跳过　大圆点是现在停在哪：蓝 进行中，橙 等人，绿 做完了。点一行看经过；点头像或名字，把 @TA 放进输入框；点引号，把这一条引用进去。',
+  legend: '● 走过　○ 还没到　红点被打回　斜纹跳过　大圆点是现在停在哪：蓝 进行中，橙 等人，绿 做完了。点一行看经过；点头像或名字，把 @TA 放进输入框；点回复箭头，把这一条引用进去。',
   offline: '离线：看到的是上次连上时的样子', gone: '这块板的文件不在了',
   reminder: (tasks) => `团队看板到点了：请用 team-board__record 记一下进度（${list(tasks, '「', '」', '')}）。改了什么写什么；没变化就原样再记一次 task.now。记完即可，不用回复。`,
 }
@@ -35,7 +35,7 @@ const EN = {
   filters: { all: 'All', mine: 'Mine', wait: 'Waiting', doing: 'In progress', back: 'Sent back', done: 'Done' },
   thing: 'Item', now: 'Now', nothing: 'Nothing here right now', earlier: 'Finished earlier', noVersions: 'No versions recorded yet', oldVersions: 'Older versions',
   tasks: 'Tasks', versions: 'Versions', legendName: 'Legend',
-  legend: '● passed　○ not reached　red: sent back　striped: skipped　The big dot is where it stands: blue in progress, orange waiting, green done. Verify is the agent’s own check, Review is yours. Click a row for its history; click a face or name to @ them in the message box, or the quote mark to cite the item there.',
+  legend: '● passed　○ not reached　red: sent back　striped: skipped　The big dot is where it stands: blue in progress, orange waiting, green done. Verify is the agent’s own check, Review is yours. Click a row for its history; click a face or name to @ them in the message box, or the reply arrow to cite the item there.',
   offline: 'Offline: this is how it looked when last connected', gone: 'This board’s file is gone',
   reminder: (tasks) => `Team Board reminder: record progress with team-board__record (${list(tasks, '“', '”', ', ')}). Write what changed; if nothing did, record the same task.now again. No reply needed.`,
 }
