@@ -3,7 +3,7 @@ name: meeting-templates
 description: "Section layouts for general meetings, project syncs, standups, retrospectives and client calls. Pick one by meeting type before writing minutes."
 ---
 
-> Each block lists the sections of one layout and what goes in each. Segment and timestamp columns only when the transcript has them.
+> Each block lists the sections of one layout and what goes in each; translate the headings into the language of the minutes. A product weekly is a general meeting unless it tracks milestones, then it is a project sync. Keep only the columns you have material for. Every layout also gets the open questions and disagreements, and the expert's own output format wins over these.
 
 ## standard_meeting
 

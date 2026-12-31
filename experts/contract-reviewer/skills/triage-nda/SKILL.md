@@ -7,9 +7,7 @@ description: "Rapidly triage an incoming NDA and classify it as GREEN (standard 
 
 # /triage-nda -- NDA Pre-Screening
 
-> If you see unfamiliar placeholders or need to check which tools are connected, see [CONNECTORS.md](../../CONNECTORS.md).
 
-Triage the NDA: @$1
 
 Rapidly triage incoming NDAs against standard screening criteria. Classify the NDA for routing: standard approval, counsel review, or full legal review.
 
@@ -266,6 +264,6 @@ For YELLOW and RED classifications:
 
 ## Source and license
 
-From https://github.com/anthropics/knowledge-work-plugins (commit cda82fc85302), path `legal/skills/triage-nda/SKILL.md`. The text is upstream's. Changes: none to the text ; a note added at the top.
+From https://github.com/anthropics/knowledge-work-plugins (commit cda82fc85302), path `legal/skills/triage-nda/SKILL.md`. The text is upstream's. Changes: slash-command placeholder and connector-file lines removed ; a note added at the top.
 
 Licensed under Apache-2.0; the full text is in the skill `license-apache-2-0`.

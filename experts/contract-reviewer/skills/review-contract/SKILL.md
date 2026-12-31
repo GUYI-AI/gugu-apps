@@ -7,7 +7,6 @@ description: "Review a contract against your organization's negotiation playbook
 
 # /review-contract -- Contract Review Against Playbook
 
-> If you see unfamiliar placeholders or need to check which tools are connected, see [CONNECTORS.md](../../CONNECTORS.md).
 
 Review a contract against your organization's negotiation playbook. Analyze each clause, flag deviations, generate redline suggestions, and provide business impact analysis.
 
@@ -19,7 +18,6 @@ Review a contract against your organization's negotiation playbook. Analyze each
 /review-contract <contract file or URL>
 ```
 
-Review the contract: @$1
 
 ## Workflow
 
@@ -362,6 +360,6 @@ Structure the output as:
 
 ## Source and license
 
-From https://github.com/anthropics/knowledge-work-plugins (commit cda82fc85302), path `legal/skills/review-contract/SKILL.md`. The text is upstream's. Changes: none to the text ; a note added at the top.
+From https://github.com/anthropics/knowledge-work-plugins (commit cda82fc85302), path `legal/skills/review-contract/SKILL.md`. The text is upstream's. Changes: slash-command placeholder and connector-file lines removed ; a note added at the top.
 
 Licensed under Apache-2.0; the full text is in the skill `license-apache-2-0`.

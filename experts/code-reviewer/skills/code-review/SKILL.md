@@ -4,22 +4,13 @@ description: "Review code changes for security, performance, and correctness. Tr
 ---
 
 > Placeholders like `~~source control` mean whatever tool you have for that (for code: git and gh).
+> 
+> Sections of the upstream text that need its local workspace or scripts are left out; they are listed at the end.
 
 # /code-review
 
-> If you see unfamiliar placeholders or need to check which tools are connected, see [CONNECTORS.md](../../CONNECTORS.md).
 
 Review code changes with a structured lens on security, performance, correctness, and maintainability.
-
-## Usage
-
-```
-/code-review <PR URL or file path>
-```
-
-Review the provided code changes: @$1
-
-If no specific file or URL is provided, ask what to review.
 
 ## How It Works
 
@@ -99,19 +90,6 @@ If no specific file or URL is provided, ask what to review.
 [Approve / Request Changes / Needs Discussion]
 ```
 
-## If Connectors Available
-
-If **~~source control** is connected:
-- Pull the PR diff automatically from the URL
-- Check CI status and test results
-
-If **~~project tracker** is connected:
-- Link findings to related tickets
-- Verify the PR addresses the stated requirements
-
-If **~~knowledge base** is connected:
-- Check changes against team coding standards and style guides
-
 ## Tips
 
 1. **Provide context** — "This is a hot path" or "This handles PII" helps me focus.
@@ -122,6 +100,10 @@ If **~~knowledge base** is connected:
 
 ## Source and license
 
-From https://github.com/anthropics/knowledge-work-plugins (commit cda82fc85302), path `engineering/skills/code-review/SKILL.md`. The text is upstream's. Changes: none to the text ; a note added at the top.
+From https://github.com/anthropics/knowledge-work-plugins (commit cda82fc85302), path `engineering/skills/code-review/SKILL.md`. The text is upstream's. Changes: slash-command placeholder and connector-file lines removed ; a note added at the top.
+
+Sections left out:
+- SKILL.md: Usage
+- SKILL.md: If Connectors Available
 
 Licensed under Apache-2.0; the full text is in the skill `license-apache-2-0`.
