@@ -1,6 +1,6 @@
 import { sprite, bar } from './pixel-kit.js'
 import { agentCounts, folderKey, inFocus, isRecent, selectedTargets, short, sourceHomes } from './scope.js'
-import { wordsFor } from './words.js'
+import { gitInstallHint, wordsFor } from './words.js'
 
 const g = window.gugu
 const root = document.getElementById('app')
@@ -134,7 +134,7 @@ async function run(target, script) {
     // Refused: the text is not one the person enabled (a reinstall forgets them), so it waits again.
     if (error.code === 'denied') { delete data.approved[script.id]; await writeJson('approved.json', data.approved) }
     reading.problem = error.message
-    reading.unreachable = error.code === 'unavailable'
+    reading.unreachable = target.key !== 'here' && error.code === 'unavailable'
   }
   ;(data.readings[target.key] ??= {})[script.id] = reading
   await writeJson(`readings/${target.key}/${script.id}.json`, reading)
@@ -239,6 +239,7 @@ function home() {
     ${other ? `<p class="scope-note"><button type="button" class="link" data-do="computers">${t.unselected(other)}</button></p>` : ''}
     ${machines.some(target => !target.online) ? `<p class="muted">${t.cachedOnly}</p>` : ''}
     ${data.scripts.some(script => runnable(script) && !enabled(script)) ? `<div class="note wait"><span>${t.updateFinder}</span><button type="button" data-do="pipes">${t.pipelines}</button></div>` : ''}`
+  if (!checked && !waiting && readings.some(rows => rows.some(row => row.problem))) return header
   if (!checked) return `${header}<div class="empty"><h3>${t.empty}</h3><p>${t.emptyBody}</p></div>`
   const started = list.filter((entry) => entry.start).sort((a, b) => b.start.day.localeCompare(a.start.day))[0]
   const full = list.filter((entry) => entry.memory.length).sort((a, b) => fullness(b) - fullness(a))[0]
@@ -271,7 +272,8 @@ function home() {
 function failures(machines) {
   const notes = machines.flatMap((target) => Object.values(data.readings[target.key] ?? {}).filter((reading) => reading.problem && !state.busy.has(`${target.key}/${reading.script}`)).map((reading) => {
     const script = data.scripts.find((one) => one.id === reading.script)
-    return `<div class="note bad" role="alert"><span><strong>${esc(t.scanFailed(script?.name ?? reading.script, target.name))}</strong>${esc(reading.problem)}<br>${reading.foundAt ? esc(t.scanKept(ago(reading.foundAt))) : t.scanNone}</span>${script && target.online ? `<button type="button" data-retry="${esc(`${target.key}/${script.id}`)}">${t.retry}</button>` : ''}</div>`
+    const detail = esc(gitInstallHint(reading.problem, t, t.retry)) || `${esc(reading.problem)}<br>${reading.foundAt ? esc(t.scanKept(ago(reading.foundAt))) : t.scanNone}`
+    return `<div class="note bad" role="alert"><span><strong>${esc(t.scanFailed(script?.name ?? reading.script, target.name))}</strong>${detail}</span>${script && target.online ? `<button type="button" data-retry="${esc(`${target.key}/${script.id}`)}">${t.retry}</button>` : ''}</div>`
   }))
   return notes.join('')
 }
@@ -377,7 +379,7 @@ function pipes() {
     const acts = fresh ? `${script.by !== undefined ? `<button type="button" data-drop="${esc(script.id)}">${t.drop}</button>` : ''}<button type="button" class="primary" data-enable="${esc(script.id)}">${t.enable}</button>`
       : `<button type="button" data-run="${esc(script.id)}" ${busy || !target.online ? 'disabled' : ''}>${t.rerun}</button>`
     return `<li class="pipe"><div class="top"><div><div class="t">${esc(script.name)}${fresh ? `<span class="tag wait">${t.waiting}</span>` : ''}</div><div class="d">${meta}</div></div><div class="a">${acts}</div></div>
-      ${reading?.problem ? `<div class="note bad" role="alert"><span>${reading.unreachable ? `<strong>${esc(t.unreachable(target.name))}</strong>` : ''}${esc(reading.problem)}${reading.foundAt ? `<br>${t.lastTime(ago(reading.foundAt))}` : ''}</span></div>` : ''}
+      ${reading?.problem ? `<div class="note bad" role="alert"><span>${reading.unreachable ? `<strong>${esc(t.unreachable(target.name))}</strong>` : ''}${esc(gitInstallHint(reading.problem, t, t.rerun) || reading.problem)}${reading.foundAt ? `<br>${t.lastTime(ago(reading.foundAt))}` : ''}</span></div>` : ''}
       <details class="src"${narrow ? '' : ' open'}><summary>${t.script} <small>${t.scriptLines(shownText.trim().split('\n').length)}</small></summary><pre class="code">${esc(shownText)}</pre></details>
       ${!fresh && !enabled(script) ? `<div class="note wait"><span><strong>${t.changed}</strong>${esc(t.changedNote(by))}</span><button type="button" data-enable="${esc(script.id)}">${t.seeChange}</button></div><details class="src"><summary>${t.script} <small>${t.scriptLines(script.script.trim().split('\n').length)}</small></summary><pre class="code">${esc(script.script)}</pre></details>` : ''}
       ${reading?.rows.length ? `<details${narrow ? '' : ' open'}><summary>${t.foundFiles} <small>${t.countOf(reading.rows.length)}</small></summary>${table(reading.rows)}</details>` : ''}</li>` }

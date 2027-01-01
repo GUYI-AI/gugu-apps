@@ -8,4 +8,4 @@ Choose the computers to include. Each row belongs to one computer and one absolu
 - Which old rules a newer one overrides, which memory nobody opened in 30 days, and which two say the same thing or contradict takes reading: press Have an agent check and the agent you pick reads them. Each item says where the original text is, why it counts and how to fix it, and waits for your Fix; a snapshot is kept before anything changes.
 - For another kind of agent (Gemini, OpenCode), have an agent write a new script; it waits for you the same way.
 
-Context does not read credentials and sends no messages. It cannot find files on Windows.
+Local checks on Windows require a Gugu client with Git Bash support and Git for Windows. Context does not read credentials or send messages.

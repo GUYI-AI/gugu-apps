@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LANGUAGES, wordsFor } from '../app/words.js'
+import { gitInstallHint, LANGUAGES, wordsFor } from '../app/words.js'
 
 const { zh: ZH, en: EN } = LANGUAGES
 const CJK = /[　-〿一-鿿＀-￯]/
@@ -28,4 +28,12 @@ test('the zh and en tables have the same shape, and en has no Chinese', () => {
 test('the page never calls what is written "capacity"', () => {
   assert.deepEqual(strings(ZH).filter((text) => text.includes('容量')), [])
   assert.deepEqual(strings(EN).filter((text) => /capacity/i.test(text)), [])
+})
+
+test('a cached Git for Windows error follows the page language and its retry button', () => {
+  const problem = 'Install Git for Windows to run scripts on this computer.'
+  assert.equal(gitInstallHint(problem, ZH, ZH.retry), '这台电脑没装 Git for Windows，装好后点「再试一次」。')
+  assert.equal(gitInstallHint(problem, EN, EN.retry), 'Install Git for Windows on this computer, then click “Try again”.')
+  assert.match(gitInstallHint(problem, ZH, ZH.rerun), /「重跑」/)
+  assert.equal(gitInstallHint('Connection refused', ZH, ZH.retry), '')
 })

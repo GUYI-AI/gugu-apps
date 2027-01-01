@@ -1,3 +1,7 @@
+## 0.6.1
+
+On Gugu clients with Git Bash support, both finders recognize Windows drive paths. Codex stops looking for a repository at the drive root. Git Bash batches file statistics to reduce process startup time. When the client reports that Git for Windows is missing, Context shows installation guidance in the current language. Review and enable both updated scripts in Pipelines.
+
 ## 0.6.0
 
 Choose which computers to check, distinguish absolute paths and profiles, and keep active work folders together without removing historical results. Recognize additional Claude user profiles after approval.

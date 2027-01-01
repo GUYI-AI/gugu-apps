@@ -15,7 +15,12 @@ homes | while read -r home; do [ -f "$home/AGENTS.md" ] && printf 'global-rule\t
 # sessions inside the host's 20 s, where grep read every whole line.
 all=$(sessions | tr '\n' '\0' | xargs -0 head -c 2048 /dev/null 2>/dev/null |
   awk '/^==> .* <==$/ { file = substr($0, 5, length($0) - 8); next }
-    file != "" { i = index($0, "\"cwd\":\""); if (i) { rest = substr($0, i + 7); j = index(rest, "\""); if (j) print file "\t" substr(rest, 1, j - 1) } file = "" }')
+    file != "" { i = index($0, "\"cwd\":\""); if (i) { rest = substr($0, i + 7); j = index(rest, "\""); if (j) {
+      cwd = substr(rest, 1, j - 1)
+      # JSON doubles the backslashes in a Windows path. Keep the drive letter for Claude project keys.
+      if (cwd ~ /^[A-Za-z]:/) gsub(/\\\\/, "/", cwd)
+      print file "\t" cwd
+    } } file = "" }')
 [ -n "$all" ] || exit 0
 # The third column is the folder a row belongs to (stats.sh passes it on).
 { sessions -mtime -7; printf '%s\n' "$all"; } | awk -F'\t' 'NF == 1 { recent[$1]; next } $1 in recent { print "session\t" $0 }'
@@ -28,7 +33,11 @@ printf '%s\n' "$all" | cut -f2 | sort -u |
     printf 'folder\t%s\t%s\n' "$dir" "$dir"
     [ -f "$dir/AGENTS.md" ] && printf 'folder-rule\t%s\n' "$dir/AGENTS.md"
     root=$dir
-    while [ ! -e "$root/.git" ] && [ -n "$root" ]; do root=${root%/*}; done
+    while [ -n "$root" ] && [ ! -e "$root/.git" ]; do
+      # A drive root or a relative name without a slash has no further parent.
+      [[ "$root" == */* ]] || { root=; break; }
+      root=${root%/*}
+    done
     while [ -n "$root" ] && [ "$dir" != "$root" ]; do
       dir=${dir%/*}
       [ -f "$dir/AGENTS.md" ] && printf 'folder-rule\t%s\n' "$dir/AGENTS.md"

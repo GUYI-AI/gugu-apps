@@ -24,7 +24,8 @@ done | awk '!seen[$0]++' | while IFS= read -r root; do
   done)
   [ -n "$latest" ] || continue
   printf '%s\n' "$latest" | awk '{ print "latest-session\t" $0 }'
-  printf '%s\n' "$latest" | tr '\n' '\0' | xargs -0 grep -h -m1 -o '"cwd":"[^"]*"' | cut -d'"' -f4 | sort -u |
+  printf '%s\n' "$latest" | tr '\n' '\0' | xargs -0 grep -h -m1 -o '"cwd":"[^"]*"' | cut -d'"' -f4 |
+    sed -E '/^[A-Za-z]:/s@\\\\@/@g' | sort -u |
     while IFS= read -r cwd; do
       [ -d "$cwd" ] && printf 'folder\t%s\n' "$cwd"
       for name in CLAUDE.md CLAUDE.local.md AGENTS.md; do
