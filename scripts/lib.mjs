@@ -103,7 +103,7 @@ export const metaKey = (id, version) => `meta/${id}/${version.version}.json`;
  * 有 GITHUB_TOKEN / GH_TOKEN 就带上(索引仓自己是私有的);公开仓不需要。
  * `GUGU_APPS_GIT_BASE` 只给测试换成本地仓,默认就是 GitHub。
  */
-export function fetchSource(version) {
+export function fetchSource(version, { sparse = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'gugu-apps-src-'));
   const cleanup = () => rmSync(root, { recursive: true, force: true });
   try {
@@ -124,6 +124,12 @@ export function fetchSource(version) {
       git('merge-base', '--is-ancestor', version.commit, defaultTip);
     } catch {
       fail(`${version.commit} 不在 ${version.repo} 默认分支的历史里(只在某个 fork 或别的分支上)`);
+    }
+    // A pinned skill folder is fingerprinted: the same bytes on every computer.
+    if (sparse) {
+      git('config', 'core.autocrlf', 'false');
+      git('config', 'core.eol', 'lf');
+      git('sparse-checkout', 'set', '--cone', version.path);
     }
     git('checkout', '-q', version.commit);
     const dir = resolve(root, version.path);

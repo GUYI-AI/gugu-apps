@@ -149,8 +149,7 @@ non-author review. Companion specifications and producer live in GUYI-AI/gugu-de
 ## Submit an expert (`experts/`)
 
 An expert is a reusable system prompt people pick for their agent. One folder is one expert; its name is the expert's id
-(lower-case letters, digits and hyphens). There is no source repository and no package: what is in this folder is what
-people install.
+(lower-case letters, digits and hyphens). What is in this folder is what people install.
 
 ```
 experts/<id>/
@@ -158,7 +157,19 @@ experts/<id>/
   EXPERT.md              the system prompt, up to 20,000 characters
   avatar.webp            one picture, square, up to 64 KiB (.png and .jpg work too)
   whats-new.md           what this version changes; required from the second version on
-  skills/<name>/SKILL.md optional: know-how it needs now and then, with name and description in the front matter
+  skills/<name>/         optional: Agent Skills (https://agentskills.io/specification)
+    SKILL.md             know-how it needs now and then, with name and description in the front matter, up to 64 KiB
+    source.json          optional: {"repo": "owner/name", "commit": "<40 hex>", "path": "folder/in/it"}
+    LICENSE              the license of text copied into SKILL.md
+```
+
+Scripts, references and assets are not copied here: they stay in a public repository, and `source.json` pins the
+folder that holds them, at a commit of the repository's default branch. The market records where they are and a
+fingerprint of their contents; the desktop app fetches that folder (and the repository's `LICENSE`) with git and checks
+it, up to 20,000 files and 64 MiB. A computer without git, or that cannot reach GitHub, gets `SKILL.md` with a note that
+the files are missing. Scripts run on the computer of whoever uses the expert, with that agent's permissions: a
+maintainer reads every upstream commit a pull request pins.
+
 ```
 
 ```json

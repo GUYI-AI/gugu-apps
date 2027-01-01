@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { fail, sha256 } from './lib.mjs';
+import { fail, fetchSource, sha256 } from './lib.mjs';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const SEMVER = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
@@ -16,6 +16,12 @@ const TEXT_KEYS = ['name', 'profession', 'description', 'tags', 'quickPrompts', 
 const TEXT_LIMITS = { name: 40, profession: 40, description: 200, summary: 300 };
 const BODY_LIMIT = 20_000;
 const SKILL_BYTES = 65_536;
+// The client's limits for the files a skill fetches (gugu `skill-library/pinned-folder.ts`).
+const SKILL_FILES = 20_000;
+const SKILL_FILE_BYTES = 64 * 1024 * 1024;
+const SOURCE_FILE = 'source.json';
+const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
+const FOLDER = /^(?!.*(^|\/)\.\.?(\/|$))[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 const AVATAR_BYTES = 64 * 1024;
 const WHATS_NEW_LIMIT = 1000;
 const PICTURES = {
@@ -113,11 +119,67 @@ function textProblems(texts, where) {
   return problems;
 }
 
+/** A path every computer can write. */
+const unsafePath = (path) => /[\\:*?"<>|\p{Cc}]|[ .](\/|$)/u.test(path);
+
+/** Every file under `root`, as `path → bytes`; links are refused, not followed. */
+function folderFiles(root, problems, where, at = '') {
+  const files = new Map();
+  for (const entry of readdirSync(join(root, at), { withFileTypes: true })) {
+    const path = at ? `${at}/${entry.name}` : entry.name;
+    if (unsafePath(path)) problems.push(`${where}/${path}: a file name not every computer can hold`);
+    else if (entry.isDirectory()) for (const [inner, bytes] of folderFiles(root, problems, where, path)) files.set(inner, bytes);
+    else if (entry.isFile()) files.set(path, readFileSync(join(root, path)));
+    else problems.push(`${where}/${path}: not a plain file`);
+  }
+  return files;
+}
+
+/**
+ * The fingerprint the client checks what it fetched against: for every file sorted by path,
+ * `<path>\0<sha256 of its bytes>\n`.
+ */
+export const folderFingerprint = (files) => sha256(Buffer.from([...files.keys()].sort((a, b) => (a < b ? -1 : 1))
+  .map((path) => `${path}\0${sha256(files.get(path))}\n`).join('')));
+
+/**
+ * `source.json` {repo, commit, path}: the skill's other files are that folder of a public repository, at a commit of its
+ * default branch, plus the repository's LICENSE when the folder has none. The market keeps where they are and what they
+ * hash to; the client fetches them from the repository.
+ */
+function pinnedSource(bytes, where, problems) {
+  const { repo, commit, path, ...extra } = JSON.parse(bytes.toString('utf8'));
+  if (Object.keys(extra).length || !REPO.test(repo ?? '') || !/^[0-9a-f]{40}$/.test(commit ?? '') || !FOLDER.test(path ?? '')) {
+    problems.push(`${where}/${SOURCE_FILE}: {"repo": "owner/name", "commit": "<40 hex>", "path": "folder/in/it"}`);
+    return undefined;
+  }
+  const fetched = fetchSource({ repo, commit, path }, { sparse: true });
+  try {
+    const files = folderFiles(fetched.dir, problems, `${repo}/${path}`);
+    const license = join(fetched.root, 'LICENSE');
+    if (!files.has('LICENSE') && existsSync(license) && lstatSync(license).isFile()) files.set('LICENSE', readFileSync(license));
+    const size = [...files.values()].reduce((sum, content) => sum + content.byteLength, 0);
+    if (files.size > SKILL_FILES) problems.push(`${where}: ${files.size} files, at most ${SKILL_FILES}`);
+    if (size > SKILL_FILE_BYTES) problems.push(`${where}: ${size} bytes of files, at most ${SKILL_FILE_BYTES}`);
+    return { repo, commit, path, sha256: folderFingerprint(files) };
+  } finally {
+    fetched.cleanup();
+  }
+}
+
+/** The skill folder here holds our SKILL.md, where its other files are, and the license of the text we copied. */
+function skillSource(dir, name, problems) {
+  const where = `skills/${name}`;
+  const others = readdirSync(join(dir, where)).filter((file) => !['SKILL.md', SOURCE_FILE, 'LICENSE'].includes(file));
+  if (others.length) problems.push(`${where}: ${others.join(', ')}: keep other files in a public repository and pin them with ${SOURCE_FILE}`);
+  const source = join(dir, where, SOURCE_FILE);
+  return existsSync(source) ? pinnedSource(readFileSync(source), where, problems) : undefined;
+}
+
 /** SKILL.md: `name` and `description` in its front matter, then the text. */
 function readSkill(dir, name) {
   const path = `skills/${name}/SKILL.md`;
-  const others = readdirSync(join(dir, 'skills', name)).filter((file) => file !== 'SKILL.md');
-  if (others.length || !existsSync(join(dir, path))) return { problems: [`skills/${name}: holds one SKILL.md and nothing else`] };
+  if (!existsSync(join(dir, path))) return { problems: [`skills/${name}: holds a SKILL.md`] };
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(readFileSync(join(dir, path), 'utf8'));
   if (!match) return { problems: [`${path}: starts with a front matter block holding name and description`] };
   const front = Object.fromEntries(match[1].split(/\r?\n/).filter((line) => line.trim()).map((line) => {
@@ -131,7 +193,8 @@ function readSkill(dir, name) {
   if (!front.description || length(front.description) > 1024) problems.push(`${path}: description, on one line, 1–1024 characters`);
   if (SHELL_IN_SKILL.test(body)) problems.push(`${path}: "!" straight before code; put a space between them`);
   if (!body || Buffer.byteLength(body) > SKILL_BYTES) problems.push(`${path}: 1–${SKILL_BYTES} bytes of text`);
-  return { problems, skill: { name, description: front.description, body } };
+  const source = skillSource(dir, name, problems);
+  return { problems, skill: { name, description: front.description, body, ...(source ? { source } : {}) } };
 }
 
 /** `experts/<id>/`, checked. Throws with every problem it has. */

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { loadClientContract } from './client-contract.mjs';
-import { inspectExpertDir, pictureExtras, readExperts } from './experts.mjs';
+import { expertDocument, folderFingerprint, inspectExpertDir, pictureExtras, readExperts } from './experts.mjs';
 import { inspectAppDir, packDir, sha256 } from './lib.mjs';
 import { INDEX_KEY, putObject, readBack, sync } from './sync.mjs';
 
@@ -468,7 +468,11 @@ function writeExpert(expert = {}, files = {}) {
 }
 
 test('experts: every published one passes its own check', () => {
-  const experts = readExperts(join(scripts, '..', 'experts'));
+  // Their pinned upstream folders are fetched from where they are, not from this test's local repositories.
+  const base = process.env.GUGU_APPS_GIT_BASE;
+  delete process.env.GUGU_APPS_GIT_BASE;
+  let experts;
+  try { experts = readExperts(join(scripts, '..', 'experts')); } finally { process.env.GUGU_APPS_GIT_BASE = base; }
   assert.ok(experts.length > 0);
   assert.equal(new Set(experts.map((expert) => expert.texts.name)).size, experts.length);
 });
@@ -490,7 +494,17 @@ test('experts: a folder is refused for what an account could not install, and sa
   assert.match(problems({}, { 'avatar.webp': PNG }), /one picture named avatar/);
   assert.match(problems({}, { 'run.sh': 'x' }), /unknown files run\.sh/);
   assert.match(problems({}, { 'skills/house-style/SKILL.md': '# no front matter' }), /front matter/);
-  assert.match(problems({}, { 'skills/house-style/helper.py': 'x' }), /one SKILL\.md and nothing else/);
+  assert.match(problems({}, { 'skills/house-style/source.json': '{"repo":"x"}' }), /source\.json: \{"repo"/);
+  assert.match(problems({}, { 'skills/house-style/helper.py': 'x' }), /helper\.py: keep other files in a public repository/);
+});
+
+test('experts: a skill with pinned files names where they are and what they hash to', () => {
+  // The rule the client checks against (gugu `skill-library/pinned-folder.ts`), written out.
+  const line = (path, text) => `${path}\0${sha256(Buffer.from(text))}\n`;
+  assert.equal(folderFingerprint(new Map([['b.py', Buffer.from('2')], ['LICENSE', Buffer.from('1')]])),
+    sha256(Buffer.from(line('LICENSE', '1') + line('b.py', '2'))));
+  const dir = writeExpert();
+  assert.equal('source' in JSON.parse(expertDocument(inspectExpertDir(dir, 'proofreader'))).skills[0], false);
 });
 
 test('experts: a text is all visible and only text', () => {
