@@ -126,3 +126,20 @@ test('Claude: alternate user profiles, spaced paths and an alias of the configur
     profiles.map(root => path.join(dir, root)).sort())
   await fs.rm(dir, { recursive: true })
 })
+
+test('JSON-escaped drive paths join Claude and Codex on the same project outside a repository', async () => {
+  const dir = await home()
+  const cwd = 'C:\\Users\\Tester\\Work Folder', folder = 'C:/Users/Tester/Work Folder'
+  const line = JSON.stringify({ cwd }) + '\n'
+  await put(path.join(dir, '.claude/projects/C--Users-Tester-Work-Folder/log.jsonl'), line)
+  await put(path.join(dir, '.codex/sessions/rollout-demo.jsonl'), line)
+  // On POSIX a drive path is relative to the test directory. Never write to an actual Windows drive.
+  if (process.platform === 'win32') return
+  await put(path.join(dir, folder, 'AGENTS.md'), 'project rules\n')
+  for (const name of ['claude-code', 'codex']) {
+    const rows = await run(name, dir)
+    assert.equal(rows.find(row => row[0] === 'folder')?.[1], folder)
+    assert.equal(rows.find(row => row[0] === 'folder-rule')?.[1], folder + '/AGENTS.md')
+    if (name === 'codex') assert.equal(rows.find(row => row[0] === 'session')?.[7], folder)
+  }
+})

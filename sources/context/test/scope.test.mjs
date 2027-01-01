@@ -45,3 +45,9 @@ test('a stale reading cannot keep old tasks active after a failed refresh', () =
   assert.ok(!isRecent({day:'2026-03-02'}, '2026-03-09', now))
   assert.ok(!isRecent({}, '2026-03-02', now))
 })
+
+test('a drive path appears in the active view without mistaking a project key for a path', () => {
+  assert.equal(inFocus(row('C:/Users/Tester/Work Folder'), {}), true)
+  assert.equal(inFocus(row('C--Users-Tester-Work-Folder'), {}), false)
+  assert.equal(inFocus(row('C:/Users/Tester/Downloads'), {}), false)
+})

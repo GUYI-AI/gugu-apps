@@ -1,11 +1,11 @@
 // Only display names may abbreviate an account's home. Folder choices always use the absolute path.
-export const homePath = /^(\/home\/[^/]+|\/Users\/[^/]+|\/root)(?=\/|$)/
+export const homePath = /^([A-Za-z]:\/Users\/[^/]+|\/home\/[^/]+|\/Users\/[^/]+|\/root)(?=\/|$)/
 export const folderKey = (target, folder) => `${target.key}:${folder}`
 export const short = (path) => path.replace(homePath, '~').replace(/\/\/+/g, '/')
 
 export function inFocus(entry, choices) {
   if (Object.hasOwn(choices, entry.key)) return choices[entry.key]
-  if (!entry.heat || !entry.folder.startsWith('/')) return false
+  if (!entry.heat || !/^(?:[A-Za-z]:)?\//.test(entry.folder)) return false
   const path = short(entry.folder)
   return !/^(?:\/|~|~\/Downloads(?:\/.*)?|\/(?:private\/)?(?:var\/)?tmp(?:\/.*)?)$/.test(path)
 }
