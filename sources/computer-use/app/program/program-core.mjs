@@ -19494,7 +19494,8 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
       source: null,
       opening: true,
       problem: null,
-      waiting: false
+      waiting: false,
+      targetClosed: false
     };
     state.input = createPreviewInput({
       state: () => state,
@@ -19585,6 +19586,7 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
       state.frames = state.frames.slice(-32);
       state.problem = null;
       state.waiting = false;
+      state.targetClosed = false;
       changed();
       present(state);
     })).catch((error2) => {
@@ -19595,7 +19597,7 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
     });
   }
   async function capture(state) {
-    if (!valid(state) || !state.source || !state.target) return;
+    if (!valid(state) || !state.source || !state.target || state.targetClosed) return;
     if (state.capture) return state.capture;
     const wait = Math.max(500, state.took) - (now() - state.lastAt);
     if (wait > 0) {
@@ -19641,18 +19643,33 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
       state.covered = coveredIn(result);
       publish(state, result, cursor, epoch);
       await state.publishing;
-    })().catch((error2) => {
-      if (valid(state) && state.epoch === epoch) {
-        state.problem = line(error2);
-        clearPresentation(state);
-        changed();
+    })().catch(async (error2) => {
+      const closed = await windowClosed(target, { ...caller, signal: state.abort.signal, preview: true });
+      if (!valid(state) || state.epoch !== epoch) return;
+      state.targetClosed = closed;
+      state.problem = closed ? null : line(error2);
+      if (closed) {
+        state.waiting = false;
+        state.covered = false;
       }
+      clearPresentation(state);
+      changed();
     }).finally(() => {
       state.lastAt = now();
       state.took = now() - started;
       state.capture = null;
     });
     return state.capture;
+  }
+  async function windowClosed(target, caller) {
+    try {
+      const listed = await tools.call("list_windows", {}, caller);
+      const windows = listed.structuredContent?.windows;
+      return !listed.isError && Array.isArray(windows) && !windows.some((window) => window.window_id === target.window_id);
+    } catch (error2) {
+      report(error2);
+      return false;
+    }
   }
   function reveal(session) {
     if (!showTaskPages || shown.has(session) || showing.has(session) || now() - (failedAt.get(session) ?? -Infinity) < 6e4) return;
@@ -19726,6 +19743,7 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
           state.problem = null;
           state.waiting = true;
           state.covered = false;
+          state.targetClosed = false;
         }
         state.target = target;
         const action = callActions.get(caller);
@@ -19747,12 +19765,13 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
         target,
         projection: state?.source?.id ?? null,
         frames: state?.frames ?? [],
-        live: !!(state?.source && positive(target?.pid) && isWindowId(target?.window_id)),
+        live: !!(state?.source && positive(target?.pid) && isWindowId(target?.window_id) && !state.targetClosed),
         paused: !!(target && control?.stoppedFor(target.pid)),
         targetRevision: state?.epoch ?? null,
         liveProblem: state?.problem ?? null,
         waiting: state?.waiting === true,
-        covered: state?.covered === true
+        covered: state?.covered === true,
+        targetClosed: state?.targetClosed === true
       };
     },
     control(session, action, expected) {

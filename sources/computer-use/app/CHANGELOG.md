@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.10
+
+- When the window an agent was working closes, the Computer page says "Window closed". Before, it showed the driver's raw error.
+- 智能体操作的窗口关掉后，“电脑”页会写“窗口已关闭”。以前显示的是驱动的原始报错。
+
 ## 0.6.9
 
 - 换了新图标。

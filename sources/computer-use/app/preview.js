@@ -15,6 +15,7 @@ const TEXT = {
     loading: '正在获取画面…',
     unseen: '暂时看不到画面',
     stale: '没有新画面：',
+    closed: '窗口已关闭',
     waiting: '正在获取这个窗口的画面…',
     covered: '窗口被挡住了，画面可能不是最新的',
     cursorStale: '光标暂不可用：',
@@ -32,6 +33,7 @@ const TEXT = {
     loading: 'Getting the picture…',
     unseen: 'Cannot see the screen right now',
     stale: 'No fresh picture: ',
+    closed: 'Window closed',
     waiting: 'Getting this window’s picture…',
     covered: 'This window is covered, so the picture may be out of date.',
     cursorStale: 'Cursor unavailable: ',
@@ -78,7 +80,7 @@ function reset() {
   generation++; resource = null; live = false; clearTimeout(timer); timer = null;
   controlTask = null; controlRevision = null; ui.pause.disabled = true;
   if (view) void view.close().catch(() => {});
-  view = null; ui.frame.replaceChildren(); cursor.reset();
+  view = null; ui.frame.replaceChildren(); $('view').hidden = false; cursor.reset();
   player?.destroy(); player = null;
 }
 async function mount(id) {
@@ -106,7 +108,9 @@ async function apply(state) {
   const latest = state.actions.at(-1);
   if (local() && latest?.status === 'failed' && permit.status !== 'missing') void permit.check();
   const said = [state.target?.app, latest && describe(latest), state.liveProblem ? `${text.stale}${state.liveProblem}` : state.waiting ? text.waiting : state.covered && !state.paused && text.covered].filter(Boolean).join(' ');
-  ui.what.textContent = said;
+  ui.what.textContent = state.targetClosed ? text.closed : said;
+  // The last picture is of a window that no longer exists: it is not shown as if it were still there.
+  $('view').hidden = state.targetClosed === true;
   await mount(state.projection);
   controlTask = state.target?.pid && state.projection ? sessionId() : null;
   controlRevision = state.targetRevision;
@@ -118,7 +122,8 @@ async function apply(state) {
   cursor.frames(state.frames, { revision: state.targetRevision, target: state.target });
   const last = state.frames.at(-1);
   if (last) ui.when.setAttribute('datetime', last.at);
-  if (!last) empty(!latest ? text.idle : latest.status === 'running' ? text.loading : text.unseen);
+  if (state.targetClosed) ui.empty.hidden = true;
+  else if (!last) empty(!latest ? text.idle : latest.status === 'running' ? text.loading : text.unseen);
   live = state.live;
 }
 async function refresh(options = {}) {
