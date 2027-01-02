@@ -91,7 +91,7 @@ function taskRow(task) {
   return h('li', { class: lost ? 'lost' : null, 'data-task': task.id, 'aria-current': ui.cited === task.id ? 'true' : null },
     // Not a <button>: the reporter inside is one of its own.
     h('div', { class: 'item', role: 'button', tabindex: '0', 'aria-expanded': String(open), onclick: toggle, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } } },
-      h('span', { class: 'title' }, person(task.reporter, face(task.reporter)), h('span', { class: 'what' }, task.title, h('span', { class: `tag ${task.state}` }, t.states[task.state]), h('small', {}, lost ? [h('b', {}, t.lost(silent(task.at, now))), ` · ${t.reporter} `, person(task.reporter, nameOf(task.reporter))] : [`${t.reporter} `, person(task.reporter, nameOf(task.reporter)), ' · ', time(task.at)])),
+      h('span', { class: 'title' }, person(task.reporter, face(task.reporter)), h('span', { class: 'what' }, h('span', { class: 'head' }, h('span', { class: 'name' }, task.title), h('span', { class: `tag ${task.state}` }, t.states[task.state])), h('small', {}, lost ? [h('b', {}, t.lost(silent(task.at, now))), ' · ', person(task.reporter, nameOf(task.reporter))] : [person(task.reporter, nameOf(task.reporter)), ' · ', time(task.at)])),
         h('button', { class: 'cite', title: t.cite, 'aria-label': t.cite, onclick: cite(task), onkeydown: (e) => e.stopPropagation() }, h('gugu-icon', { name: 'reply' }))),
       h('span', { class: 'steps' }, STAGES.map((stage, k) => dot(task, stage, k)),
         h('span', { class: `at ${task.state}` }, `${t.stages[task.stage]} · ${t.states[task.state]}`)),

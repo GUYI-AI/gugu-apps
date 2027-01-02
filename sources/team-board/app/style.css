@@ -26,7 +26,7 @@ details > summary { margin: var(--em-spacing-md) 0 var(--em-spacing-sm); color: 
 .tag.done { background: var(--em-background-success); color: var(--em-foreground-success); }
 ul.tasks, ul.rows { list-style: none; margin: 0; padding: 0; }
 ul.tasks > li { border-bottom: 1px solid var(--em-border); margin: 0; }
-.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--em-spacing-xs) var(--em-spacing-md); align-items: center; width: 100%; height: auto; padding: var(--em-spacing-sm); text-align: left; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--em-spacing-xs) var(--em-spacing-md); align-items: center; width: 100%; height: auto; padding: var(--em-spacing-xs) var(--em-spacing-sm); text-align: left; }
 .item[role='button'] { cursor: pointer; }
 .item[role='button']:hover { background: var(--em-hover); }
 /* The reporter's face and name: buttons that look like what they are about. */
@@ -42,15 +42,26 @@ button.who:hover { text-decoration: underline; color: var(--em-foreground); }
 .item .title:has(gugu-avatar) { display: flex; align-items: center; gap: var(--em-spacing-sm); }
 .item .title gugu-avatar { flex: none; }
 .item .title .what { flex: 1; min-width: 0; }
+/* A row is two lines until it is opened: the name and its state, then who has it. */
+.item .title .head { display: flex; align-items: center; }
+.item .title .name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* The second line gives way at the name: what is lost and for how long stays whole. */
+.item .title small { display: flex; white-space: pre; overflow: hidden; }
+.item .title small button.who { flex: 0 1 auto; display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.item .title .tag { flex: none; }
 /* Cite: out of the way until the row is pointed at; always there where nothing can point. */
 .item button.cite { flex: none; min-height: 0; height: auto; width: auto; margin: 0; padding: var(--em-spacing-xs); border: 0; background: none; color: var(--em-foreground-muted); opacity: 0; cursor: pointer; }
 .item button.cite:hover { color: var(--em-foreground); }
 .item:hover button.cite, .item button.cite:focus-visible { opacity: 1; }
 @media (hover: none) { .item button.cite { opacity: 1; } }
 li[aria-current] > .item { box-shadow: inset 3px 0 0 var(--em-foreground-info); }
-.item .title small { display: block; color: var(--em-foreground-muted); font-size: var(--em-font-caption); }
+.item .title small { color: var(--em-foreground-muted); font-size: var(--em-font-caption); }
 .steps { display: grid; grid-template-columns: repeat(7, 20px); justify-items: center; align-items: center; }
-.item .now { grid-column: 1 / -1; color: var(--em-foreground-muted); font-size: var(--em-font-caption); white-space: normal; }
+.item .now { grid-column: 1 / -1; color: var(--em-foreground-muted); font-size: var(--em-font-caption); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+/* Opened, everything cut off above is shown whole. */
+.item[aria-expanded='true'] .name { white-space: normal; }
+.item[aria-expanded='true'] .title small { flex-wrap: wrap; }
+.item[aria-expanded='true'] .now { display: block; }
 .headrow { display: none; }
 li.lost { background: var(--em-background-warning); }
 li.lost small b { color: var(--em-foreground-warning); }
@@ -76,8 +87,8 @@ li.todo::before { content: '○ '; color: var(--em-foreground-warning); }
 
 /* Wide: one line a task, as a table. */
 @container (min-width: 820px) {
-  .item { grid-template-columns: minmax(0, 2fr) 336px minmax(0, 2fr); }
-  .item .now { grid-column: auto; }
+  .item { grid-template-columns: minmax(0, 2fr) 336px minmax(0, 2fr); padding: var(--em-spacing-sm); }
+  .item .now { grid-column: auto; -webkit-line-clamp: 2; }
   .steps { grid-template-columns: repeat(7, 48px); }
   .at { display: none; }
   .tag { display: inline-block; }
