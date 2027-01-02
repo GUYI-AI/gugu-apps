@@ -80,7 +80,7 @@ function reset() {
   generation++; resource = null; live = false; clearTimeout(timer); timer = null;
   controlTask = null; controlRevision = null; ui.pause.disabled = true;
   if (view) void view.close().catch(() => {});
-  view = null; ui.frame.replaceChildren(); $('view').hidden = false; cursor.reset();
+  view = null; ui.frame.replaceChildren(); cursor.reset();
   player?.destroy(); player = null;
 }
 async function mount(id) {
@@ -110,6 +110,7 @@ async function apply(state) {
   const said = [state.target?.app, latest && describe(latest), state.liveProblem ? `${text.stale}${state.liveProblem}` : state.waiting ? text.waiting : state.covered && !state.paused && text.covered].filter(Boolean).join(' ');
   ui.what.textContent = state.targetClosed ? text.closed : said;
   // The last picture is of a window that no longer exists: it is not shown as if it were still there.
+  // Only the state decides this, here and nowhere else: mounting or resetting the picture leaves it alone.
   $('view').hidden = state.targetClosed === true;
   await mount(state.projection);
   controlTask = state.target?.pid && state.projection ? sessionId() : null;
