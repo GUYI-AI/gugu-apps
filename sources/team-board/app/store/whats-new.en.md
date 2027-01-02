@@ -1,1 +1,1 @@
-Export the whole board as one web page that opens without gugu.
+Task rows are much shorter, so more fit on one screen. Open a row to read it in full.
