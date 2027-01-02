@@ -19663,9 +19663,12 @@ function createComputerPreview({ projection, native, tools, control, showTaskPag
   }
   async function windowClosed(target, caller) {
     try {
-      const listed = await tools.call("list_windows", {}, caller);
-      const windows = listed.structuredContent?.windows;
-      return !listed.isError && Array.isArray(windows) && !windows.some((window) => window.window_id === target.window_id);
+      for (const args of [{ pid: target.pid }, {}]) {
+        const listed = await tools.call("list_windows", args, caller);
+        const windows = listed.structuredContent?.windows;
+        if (listed.isError || !Array.isArray(windows) || windows.some((window) => window.window_id === target.window_id)) return false;
+      }
+      return true;
     } catch (error2) {
       report(error2);
       return false;

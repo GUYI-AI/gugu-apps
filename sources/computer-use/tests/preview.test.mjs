@@ -314,10 +314,11 @@ test('says that the window is covered from the picture that says so until one th
 });
 
 test('a watched window that is closed is a state of its own, whatever words the driver refuses the read with', async t => {
-  let open = [{ pid: 44, window_id: 77 }], listFails = false;
+  // A floating window is only in its process's list; a dialog another process shows is only in the full one.
+  let own = [{ pid: 44, window_id: 77 }], all = [], listFails = false;
   const refusal = { isError: true, content: [{ type: 'text', text: 'Window target pid 44, window_id 77 is stale or no longer running; refresh list_windows.' }] };
-  const f = fixture({ tools: { async call(name) {
-    if (name === 'list_windows') return listFails ? refusal : { content: [], structuredContent: { windows: open } };
+  const f = fixture({ tools: { async call(name, args) {
+    if (name === 'list_windows') return listFails ? refusal : { content: [], structuredContent: { windows: args.pid === 44 ? own : all } };
     return refusal;
   } } });
   t.after(() => f.preview.dispose());
@@ -326,10 +327,12 @@ test('a watched window that is closed is a state of its own, whatever words the 
   let state = await f.preview.read(a, { live: true });
   assert.equal(state.targetClosed, false, 'the window is still listed: the failure is something else');
   assert.match(state.liveProblem, /stale or no longer running/);
-  open = []; listFails = true; f.time(2000);
+  own = []; all = [{ pid: 45, window_id: 77 }]; f.time(1500);
+  assert.equal((await f.preview.read(a, { live: true })).targetClosed, false, 'listed under another process');
+  all = []; listFails = true; f.time(2500);
   assert.equal((await f.preview.read(a, { live: true })).targetClosed, false, 'an unreadable list proves nothing');
 
-  listFails = false; f.time(3000);
+  listFails = false; f.time(3500);
   state = await f.preview.read(a, { live: true });
   assert.equal(state.targetClosed, true);
   assert.equal(state.liveProblem, null);

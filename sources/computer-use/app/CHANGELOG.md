@@ -2,8 +2,8 @@
 
 ## 0.6.10
 
-- When the window an agent was working closes, the Computer page says "Window closed". Before, it showed the driver's raw error.
-- 智能体操作的窗口关掉后，“电脑”页会写“窗口已关闭”。以前显示的是驱动的原始报错。
+- When the window an agent was working closes, the Computer page says "Window closed". Before, it showed the driver's raw error. On macOS this appears when the app quits; a window closed while its app keeps running still shows its last contents.
+- 智能体操作的窗口关掉后，“电脑”页会写“窗口已关闭”。以前显示的是驱动的原始报错。macOS 上要到应用退出时才会这样写；应用还在运行时关掉的窗口，仍显示它最后的内容。
 
 ## 0.6.9
 

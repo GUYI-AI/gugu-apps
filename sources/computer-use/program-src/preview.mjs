@@ -189,12 +189,19 @@ export function createComputerPreview({ projection, native, tools, control, show
       .finally(() => { state.lastAt = now(); state.took = now() - started; state.capture = null; });
     return state.capture;
   }
-  /** Only a list that was read and lacks the window proves it closed; a list that could not be read proves nothing. */
+  /**
+   * Closed only when two lists were read and neither holds the window. The list for its process has every window layer
+   * (macOS leaves floating windows out of the full list); the full list has a dialog another process shows for it.
+   * A list that could not be read proves nothing.
+   */
   async function windowClosed(target, caller) {
     try {
-      const listed = await tools.call('list_windows', {}, caller);
-      const windows = listed.structuredContent?.windows;
-      return !listed.isError && Array.isArray(windows) && !windows.some(window => window.window_id === target.window_id);
+      for (const args of [{ pid: target.pid }, {}]) {
+        const listed = await tools.call('list_windows', args, caller);
+        const windows = listed.structuredContent?.windows;
+        if (listed.isError || !Array.isArray(windows) || windows.some(window => window.window_id === target.window_id)) return false;
+      }
+      return true;
     } catch (error) { report(error); return false; }
   }
   // Puts this App's page beside the task, once per task (retried after a minute if the host refused).
