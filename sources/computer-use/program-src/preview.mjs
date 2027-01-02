@@ -82,7 +82,7 @@ export function createComputerPreview({ projection, native, tools, control, show
     state = { session: caller.session, caller: { ...caller, signal: undefined, remainingMs: undefined },
       abort: new AbortController(), actions: [], frames: [], target: null, epoch: 0,
       coordinateRevision: 0, coordinateKey: null,
-      lastAt: -Infinity, took: 0, capture: null, publishing: Promise.resolve(), source: null, opening: true, problem: null, waiting: false };
+      lastAt: -Infinity, took: 0, capture: null, publishing: Promise.resolve(), source: null, opening: true, problem: null, waiting: false, targetClosed: false };
     state.input = createPreviewInput({ state: () => state, valid, tools, control, now, platform,
       refresh: () => detached(async () => {
         await state.capture;
@@ -144,12 +144,12 @@ export function createComputerPreview({ projection, native, tools, control, show
         inputReady: !!target?.window_id && raw?.screenshot_width === frame.width && raw?.screenshot_height === frame.height,
         at, target, presentationFrame: { sequence, width: frame.width, height: frame.height, target: identity } });
       state.frames = state.frames.slice(-32);
-      state.problem = null; state.waiting = false; changed();
+      state.problem = null; state.waiting = false; state.targetClosed = false; changed();
       present(state);
     })).catch(error => { if (valid(state) && state.epoch === epoch) { state.problem = line(error); changed(); } });
   }
   async function capture(state) {
-    if (!valid(state) || !state.source || !state.target) return;
+    if (!valid(state) || !state.source || !state.target || state.targetClosed) return;
     if (state.capture) return state.capture;
     // A capture asked for too soon is not dropped: a viewer that showed the last picture waits for this one (gugu asks
     // after each shown picture), so it runs once the interval has passed. Requests in between are one capture.
@@ -177,9 +177,32 @@ export function createComputerPreview({ projection, native, tools, control, show
       state.covered = coveredIn(result);
       publish(state, result, cursor, epoch);
       await state.publishing;
-    })().catch(error => { if (valid(state) && state.epoch === epoch) { state.problem = line(error); clearPresentation(state); changed(); } })
+    })().catch(async error => {
+      // A driver words a refused read differently on each system; its window list says on all of them whether the window is there.
+      const closed = await windowClosed(target, { ...caller, signal: state.abort.signal, preview: true });
+      if (!valid(state) || state.epoch !== epoch) return;
+      state.targetClosed = closed;
+      state.problem = closed ? null : line(error);
+      if (closed) { state.waiting = false; state.covered = false; }
+      clearPresentation(state); changed();
+    })
       .finally(() => { state.lastAt = now(); state.took = now() - started; state.capture = null; });
     return state.capture;
+  }
+  /**
+   * Closed only when two lists were read and neither holds the window. The list for its process has every window layer
+   * (macOS leaves floating windows out of the full list); the full list has a dialog another process shows for it.
+   * A list that could not be read proves nothing.
+   */
+  async function windowClosed(target, caller) {
+    try {
+      for (const args of [{ pid: target.pid }, {}]) {
+        const listed = await tools.call('list_windows', args, caller);
+        const windows = listed.structuredContent?.windows;
+        if (listed.isError || !Array.isArray(windows) || windows.some(window => window.window_id === target.window_id)) return false;
+      }
+      return true;
+    } catch (error) { report(error); return false; }
   }
   // Puts this App's page beside the task, once per task (retried after a minute if the host refused).
   function reveal(session) {
@@ -238,7 +261,7 @@ export function createComputerPreview({ projection, native, tools, control, show
         ...((typeof raw.app_name === 'string' || typeof args.app === 'string') ? { app: raw.app_name ?? args.app } : samePid && state.target.app ? { app: state.target.app } : {}) } : null;
       if (target) {
         // A new window is not a failure: the page says, in its own language, that its picture is on the way.
-        if (key(target) !== key(state.target)) { state.problem = null; state.waiting = true; state.covered = false; }
+        if (key(target) !== key(state.target)) { state.problem = null; state.waiting = true; state.covered = false; state.targetClosed = false; }
         state.target = target;
         const action = callActions.get(caller);
         if (action) actionTargets.set(action, key(target));
@@ -257,11 +280,11 @@ export function createComputerPreview({ projection, native, tools, control, show
       const target = state?.target ?? null;
       return { session: typeof session === 'string', actions: state?.actions ?? [], target,
         projection: state?.source?.id ?? null, frames: state?.frames ?? [],
-        live: !!(state?.source && positive(target?.pid) && isWindowId(target?.window_id)),
+        live: !!(state?.source && positive(target?.pid) && isWindowId(target?.window_id) && !state.targetClosed),
         paused: !!(target && control?.stoppedFor(target.pid)),
         targetRevision: state?.epoch ?? null,
         liveProblem: state?.problem ?? null,
-        waiting: state?.waiting === true, covered: state?.covered === true };
+        waiting: state?.waiting === true, covered: state?.covered === true, targetClosed: state?.targetClosed === true };
     },
     control(session, action, expected) {
       const state = tasks.get(session);
